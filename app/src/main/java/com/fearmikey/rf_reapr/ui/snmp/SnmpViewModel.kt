@@ -10,6 +10,7 @@ import com.fearmikey.rf_reapr.domain.repository.SnmpRepository
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.domain.service.FindingAdapters
 import com.fearmikey.rf_reapr.domain.service.HostValidator
+import com.fearmikey.rf_reapr.domain.service.ScopeGate
 import com.fearmikey.rf_reapr.domain.service.SnmpFinding
 import com.fearmikey.rf_reapr.domain.service.SnmpTools
 import com.google.gson.Gson
@@ -43,7 +44,15 @@ class SnmpViewModel(
 
     private fun validatedHost(): String? {
         val host = HostValidator.normalize(_uiState.value.target)
-        if (host == null) _uiState.update { it.copy(error = "Enter a valid IP address or hostname") }
+        if (host == null) {
+            _uiState.update { it.copy(error = "Enter a valid IP address or hostname") }
+            return null
+        }
+        // Every SNMP action (query, community test, walk) goes through here.
+        if (ScopeGate.isBlocked(host)) {
+            _uiState.update { it.copy(error = ScopeGate.blockedMessage(host)) }
+            return null
+        }
         return host
     }
 

@@ -4,7 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.AuditCheck
 import com.fearmikey.rf_reapr.domain.model.AuditPreset
 import com.fearmikey.rf_reapr.domain.model.AuditRunState
@@ -34,6 +37,7 @@ import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.service.AuditReportBuilder
 import com.fearmikey.rf_reapr.domain.service.AuditScoring
 import com.fearmikey.rf_reapr.domain.service.EngagementContext
+import com.fearmikey.rf_reapr.ui.components.HostNextSteps
 import com.fearmikey.rf_reapr.ui.components.exportFileName
 import com.fearmikey.rf_reapr.ui.components.writeTextToUri
 import com.fearmikey.rf_reapr.ui.scanner.SeverityBadge
@@ -47,9 +51,13 @@ fun AuditModeScreen(
     onOpenFindings: () -> Unit,
     onOpenEngagement: () -> Unit,
     onOpenHistory: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Opens a follow-up tool for a discovered host. */
+    onNavigate: (String) -> Unit = {}
 ) {
     val run by viewModel.run.collectAsStateWithLifecycle()
+    val plan by viewModel.plan.collectAsStateWithLifecycle()
+    val runnableChecks = plan.count { it.skipReason == null }
     val message by viewModel.message.collectAsStateWithLifecycle()
     val engagement by viewModel.engagement.collectAsStateWithLifecycle()
     val comparison by viewModel.comparison.collectAsStateWithLifecycle()
@@ -57,36 +65,47 @@ fun AuditModeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val reportExportedText = stringResource(R.string.audit_mode_report_exported)
 
     LaunchedEffect(message) {
         message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() }
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+    // The format is chosen before the file picker opens and read back when it returns.
+    var exportAsHtml by remember { mutableStateOf(false) }
+    var showExportMenu by remember { mutableStateOf(false) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         if (uri != null) {
             scope.launch {
-                val error = writeTextToUri(context, uri, viewModel.buildReport())
-                viewModel.showMessage(error ?: "Audit report exported")
+                val error = writeTextToUri(context, uri, viewModel.buildReport(html = exportAsHtml))
+                viewModel.showMessage(error ?: reportExportedText)
             }
         }
     }
-    val exportReport = {
-        exportLauncher.launch(exportFileName(run.projectName ?: "rf-reapr", "audit", "md"))
+    val exportReport: (Boolean) -> Unit = { html ->
+        exportAsHtml = html
+        exportLauncher.launch(exportFileName(run.projectName ?: "rf-reapr", "audit", if (html) "html" else "md"))
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Audit Mode") },
+                title = { Text(stringResource(R.string.audit_mode_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     if (run.hasRun && !run.isRunning) {
-                        IconButton(onClick = exportReport) { Icon(Icons.Default.Description, contentDescription = "Export report") }
+                        Box {
+                            IconButton(onClick = { showExportMenu = true }) { Icon(Icons.Default.Description, contentDescription = stringResource(R.string.audit_mode_export_report)) }
+                            DropdownMenu(expanded = showExportMenu, onDismissRequest = { showExportMenu = false }) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.audit_mode_markdown_report)) }, onClick = { showExportMenu = false; exportReport(false) })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.audit_mode_html_report)) }, onClick = { showExportMenu = false; exportReport(true) })
+                            }
+                        }
                     }
-                    IconButton(onClick = onOpenHistory) { Icon(Icons.Default.History, contentDescription = "Past audits") }
+                    IconButton(onClick = onOpenHistory) { Icon(Icons.Default.History, contentDescription = stringResource(R.string.audit_mode_past_audits)) }
                 }
             )
         },
@@ -100,16 +119,19 @@ fun AuditModeScreen(
                         run.isRunning -> OutlinedButton(onClick = viewModel::cancel, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Default.Stop, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Cancel audit")
+                            Text(stringResource(R.string.audit_mode_cancel_audit))
                         }
                         run.hasRun -> {
-                            OutlinedButton(onClick = viewModel::newAudit, modifier = Modifier.weight(1f)) { Text("New audit") }
-                            Button(onClick = onOpenFindings, modifier = Modifier.weight(1f)) { Text("Triage findings") }
+                            OutlinedButton(onClick = viewModel::newAudit, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.audit_mode_new_audit)) }
+                            Button(onClick = onOpenFindings, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.audit_mode_triage_findings)) }
                         }
-                        else -> Button(onClick = viewModel::start, modifier = Modifier.weight(1f)) {
+                        else -> Button(onClick = viewModel::start, enabled = runnableChecks > 0, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Start audit")
+                            Text(
+                                if (runnableChecks > 0) pluralStringResource(R.plurals.audit_mode_start_audit_count, runnableChecks, runnableChecks)
+                                else stringResource(R.string.audit_mode_start_audit)
+                            )
                         }
                     }
                 }
@@ -117,7 +139,12 @@ fun AuditModeScreen(
         }
     ) { padding ->
         if (run.hasRun) {
-            AuditRunContent(run, Modifier.padding(padding), comparison, onExport = exportReport)
+            AuditRunContent(
+                run, Modifier.padding(padding), comparison,
+                onExport = { showExportMenu = true },
+                onOpenFindings = onOpenFindings,
+                onNavigate = onNavigate
+            )
         } else {
             AuditSetupContent(viewModel, engagement, onOpenEngagement, Modifier.padding(padding))
         }
@@ -141,7 +168,7 @@ private fun AuditSetupContent(
     val needsHosts = plan.any { it.check.needsHosts }
     val planByCheck = plan.associateBy { it.check }
 
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -153,22 +180,21 @@ private fun AuditSetupContent(
                         Icon(Icons.Default.Workspaces, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(engagement?.name ?: "No active project", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(engagement?.name ?: stringResource(R.string.audit_mode_no_active_project), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Text(
                                 when {
-                                    engagement == null -> "Findings will be recorded without a project."
-                                    engagement.scope.hasScope -> "Findings are filed under this project · ${engagement.scope.ruleCount} scope entries"
-                                    else -> "Findings are filed under this project · no scope defined"
+                                    engagement == null -> stringResource(R.string.audit_mode_findings_no_project)
+                                    engagement.scope.hasScope -> pluralStringResource(R.plurals.audit_mode_findings_with_scope, engagement.scope.ruleCount, engagement.scope.ruleCount)
+                                    else -> stringResource(R.string.audit_mode_findings_no_scope)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        TextButton(onClick = onOpenEngagement) { Text(if (engagement == null) "Choose" else "Change") }
+                        TextButton(onClick = onOpenEngagement) { Text(stringResource(if (engagement == null) R.string.audit_mode_choose else R.string.audit_mode_change)) }
                     }
                     Text(
-                        "Runs the selected tools back to back against this network and merges everything into one " +
-                            "graded report. Only audit networks you own or are authorized to test.",
+                        stringResource(R.string.audit_mode_intro),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -183,8 +209,7 @@ private fun AuditSetupContent(
                         Icon(Icons.Default.Lock, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            "Passive Mode is on, so checks that contact other devices will be skipped. " +
-                                "Switch to Active Mode from the main menu to run them.",
+                            stringResource(R.string.audit_mode_passive_notice),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -194,7 +219,7 @@ private fun AuditSetupContent(
 
         item(key = "presets") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Presets", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.audit_mode_presets), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AuditPreset.entries.forEach { preset ->
                         FilterChip(
@@ -210,7 +235,7 @@ private fun AuditSetupContent(
             }
         }
 
-        item(key = "checks_header") { Text("Checks", style = MaterialTheme.typography.titleMedium) }
+        item(key = "checks_header") { Text(stringResource(R.string.audit_mode_checks), style = MaterialTheme.typography.titleMedium) }
 
         items(AuditCheck.entries, key = { "check_${it.name}" }) { check ->
             val planned = planByCheck[check]
@@ -228,18 +253,18 @@ private fun AuditSetupContent(
             item(key = "targets") {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Targets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.audit_mode_targets), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             SegmentedButton(
                                 selected = !draft.useTargetList,
                                 onClick = { viewModel.setUseTargetList(false) },
                                 shape = SegmentedButtonDefaults.itemShape(0, 2)
-                            ) { Text("This network") }
+                            ) { Text(stringResource(R.string.audit_mode_this_network)) }
                             SegmentedButton(
                                 selected = draft.useTargetList,
                                 onClick = { viewModel.setUseTargetList(true) },
                                 shape = SegmentedButtonDefaults.itemShape(1, 2)
-                            ) { Text("Target list") }
+                            ) { Text(stringResource(R.string.audit_mode_target_list)) }
                         }
                         if (draft.useTargetList) {
                             OutlinedTextField(
@@ -255,23 +280,23 @@ private fun AuditSetupContent(
                                 supportingText = {
                                     Text(
                                         when {
-                                            parsed.invalid.isNotEmpty() -> "Can't parse: ${parsed.invalid.take(4).joinToString(" · ")} (CIDRs must be /24 or smaller)"
-                                            parsed.truncated -> "${parsed.hosts.size} hosts (list truncated)"
-                                            else -> "${parsed.hosts.size} host${if (parsed.hosts.size == 1) "" else "s"}"
+                                            parsed.invalid.isNotEmpty() -> stringResource(R.string.audit_mode_cant_parse, parsed.invalid.take(4).joinToString(" · "))
+                                            parsed.truncated -> stringResource(R.string.audit_mode_hosts_truncated, parsed.hosts.size)
+                                            else -> pluralStringResource(R.plurals.audit_mode_hosts_count, parsed.hosts.size, parsed.hosts.size)
                                         }
                                     )
                                 }
                             )
                         } else {
                             Text(
-                                "Sweeps the subnet you're connected to and audits every live device (up to 64).",
+                                stringResource(R.string.audit_mode_sweep_description),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         if (AuditCheck.PORTS in planByCheck) {
-                            Text("Port depth", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.audit_mode_port_depth), style = MaterialTheme.typography.labelLarge)
                             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                                 PortDepth.entries.forEachIndexed { index, depth ->
                                     SegmentedButton(
@@ -281,15 +306,15 @@ private fun AuditSetupContent(
                                     ) { Text(depth.label) }
                                 }
                             }
-                            Text(draft.portDepth.detail + " per host", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.audit_mode_per_host, draft.portDepth.detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         if (engagement?.scope?.hasScope == true) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Stay in scope", style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.audit_mode_stay_in_scope), style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        "Skip hosts the project scope marks out-of-scope or excluded",
+                                        stringResource(R.string.audit_mode_stay_in_scope_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -305,8 +330,8 @@ private fun AuditSetupContent(
         item(key = "plan") {
             val runnable = plan.filter { it.skipReason == null }
             Text(
-                if (runnable.isEmpty()) "Nothing selected can run."
-                else "Will run ${runnable.size} check${if (runnable.size == 1) "" else "s"}: " + runnable.joinToString(" → ") { it.check.label },
+                if (runnable.isEmpty()) stringResource(R.string.audit_mode_nothing_runs)
+                else pluralStringResource(R.plurals.audit_mode_will_run, runnable.size, runnable.size, runnable.joinToString(" → ") { it.check.label }),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -338,8 +363,8 @@ private fun CheckRow(
                 }
                 Text(check.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val note = when {
-                    checked && skipReason != null -> "Will be skipped: $skipReason"
-                    autoAdded -> "Added automatically: another selected check needs it"
+                    checked && skipReason != null -> stringResource(R.string.audit_mode_will_be_skipped, skipReason)
+                    autoAdded -> stringResource(R.string.audit_mode_added_automatically)
                     else -> null
                 }
                 note?.let {
@@ -359,7 +384,7 @@ private fun ModeTag(active: Boolean) {
     val color = if (active) Color(0xFFFF9800) else Color(0xFF4CAF50)
     Surface(color = color.copy(alpha = 0.15f), shape = MaterialTheme.shapes.extraSmall) {
         Text(
-            if (active) "Active" else "Passive",
+            stringResource(if (active) R.string.audit_mode_tag_active else R.string.audit_mode_tag_passive),
             color = color,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -374,10 +399,13 @@ private fun AuditRunContent(
     run: AuditRunState,
     modifier: Modifier,
     comparison: com.fearmikey.rf_reapr.domain.service.AuditRunDiff.Result?,
-    onExport: () -> Unit
+    onExport: () -> Unit,
+    onOpenFindings: () -> Unit,
+    onNavigate: (String) -> Unit
 ) {
     var expanded by remember(run.startedAt) { mutableStateOf<AuditCheck?>(null) }
-    LazyColumn(
+    var expandedHost by remember(run.startedAt) { mutableStateOf<String?>(null) }
+    ScrollbarLazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -385,25 +413,34 @@ private fun AuditRunContent(
         item(key = "header") { RunHeader(run, onExport) }
         comparison?.let { diff -> item(key = "comparison") { AuditComparisonCard(diff) } }
 
-        item(key = "steps_header") { Text("Checks", style = MaterialTheme.typography.titleMedium) }
+        item(key = "steps_header") { Text(stringResource(R.string.audit_mode_checks), style = MaterialTheme.typography.titleMedium) }
         items(run.steps, key = { "step_${it.check.name}" }) { step ->
             StepCard(
                 step = step,
                 expanded = expanded == step.check,
-                onToggle = { expanded = if (expanded == step.check) null else step.check }
+                onToggle = { expanded = if (expanded == step.check) null else step.check },
+                onOpenFindings = onOpenFindings
             )
         }
 
         if (run.hosts.isNotEmpty()) {
             item(key = "hosts_header") {
-                Text("Hosts (${run.hosts.size})", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.audit_mode_hosts_header, run.hosts.size), style = MaterialTheme.typography.titleMedium)
             }
             items(run.hosts, key = { "host_${it.address}" }) { host ->
-                Card(Modifier.fillMaxWidth()) {
+                val hostExpanded = expandedHost == host.address
+                Card(
+                    onClick = { expandedHost = if (hostExpanded) null else host.address },
+                    modifier = Modifier.fillMaxWidth().animateContentSize()
+                ) {
                     Column(Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(host.address, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             host.snmpCommunity?.let { Text("SNMP \"$it\"", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
+                            Icon(
+                                if (hostExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = stringResource(R.string.audit_mode_host_expand, host.address)
+                            )
                         }
                         listOfNotNull(host.hostname, host.vendor).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -414,6 +451,19 @@ private fun AuditRunContent(
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
+                        if (hostExpanded && !run.isRunning) {
+                            Text(
+                                stringResource(R.string.next_steps_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            HostNextSteps(
+                                host = host.address,
+                                openPorts = host.openPorts,
+                                onNavigate = onNavigate,
+                                hasSnmp = host.snmpCommunity != null
+                            )
+                        }
                     }
                 }
             }
@@ -422,7 +472,7 @@ private fun AuditRunContent(
         if (run.outOfScope.isNotEmpty()) {
             item(key = "out_of_scope") {
                 Text(
-                    "Skipped as out of scope: ${run.outOfScope.joinToString(", ")}",
+                    stringResource(R.string.audit_mode_skipped_out_of_scope, run.outOfScope.joinToString(", ")),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -458,20 +508,24 @@ private fun RunHeader(run: AuditRunState, onExport: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         when {
-                            run.isRunning -> running?.check?.label?.let { "Running: $it" } ?: "Running…"
-                            cancelled -> "Audit cancelled"
-                            else -> "Audit complete"
+                            run.isRunning -> running?.check?.label?.let { stringResource(R.string.audit_mode_running_check, it) } ?: stringResource(R.string.audit_mode_running)
+                            cancelled -> stringResource(R.string.audit_mode_cancelled)
+                            else -> stringResource(R.string.audit_mode_complete)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        listOfNotNull(run.networkLabel, run.projectName?.let { "Project: $it" }).joinToString("\n"),
+                        listOfNotNull(run.networkLabel, run.projectName?.let { stringResource(R.string.audit_mode_project, it) }).joinToString("\n"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "${AuditReportBuilder.formatDuration(elapsed)} · score ${score.score}/100" + if (run.isRunning) " so far" else "",
+                        stringResource(
+                            if (run.isRunning) R.string.audit_mode_duration_score_so_far else R.string.audit_mode_duration_score,
+                            AuditReportBuilder.formatDuration(elapsed),
+                            score.score
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -492,7 +546,7 @@ private fun RunHeader(run: AuditRunState, onExport: () -> Unit) {
                 TextButton(onClick = onExport, contentPadding = PaddingValues(0.dp)) {
                     Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Export Markdown report")
+                    Text(stringResource(R.string.audit_mode_export_report))
                 }
             }
         }
@@ -516,16 +570,21 @@ private fun GradeBadge(grade: String, dimmed: Boolean) {
 }
 
 @Composable
-private fun StepCard(step: AuditStepState, expanded: Boolean, onToggle: () -> Unit) {
+private fun StepCard(step: AuditStepState, expanded: Boolean, onToggle: () -> Unit, onOpenFindings: () -> Unit) {
     val hasFindings = step.findings.isNotEmpty()
-    Card(onClick = onToggle, enabled = hasFindings, modifier = Modifier.fillMaxWidth().animateContentSize()) {
+    // A check without findings is not expandable, but it must not look disabled: greyed-out
+    // rows read as "skipped" rather than "passed".
+    val cardColors = CardDefaults.cardColors().let {
+        it.copy(disabledContainerColor = it.containerColor, disabledContentColor = it.contentColor)
+    }
+    Card(onClick = onToggle, enabled = hasFindings, colors = cardColors, modifier = Modifier.fillMaxWidth().animateContentSize()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StepStatusIcon(step.status)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        step.check.label + if (step.autoAdded) " (dependency)" else "",
+                        if (step.autoAdded) stringResource(R.string.audit_mode_step_dependency, step.check.label) else step.check.label,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -535,9 +594,10 @@ private fun StepCard(step: AuditStepState, expanded: Boolean, onToggle: () -> Un
                 }
                 if (hasFindings) {
                     val worst = step.findings.maxOf { it.severity }
+                    Spacer(Modifier.width(12.dp))
                     Column(horizontalAlignment = Alignment.End) {
                         SeverityBadge(worst)
-                        Text("${step.findings.size} finding${if (step.findings.size == 1) "" else "s"}", style = MaterialTheme.typography.labelSmall)
+                        Text(pluralStringResource(R.plurals.audit_mode_findings_count, step.findings.size, step.findings.size), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -560,6 +620,11 @@ private fun StepCard(step: AuditStepState, expanded: Boolean, onToggle: () -> Un
                             Text(f.target, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                }
+                TextButton(onClick = onOpenFindings, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.audit_mode_open_in_findings))
                 }
             }
         }

@@ -9,6 +9,7 @@ import android.os.Build
 import com.fearmikey.rf_reapr.domain.repository.AlertSeverity
 import com.fearmikey.rf_reapr.domain.repository.ArpAlert
 import com.fearmikey.rf_reapr.domain.repository.ArpDetectorRepository
+import com.fearmikey.rf_reapr.domain.repository.GatewayCheck
 import com.fearmikey.rf_reapr.domain.repository.GatewayInfo
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.domain.service.ArpMonitorEvaluator
@@ -80,6 +81,33 @@ class ArpDetectorRepositoryImpl(
 
     override fun clearAlerts() {
         _alerts.value = emptyList()
+    }
+
+    override suspend fun checkNow(probeFirstHop: Boolean): GatewayCheck {
+        val network = connectivityManager.activeNetwork ?: return GatewayCheck()
+        val link = connectivityManager.getLinkProperties(network) ?: return GatewayCheck()
+        val gatewayIp = link.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
+            ?: link.routes.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress
+        val neighbors = NeighborTable.read()
+        val firstHop = if (probeFirstHop && gatewayIp != null) probeFirstHop() else null
+        val snapshot = NetworkSnapshot(
+            ssid = null,
+            bssid = null,
+            gatewayIp = gatewayIp,
+            gatewayMac = gatewayIp?.let { neighbors.entries[it] },
+            dnsServers = link.dnsServers.mapNotNull { it.hostAddress },
+            neighbors = neighbors.entries,
+            firstHop = firstHop
+        )
+        return GatewayCheck(
+            onNetwork = true,
+            gatewayIp = gatewayIp,
+            gatewayMac = snapshot.gatewayMac,
+            arpTableAvailable = neighbors.available,
+            firstHop = firstHop,
+            // No previous snapshot: only the checks that hold within a single observation run.
+            alerts = ArpMonitorEvaluator.evaluate(null, snapshot)
+        )
     }
 
     private suspend fun checkOnce() {

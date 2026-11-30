@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main menu: categories and the tool catalog (ui/menu/ToolCatalog.kt). -->
+<resources>
+    <string name="category_discovery">Discovery &amp; Monitoring</string>
+    <string name="category_network_audit">Network Auditing</string>
+    <string name="category_network_diag">Network Diagnostics</string>
+    <string name="category_wireless">Wireless &amp; RF</string>
+    <string name="category_physical">Physical Access</string>
+    <string name="category_web">Web &amp; TLS</string>
+    <string name="category_osint">OSINT</string>
+    <string name="category_utilities">Utilities</string>
+    <string name="category_reporting">Engagement &amp; Reporting</string>
+    <string name="category_data">Data &amp; Logs</string>
+
+    <!-- Discovery & Monitoring -->
+    <string name="tool_network_discovery_name">Network Discovery</string>
+    <string name="tool_network_discovery_desc">Map connected devices and automatically audit services.</string>
+    <string name="tool_service_discovery_name">Service Discovery</string>
+    <string name="tool_service_discovery_desc">Discover mDNS/Bonjour services on the network.</string>
+    <string name="tool_network_monitor_name">Network Monitor</string>
+    <string name="tool_network_monitor_desc">Watch the network for new, unknown and departed devices.</string>
+    <string name="tool_arp_detector_name">ARP Spoofing Detector</string>
+    <string name="tool_arp_detector_desc">Monitor network for ARP spoofing attempts.</string>
+    <string name="tool_known_devices_name">Known Devices</string>
+    <string name="tool_known_devices_desc">List the devices expected on a network; strangers are flagged as findings.</string>
+
+    <!-- Network Auditing -->
+    <string name="tool_port_scanner_name">Port Scanner</string>
+    <string name="tool_port_scanner_desc">Find open TCP ports and answering UDP services.</string>
+    <string name="tool_upnp_auditor_name">UPnP/NAT-PMP Auditor</string>
+    <string name="tool_upnp_auditor_desc">Audit router port mapping vulnerabilities.</string>
+    <string name="tool_dns_auditor_name">DNS Security Auditor</string>
+    <string name="tool_dns_auditor_desc">Detect DNS hijacking and security leaks.</string>
+    <string name="tool_captive_portal_name">Captive Portal Detector</string>
+    <string name="tool_captive_portal_desc">Detect HTTP interception and walled gardens.</string>
+    <string name="tool_snmp_browser_name">SNMP Browser</string>
+    <string name="tool_snmp_browser_desc">Query routers and switches for system info and traffic.</string>
+
+    <!-- Network Diagnostics -->
+    <string name="tool_ping_name">Ping Tool</string>
+    <string name="tool_ping_desc">Send ICMP echo requests to a host or IP.</string>
+    <string name="tool_traceroute_name">Visual Traceroute</string>
+    <string name="tool_traceroute_desc">Map the path packets take to a destination.</string>
+    <string name="tool_iperf_name">iPerf Tester</string>
+    <string name="tool_iperf_desc">Measure network throughput using iPerf3.</string>
+    <string name="tool_packet_capture_name">Packet Capture</string>
+    <string name="tool_packet_capture_desc">Capture network traffic to a PCAP file.</string>
+    <string name="tool_dns_query_name">DNS Query Tool</string>
+    <string name="tool_dns_query_desc">Perform manual DNS record lookups (A, MX, TXT, etc).</string>
+    <string name="tool_wake_on_lan_name">Wake-on-LAN Injector</string>
+    <string name="tool_wake_on_lan_desc">Send Magic Packets to wake devices on the network.</string>
+
+    <!-- Wireless & RF -->
+    <string name="tool_wifi_analyzer_name">WiFi Spectrum Analyzer</string>
+    <string name="tool_wifi_analyzer_desc">Interactive visualization of WiFi channel overlap and bandwidth.</string>
+    <string name="tool_site_survey_name">Wi-Fi Site Survey</string>
+    <string name="tool_site_survey_desc">Tap a floor plan as you walk to build a coverage heatmap and find dead zones.</string>
+    <string name="tool_geo_survey_name">Geotagged Survey</string>
+    <string name="tool_geo_survey_desc">Log Wi-Fi, Bluetooth and cell emitters with GPS; export WiGLE CSV, KML or GPX.</string>
+    <string name="tool_wps_pin_name">WPS PIN Calculator</string>
+    <string name="tool_wps_pin_desc">Generate default WPS PINs for known vulnerable routers.</string>
+    <string name="tool_bluetooth_finder_name">Bluetooth Proximity Finder</string>
+    <string name="tool_bluetooth_finder_desc">Consolidated auditor and locator for BLE devices.</string>
+    <string name="tool_cellular_recon_name">Cellular Tower Recon</string>
+    <string name="tool_cellular_recon_desc">Map local LTE/5G cell towers and signal strength.</string>
+    <string name="tool_sdr_name">SDR Controller</string>
+    <string name="tool_sdr_desc">Real-time spectrum analysis via RTL-SDR (rtl_tcp).</string>
+
+    <!-- Physical Access -->
+    <string name="tool_nfc_scanner_name">NFC Scanner</string>
+    <string name="tool_nfc_scanner_desc">Audit physical access tags and NDEF messages.</string>
+    <string name="tool_hid_injector_name">HID Injector</string>
+    <string name="tool_hid_injector_desc">Deploy keystroke payloads via USB HID emulation.</string>
+    <string name="tool_usb_otg_name">USB OTG Auditor</string>
+    <string name="tool_usb_otg_desc">Enumerate and inspect connected USB devices and interfaces.</string>
+    <string name="tool_magnetometer_name">Magnetometer</string>
+    <string name="tool_magnetometer_desc">Detect hidden electronics and wiring via magnetic fields.</string>
+    <string name="tool_evidence_capture_name">Evidence Capture</string>
+    <string name="tool_evidence_capture_desc">Securely document physical security findings with metadata.</string>
+
+    <!-- Web & TLS -->
+    <string name="tool_website_inspector_name">Website Inspector</string>
+    <string name="tool_website_inspector_desc">Combined HTTP, TLS, DNS, and RDAP audit tool.</string>
+    <string name="tool_subdomain_finder_name">Subdomain Enumerator</string>
+    <string name="tool_subdomain_finder_desc">Map attack surface via DNS brute-force.</string>
+    <string name="tool_tls_scanner_name">TLS Cipher Scanner</string>
+    <string name="tool_tls_scanner_desc">Identify weak protocols and supported cipher suites.</string>
+    <string name="tool_cloud_assets_name">Cloud Asset Discovery</string>
+    <string name="tool_cloud_assets_desc">Check for publicly listable S3, GCS and Azure storage.</string>
+    <string name="tool_cert_decoder_name">Certificate Decoder</string>
+    <string name="tool_cert_decoder_desc">Decode and inspect PEM-encoded X.509 certificates.</string>
+
+    <!-- OSINT -->
+    <string name="tool_shodan_name">Shodan Recon</string>
+    <string name="tool_shodan_desc">Look up exposed services by IP, domain or search query (Shodan, InternetDB).</string>
+    <string name="tool_threat_intel_name">Threat Intel (AbuseIPDB)</string>
+    <string name="tool_threat_intel_desc">Audit IP abuse confidence score and malicious threat reports.</string>
+    <string name="tool_hibp_name">HaveIBeenPwned Checker</string>
+    <string name="tool_hibp_desc">Check if accounts are in known data breaches.</string>
+    <string name="tool_google_dorks_name">Google Dorks Recon</string>
+    <string name="tool_google_dorks_desc">Curated search engine queries for exposed assets and leaks.</string>
+    <string name="tool_username_osint_name">Username OSINT</string>
+    <string name="tool_username_osint_desc">Concurrent social &amp; developer profile enumeration.</string>
+    <string name="tool_phone_osint_name">Phone Number OSINT</string>
+    <string name="tool_phone_osint_desc">E.164 phone parser, region lookup, and OSINT intent shortcuts.</string>
+    <string name="tool_exif_inspector_name">EXIF Metadata Inspector</string>
+    <string name="tool_exif_inspector_desc">Inspect image GPS, camera specs, and strip EXIF tags.</string>
+
+    <!-- Utilities -->
+    <string name="tool_subnet_calculator_name">Subnet Calculator</string>
+    <string name="tool_subnet_calculator_desc">Calculate CIDR network boundaries and host ranges.</string>
+    <string name="tool_mac_lookup_name">MAC OUI Lookup</string>
+    <string name="tool_mac_lookup_desc">Look up device manufacturers by MAC address offline.</string>
+    <string name="tool_hash_calculator_name">Hash Calculator</string>
+    <string name="tool_hash_calculator_desc">Generate and verify MD5, SHA-1, and SHA-256 hashes.</string>
+    <string name="tool_payload_encoder_name">Payload Encoder / JWT</string>
+    <string name="tool_payload_encoder_desc">Base64, Hex, URL, ROT13, and JWT token claims inspector.</string>
+    <string name="tool_reverse_shells_name">Reverse Shell Cheatsheet</string>
+    <string name="tool_reverse_shells_desc">Offline reference for generating reverse shell payloads.</string>
+
+    <!-- Engagement & Reporting -->
+    <string name="tool_engagement_name">Engagement &amp; Scope</string>
+    <string name="tool_engagement_desc">Choose the active project, define the authorized scope, compare scans and export.</string>
+    <string name="tool_findings_name">Findings</string>
+    <string name="tool_findings_desc">Triage what the tools found: status, notes, evidence and exports.</string>
+    <string name="tool_checklists_name">Audit Checklists</string>
+    <string name="tool_checklists_desc">NIST, ISO 27001, and SOC2 automated audit checklists.</string>
+    <string name="tool_report_builder_name">Report Generator</string>
+    <string name="tool_report_builder_desc">Compile scan results and evidence into PDF/Word reports.</string>
+    <string name="tool_audit_history_name">Audit History</string>
+    <string name="tool_audit_history_desc">Past Audit Mode runs and what changed between them.</string>
+
+    <!-- Data & Logs -->
+    <string name="tool_scan_logs_name">Scan Logs</string>
+    <string name="tool_scan_logs_desc">Browse, export or clear the saved logs of every tool.</string>
+    <string name="tool_timeline_name">Activity Timeline</string>
+    <string name="tool_timeline_desc">Everything recorded under the active project, in order.</string>
+    <string name="tool_backup_name">Encrypted Backup</string>
+    <string name="tool_backup_desc">Back up or restore all local data to a password-protected file.</string>
+    <string name="tool_recycle_bin_name">Recycle Bin</string>
+    <string name="tool_recycle_bin_desc">Restore or permanently delete removed projects and evidence.</string>
+
+    <!-- Per-tool log lists (Scan Logs screen) -->
+    <string name="tool_logs_audit_name">Audit Mode Logs</string>
+    <string name="tool_logs_audit_desc">Review or delete past Audit Mode run summaries.</string>
+    <string name="tool_logs_topology_name">Network Discovery Logs</string>
+    <string name="tool_logs_topology_desc">Export network discovery and audit logs.</string>
+    <string name="tool_logs_port_name">Port Scanning Logs</string>
+    <string name="tool_logs_port_desc">Export detailed port scan results.</string>
+    <string name="tool_logs_snmp_name">SNMP Browser Logs</string>
+    <string name="tool_logs_snmp_desc">Export SNMP query results.</string>
+    <string name="tool_logs_ping_name">Ping Report Logs</string>
+    <string name="tool_logs_ping_desc">Export ICMP ping response logs.</string>
+    <string name="tool_logs_iperf_name">iPerf Tester Logs</string>
+    <string name="tool_logs_iperf_desc">Export network throughput logs.</string>
+    <string name="tool_logs_pcap_name">Packet Capture Logs</string>
+    <string name="tool_logs_pcap_desc">Export raw PCAP files.</string>
+    <string name="tool_logs_wifi_name">WiFi Spectrum Logs</string>
+    <string name="tool_logs_wifi_desc">Export event logs for WiFi scans.</string>
+    <string name="tool_logs_ble_name">Bluetooth Scanning Logs</string>
+    <string name="tool_logs_ble_desc">Export event logs for BLE scans.</string>
+    <string name="tool_logs_web_name">Website Inspector Logs</string>
+    <string name="tool_logs_web_desc">Export web infrastructure audit logs.</string>
+</resources>

@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.network
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.WolTarget
 import com.fearmikey.rf_reapr.domain.service.MacAddressAnalyzer
 
@@ -49,16 +52,16 @@ fun WolInjectorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Wake-on-LAN Injector") },
+                title = { Text(stringResource(R.string.wol_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -68,7 +71,7 @@ fun WolInjectorScreen(
             if (discovered.isNotEmpty()) {
                 item(key = "discovered") {
                     Column {
-                        Text("From Network Discovery", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.wol_from_discovery), style = MaterialTheme.typography.labelLarge)
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -89,16 +92,16 @@ fun WolInjectorScreen(
                     OutlinedTextField(
                         value = form.mac,
                         onValueChange = { v -> viewModel.updateForm { it.copy(mac = v) } },
-                        label = { Text("Target MAC Address") },
+                        label = { Text(stringResource(R.string.wol_target_mac)) },
                         placeholder = { Text("00:1A:2B:3C:4D:5E") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = form.mac.isNotBlank() && macInfo == null,
                         supportingText = {
                             when {
-                                form.mac.isBlank() -> Text("Colon, dash, Cisco (aabb.ccdd.eeff) or bare formats")
-                                macInfo == null -> Text("Needs 12 hex digits")
-                                macInfo.isRandomized -> Text("Randomized MAC: WoL will only work if the OS keeps it stable", color = MaterialTheme.colorScheme.tertiary)
+                                form.mac.isBlank() -> Text(stringResource(R.string.wol_mac_formats_hint))
+                                macInfo == null -> Text(stringResource(R.string.wol_mac_needs_12_hex))
+                                macInfo.isRandomized -> Text(stringResource(R.string.wol_mac_randomized), color = MaterialTheme.colorScheme.tertiary)
                                 vendor != null -> Text(vendor)
                                 else -> Text(macInfo.colonFormat)
                             }
@@ -111,7 +114,7 @@ fun WolInjectorScreen(
                         OutlinedTextField(
                             value = form.broadcast,
                             onValueChange = { v -> viewModel.updateForm { it.copy(broadcast = v.trim()) } },
-                            label = { Text("Broadcast IP") },
+                            label = { Text(stringResource(R.string.wol_broadcast_ip)) },
                             modifier = Modifier.weight(2f),
                             singleLine = true,
                             textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
@@ -125,7 +128,7 @@ fun WolInjectorScreen(
                                 portText = v.filter { it.isDigit() }.take(5)
                                 portText.toIntOrNull()?.takeIf { it in 1..65535 }?.let { p -> viewModel.updateForm { it.copy(port = p) } }
                             },
-                            label = { Text("Port") },
+                            label = { Text(stringResource(R.string.wol_port)) },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -139,7 +142,7 @@ fun WolInjectorScreen(
                             FilterChip(
                                 selected = form.broadcast == b,
                                 onClick = { viewModel.updateForm { it.copy(broadcast = b) } },
-                                label = { Text("Subnet $b") }
+                                label = { Text(stringResource(R.string.wol_subnet_chip, b)) }
                             )
                         }
                         FilterChip(
@@ -152,7 +155,7 @@ fun WolInjectorScreen(
                     OutlinedTextField(
                         value = form.verifyIp,
                         onValueChange = { v -> viewModel.updateForm { it.copy(verifyIp = v.trim()) } },
-                        label = { Text("Device IP (optional, to confirm wake-up)") },
+                        label = { Text(stringResource(R.string.wol_device_ip)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
@@ -160,21 +163,21 @@ fun WolInjectorScreen(
                     )
 
                     TextButton(onClick = { showAdvanced = !showAdvanced }, contentPadding = PaddingValues(0.dp)) {
-                        Text(if (showAdvanced) "Hide advanced options" else "Advanced options")
+                        Text(stringResource(if (showAdvanced) R.string.wol_hide_advanced else R.string.wol_advanced))
                     }
                     AnimatedVisibility(visible = showAdvanced) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Also send to ports 7 and 9", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.wol_also_ports), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                                 Switch(checked = form.alsoPort7, onCheckedChange = { c -> viewModel.updateForm { it.copy(alsoPort7 = c) } })
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Repeat", modifier = Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.wol_repeat), modifier = Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium)
                                 listOf(1, 3, 5).forEach { n ->
                                     FilterChip(
                                         selected = form.repeat == n,
                                         onClick = { viewModel.updateForm { it.copy(repeat = n) } },
-                                        label = { Text("${n}×") },
+                                        label = { Text(stringResource(R.string.wol_repeat_times, n)) },
                                         modifier = Modifier.padding(end = 6.dp)
                                     )
                                 }
@@ -182,7 +185,7 @@ fun WolInjectorScreen(
                             OutlinedTextField(
                                 value = form.secureOn,
                                 onValueChange = { v -> viewModel.updateForm { it.copy(secureOn = v) } },
-                                label = { Text("SecureOn password (optional)") },
+                                label = { Text(stringResource(R.string.wol_secureon)) },
                                 placeholder = { Text("AA:BB:CC:DD:EE:FF") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
@@ -194,7 +197,7 @@ fun WolInjectorScreen(
                     OutlinedTextField(
                         value = form.name,
                         onValueChange = { v -> viewModel.updateForm { it.copy(name = v) } },
-                        label = { Text("Device name (for saving)") },
+                        label = { Text(stringResource(R.string.wol_device_name)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -207,10 +210,10 @@ fun WolInjectorScreen(
                         ) {
                             Icon(Icons.Default.PowerSettingsNew, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Send Magic Packet")
+                            Text(stringResource(R.string.wol_send))
                         }
                         OutlinedButton(onClick = viewModel::saveCurrent, enabled = macInfo != null) {
-                            Icon(Icons.Default.BookmarkAdd, contentDescription = "Save device")
+                            Icon(Icons.Default.BookmarkAdd, contentDescription = stringResource(R.string.wol_save_device))
                         }
                     }
                 }
@@ -220,7 +223,7 @@ fun WolInjectorScreen(
 
             if (saved.isNotEmpty()) {
                 item(key = "saved_header") {
-                    Text("Saved devices", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                    Text(stringResource(R.string.wol_saved_devices), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 }
                 items(saved, key = { it.id }) { target ->
                     SavedTargetCard(
@@ -240,15 +243,15 @@ private fun WolStatusView(status: WolStatus, onCancel: () -> Unit) {
     when (status) {
         WolStatus.Idle -> Unit
         is WolStatus.Sent -> Text(
-            "Sent ${status.packets} magic packet${if (status.packets == 1) "" else "s"} to ${status.destination}",
+            pluralStringResource(R.plurals.wol_sent, status.packets, status.packets, status.destination),
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.bodyMedium
         )
         is WolStatus.Verifying -> Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Waiting for ${status.ip} to come online… ${status.secondsElapsed}s", modifier = Modifier.weight(1f))
-                    TextButton(onClick = onCancel) { Text("Cancel") }
+                    Text(stringResource(R.string.wol_waiting, status.ip, status.secondsElapsed), modifier = Modifier.weight(1f))
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
                 }
                 LinearProgressIndicator(
                     progress = { status.secondsElapsed.toFloat() / status.timeoutSeconds },
@@ -259,14 +262,13 @@ private fun WolStatusView(status: WolStatus, onCancel: () -> Unit) {
         is WolStatus.Awake -> Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
-            Text("${status.ip} is awake (responded after ${status.afterSeconds}s)", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.wol_awake, status.ip, status.afterSeconds), fontWeight = FontWeight.Bold)
         }
         is WolStatus.NotConfirmed -> Row(verticalAlignment = Alignment.Top) {
             Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.width(8.dp))
             Text(
-                "${status.ip} didn't respond within ${WolViewModel.VERIFY_TIMEOUT_SECONDS}s. Check that WoL is enabled in the BIOS/NIC " +
-                    "settings, the device is on wired Ethernet, and the broadcast address matches its subnet.",
+                stringResource(R.string.wol_not_confirmed, status.ip, WolViewModel.VERIFY_TIMEOUT_SECONDS),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -288,10 +290,10 @@ private fun SavedTargetCard(target: WolTarget, onLoad: () -> Unit, onWake: () ->
                 )
             }
             FilledTonalIconButton(onClick = onWake) {
-                Icon(Icons.Default.PowerSettingsNew, contentDescription = "Wake ${target.name}")
+                Icon(Icons.Default.PowerSettingsNew, contentDescription = stringResource(R.string.wol_wake_target, target.name))
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete ${target.name}")
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.wol_delete_target, target.name))
             }
         }
     }

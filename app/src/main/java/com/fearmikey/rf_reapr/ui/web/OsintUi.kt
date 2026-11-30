@@ -21,8 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 
 /** Shared pieces of the OSINT tool screens. */
 
@@ -58,7 +61,7 @@ private fun NoticeIcon(icon: ImageVector, tint: androidx.compose.ui.graphics.Col
 fun FindingsRecordedNotice(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
     OsintNotice(
-        "$count finding${if (count == 1) "" else "s"} recorded to the active engagement's Findings.",
+        pluralStringResource(R.plurals.osint_findings_recorded, count, count),
         modifier, NoticeKind.RECORDED
     )
 }
@@ -69,10 +72,11 @@ fun FindingsRecordedNotice(count: Int, modifier: Modifier = Modifier) {
 fun rememberCopyAction(): (label: String, text: String) -> Unit {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
-    return remember(clipboard, context) {
+    val resources = LocalResources.current
+    return remember(clipboard, context, resources) {
         { label, text ->
             clipboard.setText(AnnotatedString(text))
-            Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.osint_copied_toast, label), Toast.LENGTH_SHORT).show()
         }
     }
 }

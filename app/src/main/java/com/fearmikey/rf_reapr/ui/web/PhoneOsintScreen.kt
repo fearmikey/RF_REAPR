@@ -6,11 +6,11 @@ import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -24,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.PhoneOsintLink
 import com.fearmikey.rf_reapr.domain.model.PhoneOsintResult
 import com.fearmikey.rf_reapr.domain.model.PhoneValidity
@@ -46,26 +48,29 @@ fun PhoneOsintScreen(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val copy = rememberCopyAction()
+    val reportLabel = stringResource(R.string.phone_osint_report_label)
+    val numberLabel = stringResource(R.string.phone_osint_number_label)
+    val noAppMessage = stringResource(R.string.phone_osint_no_app)
     var showCountryPicker by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Phone Number OSINT") },
+                title = { Text(stringResource(R.string.phone_osint_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     viewModel.report()?.let { report ->
-                        IconButton(onClick = { copy("Report", report) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                        IconButton(onClick = { copy(reportLabel, report) }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.phone_osint_copy_report))
                         }
                     }
                     if (uiState.inputPhone.isNotEmpty()) {
                         IconButton(onClick = { viewModel.clear() }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                         }
                     }
                 }
@@ -76,7 +81,7 @@ fun PhoneOsintScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScrollWithScrollbar(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -92,18 +97,18 @@ fun PhoneOsintScreen(
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                         ) {
                             Text(uiState.defaultCountryCode, fontWeight = FontWeight.Bold)
-                            Icon(Icons.Default.ArrowDropDown, contentDescription = "Change default country")
+                            Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.phone_osint_change_country))
                         }
                         OutlinedTextField(
                             value = uiState.inputPhone,
                             onValueChange = { viewModel.updateInputPhone(it) },
-                            label = { Text("Phone number") },
+                            label = { Text(stringResource(R.string.phone_osint_number)) },
                             placeholder = { Text("+1 415 555 2671") },
                             trailingIcon = {
                                 IconButton(onClick = {
                                     clipboardManager.getText()?.text?.takeIf { it.isNotBlank() }?.let { viewModel.updateInputPhone(it.take(64)) }
                                 }) {
-                                    Icon(Icons.Default.ContentPaste, contentDescription = "Paste")
+                                    Icon(Icons.Default.ContentPaste, contentDescription = stringResource(R.string.phone_osint_paste))
                                 }
                             },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -112,7 +117,7 @@ fun PhoneOsintScreen(
                         )
                     }
                     Text(
-                        "Parsed on the device. The country on the left is only used for numbers written without \"+\" or \"00\".",
+                        stringResource(R.string.phone_osint_parsed_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -133,9 +138,9 @@ fun PhoneOsintScreen(
             uiState.errorMessage?.let { OsintNotice(it, kind = NoticeKind.ERROR) }
 
             uiState.result?.let { result ->
-                PhoneDetailsCard(result = result, onCopy = { copy("Number", result.e164) })
+                PhoneDetailsCard(result = result, onCopy = { copy(numberLabel, result.e164) })
                 SearchFormatsCard(result = result, onCopy = copy)
-                PhoneOsintLinksCard(links = result.osintLinks, onLinkClick = { link -> openPhoneOsintLink(context, link) })
+                PhoneOsintLinksCard(links = result.osintLinks, onLinkClick = { link -> openPhoneOsintLink(context, link, noAppMessage) })
             }
         }
     }
@@ -151,17 +156,17 @@ private fun CountryPickerDialog(countries: List<PhoneCountry>, onSelect: (PhoneC
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Default country") },
+        title = { Text(stringResource(R.string.phone_osint_default_country)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = filter,
                     onValueChange = { filter = it },
-                    label = { Text("Search name or code") },
+                    label = { Text(stringResource(R.string.phone_osint_search_country)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(top = 8.dp)) {
+                ScrollbarLazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(top = 8.dp)) {
                     items(shown, key = { it.callingCode }) { country ->
                         Row(
                             modifier = Modifier.fillMaxWidth().clickable { onSelect(country) }.padding(vertical = 10.dp),
@@ -174,7 +179,7 @@ private fun CountryPickerDialog(countries: List<PhoneCountry>, onSelect: (PhoneC
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 
@@ -195,23 +200,23 @@ private fun PhoneDetailsCard(result: PhoneOsintResult, onCopy: () -> Unit) {
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = result.formattedInternational + (result.extension?.let { " ext. $it" } ?: ""),
+                        text = result.formattedInternational + (result.extension?.let { " " + stringResource(R.string.phone_osint_extension, it) } ?: ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onCopy) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy E.164 number")
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.phone_osint_copy_e164))
                 }
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-            PhoneInfoRow("Country / region", "${result.countryName} (${result.countryIso})")
-            result.region?.let { PhoneInfoRow("Numbering area", it) }
-            PhoneInfoRow("Calling code", result.countryCallingCode)
-            PhoneInfoRow("National number", result.nationalNumber)
-            PhoneInfoRow("Line type (estimate)", result.estimatedLineType)
+            PhoneInfoRow(stringResource(R.string.phone_osint_country_region), "${result.countryName} (${result.countryIso})")
+            result.region?.let { PhoneInfoRow(stringResource(R.string.phone_osint_numbering_area), it) }
+            PhoneInfoRow(stringResource(R.string.phone_osint_calling_code), result.countryCallingCode)
+            PhoneInfoRow(stringResource(R.string.phone_osint_national_number), result.nationalNumber)
+            PhoneInfoRow(stringResource(R.string.phone_osint_line_type), result.estimatedLineType)
             Text(
                 result.validity.label,
                 style = MaterialTheme.typography.bodySmall,
@@ -224,8 +229,7 @@ private fun PhoneDetailsCard(result: PhoneOsintResult, onCopy: () -> Unit) {
             )
             result.notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
             Text(
-                "Country and line type come from the numbering plan. Ported numbers keep their prefix, so the current " +
-                    "carrier and location can differ.",
+                stringResource(R.string.phone_osint_numbering_plan_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -255,11 +259,12 @@ private fun PhoneInfoRow(label: String, value: String) {
 
 @Composable
 private fun SearchFormatsCard(result: PhoneOsintResult, onCopy: (String, String) -> Unit) {
+    val queryLabel = stringResource(R.string.phone_osint_query_label)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Search Formats", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.phone_osint_search_formats), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                "People publish the same number in different spellings. Searching all of them finds mentions a single format misses.",
+                stringResource(R.string.phone_osint_formats_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -267,12 +272,12 @@ private fun SearchFormatsCard(result: PhoneOsintResult, onCopy: (String, String)
                 Text(variant, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
             }
             TextButton(
-                onClick = { onCopy("Search query", PhoneNumberAnalyzer.exactMatchQuery(result.searchVariants)) },
+                onClick = { onCopy(queryLabel, PhoneNumberAnalyzer.exactMatchQuery(result.searchVariants)) },
                 modifier = Modifier.align(Alignment.End)
             ) {
                 Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Copy combined query")
+                Text(stringResource(R.string.phone_osint_copy_combined))
             }
         }
     }
@@ -282,9 +287,9 @@ private fun SearchFormatsCard(result: PhoneOsintResult, onCopy: (String, String)
 private fun PhoneOsintLinksCard(links: List<PhoneOsintLink>, onLinkClick: (PhoneOsintLink) -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Lookups", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.phone_osint_lookups), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Each entry opens a third-party site or app with the number filled in. Nothing is sent until you tap one.",
+                stringResource(R.string.phone_osint_lookups_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -320,7 +325,7 @@ private fun PhoneOsintLinksCard(links: List<PhoneOsintLink>, onLinkClick: (Phone
                         }
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
-                            contentDescription = "Open",
+                            contentDescription = stringResource(R.string.phone_osint_open),
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -331,10 +336,10 @@ private fun PhoneOsintLinksCard(links: List<PhoneOsintLink>, onLinkClick: (Phone
     }
 }
 
-private fun openPhoneOsintLink(context: Context, link: PhoneOsintLink) {
+private fun openPhoneOsintLink(context: Context, link: PhoneOsintLink, noAppMessage: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, link.url.toUri()))
     } catch (_: Exception) {
-        Toast.makeText(context, "No app can open this link", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, noAppMessage, Toast.LENGTH_SHORT).show()
     }
 }

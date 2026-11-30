@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.topology.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -11,10 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.NetworkNode
 import com.fearmikey.rf_reapr.ui.scanner.SeverityBadge
 import com.fearmikey.rf_reapr.ui.topology.MyDeviceColor
@@ -37,7 +40,7 @@ fun NetworkNodeList(
     selectedNodeId: String? = null,
     activeScanNodeIds: Set<String> = emptySet()
 ) {
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = modifier.fillMaxSize(),
         // Extra bottom padding keeps the last card clear of the FAB / progress overlays.
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 160.dp),
@@ -103,7 +106,7 @@ fun NodeListItem(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = node.hostname ?: node.snmpData?.sysName ?: "Unknown Device",
+                    text = node.hostname ?: node.snmpData?.sysName ?: stringResource(R.string.topology_unknown_device),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -136,13 +139,13 @@ fun NodeListItem(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MetaLabel(node.deviceType.displayName(), MaterialTheme.colorScheme.primary)
-                    if (isLocalDevice) MetaLabel("MY DEVICE", MyDeviceColor)
+                    if (isLocalDevice) MetaLabel(stringResource(R.string.topology_my_device), MyDeviceColor)
                     if (node.openPorts.isNotEmpty()) {
-                        MetaLabel("${node.openPorts.size} port${if (node.openPorts.size == 1) "" else "s"}", MaterialTheme.colorScheme.onSurface)
+                        MetaLabel(pluralStringResource(R.plurals.topology_port_count, node.openPorts.size, node.openPorts.size), MaterialTheme.colorScheme.onSurface)
                     }
                     val vulns = node.vulnerabilityCount
                     if (vulns > 0) {
-                        MetaLabel("$vulns CVE${if (vulns == 1) "" else "s"}", MaterialTheme.colorScheme.error)
+                        MetaLabel(pluralStringResource(R.plurals.topology_cve_count, vulns, vulns), MaterialTheme.colorScheme.error)
                     }
                     if (node.snmpData != null) MetaLabel("SNMP", SnmpColor)
                 }

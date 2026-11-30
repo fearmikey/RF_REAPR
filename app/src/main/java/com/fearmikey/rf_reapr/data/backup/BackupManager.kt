@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.fearmikey.rf_reapr.data.db.AppDatabase
+import com.fearmikey.rf_reapr.data.db.DatabaseEncryption
 import com.fearmikey.rf_reapr.data.local.ActiveProjectStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,8 +21,12 @@ import java.util.zip.ZipOutputStream
  * filesDir (evidence photos, PCAPs, HID assets). Written to a location the user picks via
  * the Storage Access Framework; nothing leaves the device otherwise.
  *
- * Deliberately NOT included: app settings and API keys (EncryptedSharedPreferences are
- * bound to this device's keystore, and keys shouldn't travel in a file).
+ * Deliberately NOT included: app settings and API keys (the keys are encrypted with this
+ * device's keystore, and secrets shouldn't travel in a file).
+ *
+ * When database encryption (SQLCipher) is on, the backup still contains a plaintext
+ * database inside the password-encrypted archive, so it restores on any device; on
+ * restore it is re-encrypted with this install's key.
  */
 class BackupManager(private val context: Context) {
 
@@ -113,7 +118,11 @@ class BackupManager(private val context: Context) {
                 AppDatabase.closeInstance()
                 listOf("", "-wal", "-shm", "-journal").forEach { File(dbFile.path + it).delete() }
                 dbFile.parentFile?.mkdirs()
-                stagedDb.copyTo(dbFile, overwrite = true)
+                if (DatabaseEncryption.isEnabled(context)) {
+                    DatabaseEncryption.importPlaintext(context, stagedDb)
+                } else {
+                    stagedDb.copyTo(dbFile, overwrite = true)
+                }
 
                 // 4. Restore files (merged: same names overwritten, others kept).
                 var count = 0
@@ -139,6 +148,13 @@ class BackupManager(private val context: Context) {
     /** Checkpoints WAL, then copies the db (+ any WAL written since) under a write transaction. */
     private fun snapshotDatabase(staging: File): Long {
         val db = AppDatabase.getDatabase(context)
+        if (DatabaseEncryption.isEnabled(context)) {
+            // The file on disk is ciphertext bound to this device; export a plaintext copy
+            // (a consistent read snapshot) into the staging dir, which is deleted afterwards.
+            val plain = File(staging, AppDatabase.NAME)
+            DatabaseEncryption.exportPlaintext(context, plain)
+            return plain.length()
+        }
         db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").close()
         var bytes = 0L
         db.runInTransaction {

@@ -8,6 +8,7 @@ import com.fearmikey.rf_reapr.domain.model.EvidenceProject
 import com.fearmikey.rf_reapr.domain.model.ReportScanSession
 import com.fearmikey.rf_reapr.domain.repository.EngagementRepository
 import com.fearmikey.rf_reapr.domain.repository.EngagementStats
+import com.fearmikey.rf_reapr.domain.repository.EvidenceRepository
 import com.fearmikey.rf_reapr.domain.service.FindingsExporter
 import com.fearmikey.rf_reapr.domain.service.ScanDiff
 import com.fearmikey.rf_reapr.domain.service.ScopeMatcher
@@ -38,7 +39,9 @@ data class ScanComparison(
 class EngagementViewModel(
     private val repository: EngagementRepository,
     private val appVersion: String,
-    private val nmapImport: NmapImportManager? = null
+    private val nmapImport: NmapImportManager? = null,
+    /** Owns project deletion (Recycle Bin); without it the delete action is unavailable. */
+    private val evidenceRepository: EvidenceRepository? = null
 ) : ViewModel() {
 
     private val _importing = MutableStateFlow(false)
@@ -112,6 +115,22 @@ class EngagementViewModel(
             val project = repository.createProject(name, description, scope)
             setActive(project.id)
             _messages.value = "Project \"${project.name}\" created and set active"
+        }
+    }
+
+    /**
+     * Moves the active project (with its folders and evidence) to the Recycle Bin. Its findings,
+     * logs and audit runs stay stored and come back when the project is restored;
+     * ActiveProjectStore falls back to "no project" on its own.
+     */
+    fun deleteActiveProject() {
+        val evidence = evidenceRepository ?: return
+        val project = activeProject.value ?: return
+        viewModelScope.launch {
+            _scopeDraft.value = null
+            _diffSelection.value = null
+            evidence.softDeleteProject(project)
+            _messages.value = "Project \"${project.name}\" moved to the Recycle Bin"
         }
     }
 

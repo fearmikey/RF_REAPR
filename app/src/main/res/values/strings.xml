@@ -2,4 +2,36 @@
     <string name="app_name">RF_REAPR</string>
     <string name="app_full_name">Radio Frequency - Reconnaissance, Evaluation, Analysis, and Penetration Reporting</string>
     <string name="copy_to_clipboard_success">IP %1$s copied to clipboard</string>
+
+    <!-- App lock -->
+    <string name="app_lock_title">RF-REAPR is locked</string>
+    <string name="app_lock_message">Unlock with your fingerprint, face or screen lock to continue. Running scans are not affected.</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_prompt_title">Unlock RF-REAPR</string>
+    <string name="app_lock_prompt_subtitle">Confirm it\'s you to open your engagement data</string>
+    <string name="app_lock_enable_prompt_title">Turn on app lock</string>
+    <string name="app_lock_enable_prompt_subtitle">Confirm it\'s you to protect RF-REAPR with your screen lock</string>
+
+    <!-- Settings: Privacy & protection -->
+    <string name="settings_section_protection">Privacy &amp; Protection</string>
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_desc">Ask for your fingerprint, face or screen lock when the app is opened or has been in the background for a minute.</string>
+    <string name="settings_app_lock_no_credential">Set a screen lock (PIN, pattern or password) on this device first.</string>
+    <string name="settings_app_lock_failed">App lock was not turned on.</string>
+    <string name="settings_screenshot_protection">Block screenshots</string>
+    <string name="settings_screenshot_protection_desc">Prevent screenshots and screen recording, and hide the app\'s content in the recent-apps overview.</string>
+    <string name="settings_database_encryption">Encrypt the database</string>
+    <string name="settings_database_encryption_desc">Store projects, findings, logs and scan history in an encrypted database (SQLCipher) whose key is kept in the device keystore. Evidence files and captures are not affected.</string>
+    <string name="settings_database_encryption_restart">Converting the database. The app restarts when it is done.</string>
+    <string name="settings_database_encryption_confirm_on_title">Encrypt the database?</string>
+    <string name="settings_database_encryption_confirm_off_title">Decrypt the database?</string>
+    <string name="settings_database_encryption_confirm_message">The database is rewritten and the app restarts. Make an encrypted backup first if you have data you can\'t afford to lose.</string>
+    <string name="settings_database_encryption_busy">Stop running scans and monitors first.</string>
+    <string name="action_convert_and_close">Convert and restart</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Settings: Engagement -->
+    <string name="settings_section_engagement">Engagement</string>
+    <string name="settings_strict_scope">Strict scope</string>
+    <string name="settings_strict_scope_desc">Active tools refuse targets that are outside the active project\'s authorized scope, instead of only warning.</string>
 </resources>

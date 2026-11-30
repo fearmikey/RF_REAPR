@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -28,11 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.DeviceType
 import com.fearmikey.rf_reapr.domain.model.NetworkNode
 import com.fearmikey.rf_reapr.domain.model.OpenPort
@@ -75,12 +79,14 @@ fun DeviceDetailBottomSheet(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val deviceSummaryLabel = stringResource(R.string.device_detail_device_summary)
     var selectedPortDetails by remember { mutableStateOf<OpenPort?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
 
     fun copy(label: String, value: String) {
         clipboardManager.setText(AnnotatedString(value))
-        Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.device_detail_copied, label), Toast.LENGTH_SHORT).show()
     }
 
     // Auto-expand the sheet when ports or SNMP data is discovered
@@ -106,7 +112,7 @@ fun DeviceDetailBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -126,10 +132,10 @@ fun DeviceDetailBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    SummaryChip(Icons.Default.BugReport, "${node.openPorts.size} open port${if (node.openPorts.size == 1) "" else "s"}")
+                    SummaryChip(Icons.Default.BugReport, pluralStringResource(R.plurals.device_detail_open_ports, node.openPorts.size, node.openPorts.size))
                     val vulnCount = node.vulnerabilityCount
                     if (vulnCount > 0) {
-                        SummaryChip(Icons.Default.Security, "$vulnCount CVE${if (vulnCount == 1) "" else "s"}")
+                        SummaryChip(Icons.Default.Security, pluralStringResource(R.plurals.device_detail_cves, vulnCount, vulnCount))
                     }
                     if (node.snmpData != null) {
                         SummaryChip(Icons.Default.SettingsRemote, "SNMP")
@@ -150,7 +156,7 @@ fun DeviceDetailBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ScanActionButton(
-                            label = if (portsRunning) "Scanning…" else "Scan Ports",
+                            label = if (portsRunning) stringResource(R.string.device_detail_scanning) else stringResource(R.string.device_detail_scan_ports),
                             icon = Icons.Default.BugReport,
                             running = portsRunning,
                             enabled = !isPassiveMode && !portsRunning && !isPortScannerBusy,
@@ -160,7 +166,7 @@ fun DeviceDetailBottomSheet(
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         ScanActionButton(
-                            label = if (snmpRunning) "Querying…" else "Scan SNMP",
+                            label = if (snmpRunning) stringResource(R.string.device_detail_querying) else stringResource(R.string.device_detail_scan_snmp),
                             icon = Icons.Default.SettingsRemote,
                             running = snmpRunning,
                             enabled = !isPassiveMode && !snmpRunning,
@@ -171,7 +177,7 @@ fun DeviceDetailBottomSheet(
                         )
                         if (node.deviceType == DeviceType.GATEWAY && node.hasPublicIp) {
                             ScanActionButton(
-                                label = if (reconRunning) "Checking…" else "Quick Recon",
+                                label = if (reconRunning) stringResource(R.string.device_detail_checking) else stringResource(R.string.device_detail_quick_recon),
                                 icon = Icons.Default.Language,
                                 running = reconRunning,
                                 enabled = !reconRunning,
@@ -184,14 +190,14 @@ fun DeviceDetailBottomSheet(
                     }
                     if (isPortScannerBusy && !portsRunning && !isPassiveMode) {
                         Text(
-                            text = "Port scanner busy with another scan",
+                            text = stringResource(R.string.device_detail_scanner_busy),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (lastResult != null && activeScans.isEmpty()) {
                         Text(
-                            text = "Last result: $lastResult",
+                            text = stringResource(R.string.device_detail_last_result, lastResult),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -202,7 +208,7 @@ fun DeviceDetailBottomSheet(
                         if (onOpenPortScanner != null) {
                             AssistChip(
                                 onClick = { onOpenPortScanner(node.ipAddress) },
-                                label = { Text("Full Port Scan") },
+                                label = { Text(stringResource(R.string.device_detail_full_port_scan)) },
                                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.ManageSearch, null, Modifier.size(AssistChipDefaults.IconSize)) },
                                 enabled = !isPassiveMode
                             )
@@ -210,7 +216,7 @@ fun DeviceDetailBottomSheet(
                         if (onOpenThreatIntel != null && node.hasPublicIp) {
                             AssistChip(
                                 onClick = { onOpenThreatIntel(node.ipAddress) },
-                                label = { Text("Threat Intel") },
+                                label = { Text(stringResource(R.string.device_detail_threat_intel)) },
                                 leadingIcon = { Icon(Icons.Default.Security, null, Modifier.size(AssistChipDefaults.IconSize)) }
                             )
                         }
@@ -219,32 +225,32 @@ fun DeviceDetailBottomSheet(
                             val tlsPort = node.openPorts.firstOrNull { PortCatalog.isTls(it.port, it.serviceName) }?.port
                             AssistChip(
                                 onClick = { onOpenRoute(Screen.PingTool.createRoute(ip)) },
-                                label = { Text("Ping") },
+                                label = { Text(stringResource(R.string.device_detail_ping)) },
                                 leadingIcon = { Icon(Icons.Default.NetworkCheck, null, Modifier.size(AssistChipDefaults.IconSize)) }
                             )
                             AssistChip(
                                 onClick = { onOpenRoute(Screen.Traceroute.createRoute(ip)) },
-                                label = { Text("Traceroute") },
+                                label = { Text(stringResource(R.string.device_detail_traceroute)) },
                                 leadingIcon = { Icon(Icons.Default.Route, null, Modifier.size(AssistChipDefaults.IconSize)) },
                                 enabled = !isPassiveMode
                             )
                             if (tlsPort != null) {
                                 AssistChip(
                                     onClick = { onOpenRoute(Screen.TlsCipherScanner.createRoute(if (tlsPort == 443) ip else "$ip:$tlsPort")) },
-                                    label = { Text("TLS Audit") },
+                                    label = { Text(stringResource(R.string.device_detail_tls_audit)) },
                                     leadingIcon = { Icon(Icons.Default.Lock, null, Modifier.size(AssistChipDefaults.IconSize)) },
                                     enabled = !isPassiveMode
                                 )
                             }
                             AssistChip(
                                 onClick = { onOpenRoute(Screen.SnmpBrowser.createRoute(ip)) },
-                                label = { Text("SNMP Browser") },
+                                label = { Text(stringResource(R.string.device_detail_snmp_browser)) },
                                 leadingIcon = { Icon(Icons.Default.Router, null, Modifier.size(AssistChipDefaults.IconSize)) }
                             )
                         }
                         AssistChip(
-                            onClick = { copy("Device summary", node.toSummaryText()) },
-                            label = { Text("Copy Summary") },
+                            onClick = { copy(deviceSummaryLabel, node.toSummaryText()) },
+                            label = { Text(stringResource(R.string.device_detail_copy_summary)) },
                             leadingIcon = { Icon(Icons.Default.ContentCopy, null, Modifier.size(AssistChipDefaults.IconSize)) }
                         )
                     }
@@ -253,16 +259,16 @@ fun DeviceDetailBottomSheet(
 
             // --- Services & Vulnerabilities ---
             item(key = "services_header") {
-                SectionTitle("Services & Vulnerabilities")
+                SectionTitle(stringResource(R.string.device_detail_services_title))
             }
 
             if (node.openPorts.isEmpty() && node.snmpData == null) {
                 item(key = "services_empty") {
                     Text(
                         text = when {
-                            NodeScanKind.PORTS in activeScans -> "Scanning high-impact ports…"
-                            isPassiveMode -> "Passive mode is on. Active port and SNMP scans are disabled."
-                            else -> "No open ports or services detected yet. Tap Scan Ports to check common high-impact services."
+                            NodeScanKind.PORTS in activeScans -> stringResource(R.string.device_detail_scanning_ports)
+                            isPassiveMode -> stringResource(R.string.device_detail_passive_mode)
+                            else -> stringResource(R.string.device_detail_no_services)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -286,12 +292,12 @@ fun DeviceDetailBottomSheet(
             // --- Topology settings (manual overrides) ---
             item(key = "topology_header") {
                 Spacer(Modifier.height(8.dp))
-                SectionTitle("Topology")
+                SectionTitle(stringResource(R.string.device_detail_topology))
             }
 
             item(key = "classification") {
                 Column {
-                    Text(text = "Device Classification", style = MaterialTheme.typography.labelLarge)
+                    Text(text = stringResource(R.string.device_detail_classification), style = MaterialTheme.typography.labelLarge)
                     FlowRow(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -356,7 +362,7 @@ private fun DeviceHeader(
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = node.hostname ?: node.snmpData?.sysName ?: "Unknown Device",
+                text = node.hostname ?: node.snmpData?.sysName ?: stringResource(R.string.topology_unknown_device),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -370,7 +376,7 @@ private fun DeviceHeader(
                 )
                 if (isLocalDevice) {
                     Text(
-                        text = "• MY DEVICE",
+                        text = stringResource(R.string.device_detail_my_device),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MyDeviceColor
@@ -404,7 +410,7 @@ private fun CopyableField(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clickable(onClickLabel = "Copy $label") { onCopy(label, value) }
+            .clickable(onClickLabel = stringResource(R.string.device_detail_copy_field, label)) { onCopy(label, value) }
             .padding(vertical = 2.dp)
     ) {
         Text(
@@ -497,19 +503,19 @@ private fun SnmpCard(snmp: SnmpResult) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.SettingsRemote, contentDescription = null, modifier = Modifier.size(20.dp), tint = SnmpColor)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "SNMP (community 'public')", style = MaterialTheme.typography.labelLarge, color = SnmpColor)
+                Text(text = stringResource(R.string.device_detail_snmp_title), style = MaterialTheme.typography.labelLarge, color = SnmpColor)
             }
             Spacer(modifier = Modifier.height(4.dp))
-            snmp.sysName?.let { LabeledValue("Name", it, bold = true) }
-            snmp.sysDescr?.let { LabeledValue("Description", it) }
-            snmp.sysUptime?.let { LabeledValue("Uptime", it) }
-            snmp.sysLocation?.let { LabeledValue("Location", it) }
-            snmp.sysContact?.let { LabeledValue("Contact", it) }
+            snmp.sysName?.let { LabeledValue(stringResource(R.string.device_detail_snmp_name), it, bold = true) }
+            snmp.sysDescr?.let { LabeledValue(stringResource(R.string.device_detail_snmp_description), it) }
+            snmp.sysUptime?.let { LabeledValue(stringResource(R.string.device_detail_snmp_uptime), it) }
+            snmp.sysLocation?.let { LabeledValue(stringResource(R.string.device_detail_snmp_location), it) }
+            snmp.sysContact?.let { LabeledValue(stringResource(R.string.device_detail_snmp_contact), it) }
 
             if (snmp.interfaces.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Interfaces (${snmp.interfaces.size})",
+                    text = stringResource(R.string.device_detail_interfaces, snmp.interfaces.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -543,7 +549,7 @@ private fun SnmpCard(snmp: SnmpResult) {
                         onClick = { showAllInterfaces = !showAllInterfaces },
                         contentPadding = PaddingValues(horizontal = 0.dp)
                     ) {
-                        Text(if (showAllInterfaces) "Show fewer" else "Show all ${snmp.interfaces.size}")
+                        Text(if (showAllInterfaces) stringResource(R.string.device_detail_show_fewer) else stringResource(R.string.device_detail_show_all, snmp.interfaces.size))
                     }
                 }
             }
@@ -583,7 +589,7 @@ private fun ParentSelector(
     fun label(n: NetworkNode) = "${n.hostname ?: n.ipAddress} (${n.deviceType.displayName()})"
 
     Column {
-        Text(text = "Connected Via (Parent)", style = MaterialTheme.typography.labelLarge)
+        Text(text = stringResource(R.string.device_detail_parent), style = MaterialTheme.typography.labelLarge)
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             OutlinedCard(
                 onClick = { expanded = true },
@@ -600,7 +606,7 @@ private fun ParentSelector(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = currentParent?.let(::label) ?: "Auto-Detected (IP Proximity)",
+                        text = currentParent?.let(::label) ?: stringResource(R.string.device_detail_parent_auto_proximity),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
@@ -613,7 +619,7 @@ private fun ParentSelector(
                 modifier = Modifier.fillMaxWidth(0.9f)
             ) {
                 DropdownMenuItem(
-                    text = { Text("Auto-Detected") },
+                    text = { Text(stringResource(R.string.device_detail_parent_auto)) },
                     onClick = { onParentChange(null); expanded = false }
                 )
                 infraNodes.forEach { infra ->
@@ -627,7 +633,7 @@ private fun ParentSelector(
         }
         if (infraNodes.isEmpty()) {
             Text(
-                text = "Classify a device as Switch or Access Point to use it as a parent.",
+                text = stringResource(R.string.device_detail_parent_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

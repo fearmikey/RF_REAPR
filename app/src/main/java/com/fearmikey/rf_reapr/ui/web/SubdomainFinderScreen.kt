@@ -5,7 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,11 +28,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.SubdomainFinderRepository
 import com.fearmikey.rf_reapr.domain.repository.SubdomainFinderRepository.DiscoverySource
 
@@ -65,10 +67,10 @@ fun SubdomainFinderScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Subdomain Enumerator") },
+                title = { Text(stringResource(R.string.subdomain_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -83,7 +85,7 @@ fun SubdomainFinderScreen(
             OutlinedTextField(
                 value = domain,
                 onValueChange = { domain = it },
-                label = { Text("Target Domain") },
+                label = { Text(stringResource(R.string.subdomain_target_domain)) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isPassiveMode,
                 leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
@@ -101,11 +103,11 @@ fun SubdomainFinderScreen(
                     }
                 )
             )
-            com.fearmikey.rf_reapr.ui.components.ScopeWarning(domain, Modifier.padding(top = 4.dp))
+            com.fearmikey.rf_reapr.ui.components.ScopeWarning(domain, Modifier.padding(top = 4.dp), enforced = true)
 
             if (isPassiveMode) {
                 Text(
-                    "Passive Mode (Stealth). Enumeration inhibited.",
+                    stringResource(R.string.subdomain_passive_blocked),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp)
@@ -124,7 +126,7 @@ fun SubdomainFinderScreen(
             ) {
                 Icon(Icons.Default.Search, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Enumerate Subdomains")
+                Text(stringResource(R.string.subdomain_enumerate))
             }
             
             if (progress > 0f && !isFinished) {
@@ -155,7 +157,7 @@ fun SubdomainResultsList(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Discovered Subdomains (${subdomains.items.size})",
+            text = stringResource(R.string.subdomain_discovered, subdomains.items.size),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
@@ -164,7 +166,7 @@ fun SubdomainResultsList(
         
         val scrollState = androidx.compose.foundation.lazy.rememberLazyListState()
 
-        LazyColumn(
+        ScrollbarLazyColumn(
             state = scrollState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
@@ -187,7 +189,7 @@ fun SubdomainResultsList(
             if (isFinished && subdomains.items.isEmpty()) {
                 item {
                     Text(
-                        "No subdomains found with current wordlist.",
+                        stringResource(R.string.subdomain_none_found),
                         modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -243,15 +245,15 @@ fun SubdomainItemRow(
                     }
                 }
                 Text(
-                    text = item.ipAddress ?: "Does not resolve",
+                    text = item.ipAddress ?: stringResource(R.string.subdomain_unresolved),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 item.takeover?.let { hint ->
                     val dangling = hint.risk == com.fearmikey.rf_reapr.domain.service.TakeoverRisk.DANGLING
                     Text(
-                        text = if (dangling) "Possible takeover: dangling CNAME to ${hint.service} (${hint.cname})"
-                        else "Hosted on ${hint.service} (${hint.cname})",
+                        text = if (dangling) stringResource(R.string.subdomain_takeover_dangling, hint.service, hint.cname)
+                        else stringResource(R.string.subdomain_hosted_on, hint.service, hint.cname),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (dangling) FontWeight.Bold else FontWeight.Normal,
                         color = if (dangling) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
@@ -262,7 +264,7 @@ fun SubdomainItemRow(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
-                    contentDescription = "Copy",
+                    contentDescription = stringResource(R.string.action_copy),
                     modifier = Modifier
                         .size(18.dp)
                         .clickable { onCopy(item.hostname) },
@@ -270,7 +272,7 @@ fun SubdomainItemRow(
                 )
                 Icon(
                     imageVector = Icons.Default.OpenInBrowser,
-                    contentDescription = "Open",
+                    contentDescription = stringResource(R.string.subdomain_open),
                     modifier = Modifier
                         .size(18.dp)
                         .clickable { onOpen(item.hostname) },
@@ -278,7 +280,7 @@ fun SubdomainItemRow(
                 )
                 Icon(
                     imageVector = Icons.Default.Cloud,
-                    contentDescription = "Cloud Discovery",
+                    contentDescription = stringResource(R.string.subdomain_cloud_discovery),
                     modifier = Modifier
                         .size(18.dp)
                         .clickable { onCloudScan(item.hostname) },

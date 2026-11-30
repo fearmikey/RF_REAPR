@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.web
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -24,12 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.UsernameCheckResult
 import com.fearmikey.rf_reapr.domain.model.UsernameSiteCategory
 import com.fearmikey.rf_reapr.domain.model.UsernameStatus
@@ -46,6 +48,8 @@ fun UsernameOsintScreen(
     val uriHandler = LocalUriHandler.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val copy = rememberCopyAction()
+    val reportLabel = stringResource(R.string.username_osint_report_label)
+    val urlLabel = stringResource(R.string.username_osint_url_label)
 
     val displayedResults = remember(state.results, state.selectedCategory, state.filterFoundOnly) { state.displayedResults }
     val progress = if (state.totalSites > 0) state.results.size.toFloat() / state.totalSites else 0f
@@ -57,16 +61,16 @@ fun UsernameOsintScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Username OSINT") },
+                title = { Text(stringResource(R.string.username_osint_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (!state.isScanning && state.results.isNotEmpty()) {
-                        IconButton(onClick = { copy("Report", viewModel.report()) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                        IconButton(onClick = { copy(reportLabel, viewModel.report()) }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.username_osint_copy_report))
                         }
                     }
                 }
@@ -84,23 +88,23 @@ fun UsernameOsintScreen(
             OutlinedTextField(
                 value = state.username,
                 onValueChange = { viewModel.onUsernameChanged(it) },
-                label = { Text("Username") },
-                placeholder = { Text("e.g. torvalds") },
+                label = { Text(stringResource(R.string.username_osint_username)) },
+                placeholder = { Text(stringResource(R.string.username_osint_placeholder)) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = WebGold) },
                 trailingIcon = {
                     if (state.isScanning) {
                         IconButton(onClick = { viewModel.cancelSearch() }) {
-                            Icon(Icons.Default.Cancel, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Default.Cancel, contentDescription = stringResource(R.string.action_cancel), tint = MaterialTheme.colorScheme.error)
                         }
                     } else {
                         IconButton(onClick = submit, enabled = state.username.isNotBlank()) {
-                            Icon(Icons.Default.Search, contentDescription = "Search", tint = WebGold)
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search), tint = WebGold)
                         }
                     }
                 },
                 isError = state.inputError != null,
                 supportingText = {
-                    Text(state.inputError ?: "Requests the public profile page on ${state.totalSites} sites. No logins, nothing is posted.")
+                    Text(state.inputError ?: stringResource(R.string.username_osint_hint, state.totalSites))
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
@@ -115,12 +119,12 @@ fun UsernameOsintScreen(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        text = "Checking sites… (${state.results.size}/${state.totalSites})",
+                        text = stringResource(R.string.username_osint_checking_progress, state.results.size, state.totalSites),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${state.foundCount} found",
+                        text = stringResource(R.string.username_osint_found_count, state.foundCount),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = NetworkGreen
@@ -128,14 +132,17 @@ fun UsernameOsintScreen(
                 }
             } else if (state.results.isNotEmpty()) {
                 Text(
-                    text = "\"${state.searchedName}\": found on ${state.foundCount} of ${state.results.size} sites" +
-                        (if (state.uncertainCount > 0) ", ${state.uncertainCount} to check by hand" else ""),
+                    text = if (state.uncertainCount > 0) {
+                        stringResource(R.string.username_osint_summary_uncertain, state.searchedName.orEmpty(), state.foundCount, state.results.size, state.uncertainCount)
+                    } else {
+                        stringResource(R.string.username_osint_summary, state.searchedName.orEmpty(), state.foundCount, state.results.size)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (state.foundCount > 0) NetworkGreen else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "A matching username is a lead, not proof that the accounts belong to the same person.",
+                    stringResource(R.string.username_osint_lead_disclaimer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -153,7 +160,7 @@ fun UsernameOsintScreen(
                 FilterChip(
                     selected = state.filterFoundOnly,
                     onClick = { viewModel.toggleFilterFoundOnly() },
-                    label = { Text("Found only") },
+                    label = { Text(stringResource(R.string.username_osint_found_only)) },
                     leadingIcon = if (state.filterFoundOnly) {
                         { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     } else null
@@ -161,7 +168,7 @@ fun UsernameOsintScreen(
                 FilterChip(
                     selected = state.selectedCategory == null,
                     onClick = { viewModel.selectCategory(null) },
-                    label = { Text("All categories") }
+                    label = { Text(stringResource(R.string.username_osint_all_categories)) }
                 )
                 UsernameSiteCategory.entries.forEach { cat ->
                     FilterChip(
@@ -183,16 +190,16 @@ fun UsernameOsintScreen(
                 ) {
                     Text(
                         text = when {
-                            state.isScanning -> "Checking sites…"
-                            state.results.isEmpty() -> "Enter a username to see where it is registered."
-                            else -> "Nothing matches the current filters."
+                            state.isScanning -> stringResource(R.string.username_osint_checking)
+                            state.results.isEmpty() -> stringResource(R.string.username_osint_empty_prompt)
+                            else -> stringResource(R.string.username_osint_no_match)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
-                LazyColumn(
+                ScrollbarLazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
@@ -201,7 +208,7 @@ fun UsernameOsintScreen(
                         UsernameResultCard(
                             result = result,
                             onOpen = { runCatching { uriHandler.openUri(result.profileUrl) } },
-                            onCopy = { copy("URL", result.profileUrl) }
+                            onCopy = { copy(urlLabel, result.profileUrl) }
                         )
                     }
                 }
@@ -277,10 +284,10 @@ fun UsernameResultCard(
             if (openable) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onCopy, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy URL", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.username_osint_copy_url), modifier = Modifier.size(18.dp))
                     }
                     IconButton(onClick = onOpen, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open profile", tint = WebGold, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.username_osint_open_profile), tint = WebGold, modifier = Modifier.size(18.dp))
                     }
                 }
             }

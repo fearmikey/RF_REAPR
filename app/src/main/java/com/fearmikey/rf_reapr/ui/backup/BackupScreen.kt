@@ -9,7 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -18,12 +18,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.data.backup.BackupManager
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -54,25 +56,22 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Backup & restore") },
+                title = { Text(stringResource(R.string.backup_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !working) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack, enabled = !working) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScrollWithScrollbar(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("What's included", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.backup_included_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Projects, scope, findings, evidence photos and notes, audit checklists, scan history, tool logs, PCAP captures, HID assets and Wake-on-LAN targets.\n\n" +
-                            "Not included: app settings and API keys (re-enter them after restoring).\n\n" +
-                            "The file is encrypted with AES-256-GCM using a key derived from your password (PBKDF2, 310,000 rounds). " +
-                            "Nothing is uploaded anywhere: you choose where the file goes.",
+                        stringResource(R.string.backup_included_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -80,11 +79,11 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Create backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    PasswordField("Backup password", password, showPassword, { password = it }, { showPassword = !showPassword }, !working,
-                        supporting = if (password.isNotEmpty() && !passwordOk) "At least ${BackupManager.MIN_PASSWORD_LENGTH} characters" else null)
-                    PasswordField("Confirm password", confirm, showPassword, { confirm = it }, { showPassword = !showPassword }, !working,
-                        supporting = if (confirm.isNotEmpty() && confirm != password) "Passwords don't match" else null)
+                    Text(stringResource(R.string.backup_create_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    PasswordField(stringResource(R.string.backup_password), password, showPassword, { password = it }, { showPassword = !showPassword }, !working,
+                        supporting = if (password.isNotEmpty() && !passwordOk) stringResource(R.string.backup_password_min_length, BackupManager.MIN_PASSWORD_LENGTH) else null)
+                    PasswordField(stringResource(R.string.backup_confirm_password), confirm, showPassword, { confirm = it }, { showPassword = !showPassword }, !working,
+                        supporting = if (confirm.isNotEmpty() && confirm != password) stringResource(R.string.backup_passwords_mismatch) else null)
                     Button(
                         onClick = {
                             val date = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
@@ -95,22 +94,22 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Save encrypted backup")
+                        Text(stringResource(R.string.backup_save_encrypted))
                     }
                 }
             }
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Restore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_restore), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "Replaces the current database with the backup's (files with the same name are overwritten). The app restarts afterwards.",
+                        stringResource(R.string.backup_restore_help),
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Restore, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Choose backup file…")
+                        Text(stringResource(R.string.backup_choose_file))
                     }
                 }
             }
@@ -140,9 +139,9 @@ fun BackupScreen(viewModel: BackupViewModel, onBack: () -> Unit) {
     if (state is BackupUiState.RestartRequired) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Restore complete") },
-            text = { Text("RF-REAPR will now restart to load the restored data.") },
-            confirmButton = { TextButton(onClick = { restartApp(context) }) { Text("Restart") } }
+            title = { Text(stringResource(R.string.backup_restore_complete)) },
+            text = { Text(stringResource(R.string.backup_restart_message)) },
+            confirmButton = { TextButton(onClick = { restartApp(context) }) { Text(stringResource(R.string.backup_restart)) } }
         )
     }
 }
@@ -169,7 +168,7 @@ private fun PasswordField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         trailingIcon = {
             IconButton(onClick = onToggle) {
-                Icon(if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = if (visible) "Hide password" else "Show password")
+                Icon(if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = stringResource(if (visible) R.string.backup_hide_password else R.string.backup_show_password))
             }
         },
         modifier = Modifier.fillMaxWidth()
@@ -188,7 +187,7 @@ private fun StatusCard(message: String, isError: Boolean, onDismiss: () -> Unit)
             Icon(if (isError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle, contentDescription = null)
             Spacer(Modifier.width(12.dp))
             Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Dismiss") }
+            IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.backup_dismiss)) }
         }
     }
 }
@@ -200,15 +199,15 @@ private fun RestoreDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Warning, contentDescription = null) },
-        title = { Text("Replace current data?") },
+        title = { Text(stringResource(R.string.backup_replace_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Everything currently in the app's database will be replaced by the backup. Make a backup of the current data first if you might need it.")
-                PasswordField("Backup password", pw, visible, { pw = it }, { visible = !visible }, enabled = true)
+                Text(stringResource(R.string.backup_replace_body))
+                PasswordField(stringResource(R.string.backup_password), pw, visible, { pw = it }, { visible = !visible }, enabled = true)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(pw) }, enabled = pw.isNotEmpty()) { Text("Restore") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(onClick = { onConfirm(pw) }, enabled = pw.isNotEmpty()) { Text(stringResource(R.string.action_restore)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 

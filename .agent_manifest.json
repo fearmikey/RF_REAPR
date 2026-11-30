@@ -9,12 +9,14 @@
     "dependency_injection": "Manual DI via AppContainer.kt (owned by RfReaprApplication.container; lazy, process-lifetime repositories with the Application context). MainActivity pulls them with local delegates (`val x by container::x`) and passes them into ViewModels via viewModel { } factories. Workers reach the container via (applicationContext as RfReaprApplication).container.",
     "ui_framework": "Jetpack Compose with Material 3",
     "async_concurrency": "Kotlin Coroutines & Flow / StateFlow",
-    "persistence": "Room Database (AppDatabase v18, SQLite; schemas exported to app/schemas/, AutoMigrations 16->17 and 17->18, destructive fallback ONLY from legacy v1-15) + EncryptedSharedPreferences (SettingsRepositoryImpl; also holds main-menu favorites under 'favorite_tools') + plain prefs: engagement_prefs (active project id), network_watch, wol_targets",
+    "persistence": "Room Database (AppDatabase v20, SQLite or optionally SQLCipher, see feature_map.data_protection; schemas exported to app/schemas/, AutoMigrations 16->17 ... 19->20, destructive fallback ONLY from legacy v1-15) + 'settings' SharedPreferences (SettingsRepositoryImpl; API keys are stored as SecretCodec envelopes 'enc:v1:...' encrypted with an Android Keystore key, everything else plain; also holds main-menu favorites under 'favorite_tools' as tool IDS) + plain prefs: engagement_prefs (active project id), network_watch, wol_targets, db_encryption (enabled flag, wrapped database key, conversion marker)",
     "migration_rules": "Every schema change MUST bump AppDatabase.VERSION and add an AutoMigration/Migration; rebuild so app/schemas/<version>.json is exported and commit it; extend app/src/androidTest/.../data/db/AppDatabaseMigrationTest.kt. KSP2 is enabled in gradle.properties (ksp.useKSP2=true) because Room's schema reader fails under KSP1.",
     "network": "Retrofit 2 + Gson + OkHttpClient for external APIs (Shodan, HIBP, NVD, etc.)",
     "background_processing": "WorkManager (VulnerabilityUpdateWorker, RecycleBinWorker) + ScanForegroundService (promotes scans to Android Foreground Service via ActiveTaskMonitor; type dataSync, plus location ONLY while the SURVEY_TASK_NAME task is active and fine location is granted - see ScanForegroundService.promote)",
     "native_code": "C++ / JNI iperf3 wrapper compiled via CMake with custom Android longjmp patch in app/src/main/cpp/iperf_android/",
     "foss_compliance": "Strict 100% FOSS. Zero proprietary SDKs (No Google Play Services/GMS, Ads, Billing, ML Kit, Firebase, or Analytics).",
+    "localization": "UI text lives in app/src/main/res/values/strings*.xml (strings.xml = app lock + settings; strings_common.xml = shared actions/labels; strings_menu.xml = tool catalog; strings_<area>.xml = one per screen group, keys prefixed with the screen name). Compose screens use stringResource/pluralStringResource. Deliberately NOT localized (keep them English in code): finding titles/details and remediation (titles are part of the finding fingerprint), log summaries and payloads, report/export text, enum labels defined in domain/ or in ViewModels, technical tokens and example inputs. New UI text goes into resources; new stored/exported text stays in code.",
+    "ci": ".github/workflows/ci.yml: on push/PR runs the FOSS dependency check on releaseRuntimeClasspath, a tracked-binaries check, :app:testDebugUnitTest and :app:lintDebug. It never builds release APKs.",
     "release_build": "Release APKs are built ONLY by scripts/build-release.sh <vX.Y.Z> (fresh clone of the tag, JDK 17 like F-Droid, apksigner --alignment-preserved v2+v3; output dist/<tag>/RF_REAPR-<version>.apk, /dist is gitignored; secrets in ~/.config/rf_reapr-release/release.env, never read by agents). F-Droid recipe lives only in fdroiddata (metadata/com.fearmikey.rf_reapr.yml, inclusion MR !59100 as of 2026-11-25) with Binaries + AllowedAPKSigningKeys (reproducible builds). Full workflow and per-state F-Droid rules: AGENTS.md 'RELEASE WORKFLOW'. No foojay toolchain resolver: Gradle needs a local JDK 17 (e.g. ~/.gradle/jdks). ART/baseline profile tasks are disabled in app/build.gradle.kts (R8 profile rewriting is CPU-count dependent and broke F-Droid verification in 1.6.1); the profileinstaller dependency is inert.",
     "lint": "gradle.properties sets android.experimental.lint.version (newer lint than the one bundled with AGP 8.7.3). The bundled lint crashed in the Compose 1.9 / Lifecycle 2.9 detectors (IncompatibleClassChangeError on Ka* analysis-API classes). Do NOT 'fix' such crashes by disabling checks; drop the property once AGP itself is upgraded. `:app:lintDebug` must pass with 0 errors."
   },
@@ -36,6 +38,7 @@
     "data_remote": "app/src/main/java/com/fearmikey/rf_reapr/data/remote/ (Retrofit API services & DTOs)",
     "data_local": "app/src/main/java/com/fearmikey/rf_reapr/data/local/ (SettingsRepositoryImpl & SharedPrefs)",
     "data_worker": "app/src/main/java/com/fearmikey/rf_reapr/data/worker/ (WorkManager Workers)",
+    "data_telephony": "app/src/main/java/com/fearmikey/rf_reapr/data/telephony/ (CellInfoReader: modem cell info -> CellSummary; shared by CellularReconScreen and AuditEngine)",
     "system": "app/src/main/java/com/fearmikey/rf_reapr/system/ (Android Services, PCAP VPN, Root capture, Notifications)",
     "iperf": "app/src/main/java/com/fearmikey/rf_reapr/iperf/ (JNI wrapper & native iperf3 repository)",
     "util": "app/src/main/java/com/fearmikey/rf_reapr/util/ (AuditExporter, StegoEngine, ReportGraphRenderer)",
@@ -43,8 +46,11 @@
   },
   "database_map": {
     "class": "app/src/main/java/com/fearmikey/rf_reapr/data/db/AppDatabase.kt",
-    "version": 18,
-    "schemas": "app/schemas/com.fearmikey.rf_reapr.data.db.AppDatabase/{16,17,18}.json",
+    "version": 20,
+    "schemas": "app/schemas/com.fearmikey.rf_reapr.data.db.AppDatabase/{16,17,18,19,20}.json",
+    "encryption": "app/src/main/java/com/fearmikey/rf_reapr/data/db/DatabaseEncryption.kt (optional SQLCipher; AppDatabase.getDatabase calls DatabaseEncryption.recover + openHelperFactory). Anything that touches the database FILE directly (BackupManager) must go through DatabaseEncryption.exportPlaintext / importPlaintext when isEnabled.",
+    "instrumented_tests": "AppDatabaseMigrationTest + DatabaseEncryptionTest (app/src/androidTest/.../data/db/). Run with: ./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true (without that flag AGP uninstalls the debug app and its data afterwards). All 14 instrumented tests passed on an API 37 emulator on 2026-11-26. They need the kotlinx-serialization-core 1.8.1 constraint in app/build.gradle.kts (room-testing 2.8.4).",
+    "v20_columns": "findings.cvssVector (canonical CVSS 3.1 base vector, nullable; the score is always derived) and findings.cwe (nullable int)",
     "migration_test": "app/src/androidTest/java/com/fearmikey/rf_reapr/data/db/AppDatabaseMigrationTest.kt",
     "daos": {
       "findingDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/FindingDao.kt",
@@ -57,7 +63,7 @@
       "hidScriptDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/HidScriptDao.kt",
       "hidAssetDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/HidAssetDao.kt",
       "usbDriveDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/UsbDriveDao.kt",
-      "auditRunDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/AuditRunDao.kt (v18)",
+      "auditRunDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/AuditRunDao.kt (v18; live queries filter deletedAt IS NULL, plus softDelete/restore/observeDeleted/purgeDeletedBefore for the Recycle Bin)",
       "knownDeviceDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/KnownDeviceDao.kt (v18)",
       "surveyDao": "app/src/main/java/com/fearmikey/rf_reapr/data/db/dao/SurveyDao.kt (v18; geotagged survey sessions/observations AND floor-plan site surveys/samples)"
     },
@@ -75,10 +81,11 @@
       "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/HidAssetEntity.kt",
       "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/UsbDriveEntity.kt",
       "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/FindingEntity.kt (v17; unique (projectId, fingerprint); projectId '' = no project)",
-      "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/AuditRunEntity.kt (v18; audit_runs, projectId '' = no project)",
+      "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/AuditRunEntity.kt (v18; audit_runs, projectId '' = no project; v19 deletedAt = in the Recycle Bin)",
       "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/KnownDeviceEntity.kt (v18; known_devices, unique (projectId, mac))",
       "app/src/main/java/com/fearmikey/rf_reapr/data/db/entity/SurveyEntities.kt (v18; survey_sessions, survey_observations [unique (sessionId, kind, identifier), FK cascade], site_surveys, site_survey_samples [FK cascade])"
     ],
+    "v19_columns": "audit_runs.deletedAt (nullable millis; non-null = run is in the Recycle Bin and hidden from history, comparisons and the timeline)",
     "v18_columns": "evidence.sha256 (capture hash, nullable; backfilled at app start by EvidenceRepository.backfillHashes) and evidence.findingId (nullable link to findings.id, no FK: unlinked by FindingRepositoryImpl.delete/deleteAll and EvidenceRepositoryImpl.purgeProject)",
     "project_purge": "EvidenceRepositoryImpl.purgeProject is the single place that removes everything tagged with a project (no FK cascades): evidence files, folders, findings, logs, audit_runs, known_devices, survey sessions, site surveys + floor plan files. Add any new per-project table there.",
     "v17_columns": "event_logs.projectId, scan_sessions.projectId (nullable, stamped by LogRepositoryImpl/ScanSessionRepositoryImpl from ActiveProjectStore); evidence_projects.scope (newline-separated, see ScopeMatcher)"
@@ -105,7 +112,8 @@
         "app/src/main/java/com/fearmikey/rf_reapr/ui/audit/AuditHistoryScreen.kt (+ AuditComparisonCard shown on the Audit Mode result screen)",
         "app/src/main/java/com/fearmikey/rf_reapr/ui/audit/AuditHistoryViewModel.kt"
       ],
-      "repository": "app/src/main/java/com/fearmikey/rf_reapr/domain/repository/AuditRunRepository.kt -> data/repository/AuditRunRepositoryImpl.kt (AppContainer.auditRunRepository; AuditEngine saves a run in its finally block when at least one check finished)",
+      "repository": "app/src/main/java/com/fearmikey/rf_reapr/domain/repository/AuditRunRepository.kt -> data/repository/AuditRunRepositoryImpl.kt (AppContainer.auditRunRepository; AuditEngine saves a run in its finally block when at least one check finished; softDelete/observeDeleted/restore/purge back the Recycle Bin)",
+      "deletion": "Deleting a run in AuditHistoryScreen = soft delete (audit_runs.deletedAt) with an Undo snackbar; it shows under 'Deleted Audit Runs' in RecycleBinScreen (restore/purge). EvidenceRepositoryImpl.emptyRecycleBin / purgeExpiredEvidence (RecycleBinWorker, 30 days) also purge binned runs via AuditRunDao.purgeDeletedBefore. A project purge removes all of its runs (AuditRunDao.deleteForProject).",
       "domain": [
         "app/src/main/java/com/fearmikey/rf_reapr/domain/model/AuditRun.kt (AuditRun, AuditRunFinding)",
         "app/src/main/java/com/fearmikey/rf_reapr/domain/service/AuditRunDiff.kt (AuditRunCodec = Gson tree API snapshot codec; AuditRunDiff: new/resolved/persisting/notRetested - 'resolved' requires the producing check to have run again, matched via AuditCheck.tool)"
@@ -157,14 +165,53 @@
       "manager": "app/src/main/java/com/fearmikey/rf_reapr/data/audit/NmapImportManager.kt (AppContainer.nmapImportManager; 25 MB cap; nodes -> ScanSessionRepository, exposures -> findings under FindingTools.NMAP)",
       "domain": "app/src/main/java/com/fearmikey/rf_reapr/domain/service/NmapXmlParser.kt (NmapXmlParser with external entities disabled, NmapImporter)"
     },
+    "data_protection": {
+      "summary": "How the app protects its own data. Keep all of it intact (AGENTS.md section 2).",
+      "no_system_backup": "AndroidManifest android:allowBackup=false plus exclude-everything rules in res/xml/data_extraction_rules.xml (cloud-backup AND device-transfer) and backup_rules.xml. The in-app encrypted backup is the only export path.",
+      "secrets": "app/src/main/java/com/fearmikey/rf_reapr/data/local/SecretCodec.kt (SecretCodec = AES-256-GCM envelope 'enc:v1:' + Base64(iv||ciphertext), preference key bound as AAD; KeystoreSecretKey = AndroidKeyStore alias rf_reapr_settings_v1). SettingsRepositoryImpl encrypts the four API keys with it and migrates plaintext keys from <= 1.6.2 in its init block; it never falls back to plaintext when the keystore fails.",
+      "app_lock": "domain/service/AppLockPolicy.kt (pure: locked at process start when enabled, re-locks after 60 s in the background) -> system/AppLock.kt (AppLock.policy singleton + AppLockAuthenticator: framework BiometricPrompt with device-credential fallback on API 30+, confirm-device-credential intent on 26-29, no androidx.biometric dependency) -> ui/lock/AppLockOverlay.kt (full-screen Dialog shown from MainActivity when locked; the 'camera_capture' route stays reachable for the lock-screen camera shortcut). RfReaprApplication.startAppLock wires ProcessLifecycleOwner. Enabling requires a successful authentication; with no device screen lock it cannot be enabled, and a lock whose screen lock was later removed opens.",
+      "screenshots": "Settings 'Block screenshots' -> MainActivity sets/clears WindowManager FLAG_SECURE from SettingsRepository.isScreenshotProtectionEnabled.",
+      "database_encryption": "data/db/DatabaseEncryption.kt: opt-in SQLCipher (net.zetetic:sqlcipher-android, pinned 4.17.0 = last release accepting compileSdk 35). Raw 32-byte key wrapped by SecretCodec in prefs 'db_encryption'. convert() rewrites the database with sqlcipher_export into a temp file, verifies it (quick_check + user_version + object count), swaps files and restarts the process; a 'pending' marker lets recover() finish or roll back after a crash and removes leftover copies. The maintenance connections use a no-op corruption handler because SQLCipher's default one DELETES a database opened with the wrong key. UI: SettingsScreen switch -> MainActivity.convertDatabase -> system/AppRestart.kt restartApp. Verified on an emulator with a 121 MB database in both directions on 2026-11-26.",
+      "settings": "SettingsRepository.isAppLockEnabled / isScreenshotProtectionEnabled / isStrictScope (+ setters, isAppLockEnabledNow for process start); SettingsScreen sections 'Privacy & Protection' and 'Engagement'.",
+      "tests": "app/src/test/.../domain/service/HardeningAndClassificationTest.kt (SecretCodec, AppLockPolicy, ScopeGate, CVSS/CWE, UDP probes, audit additions, favorites migration); app/src/androidTest/.../data/db/DatabaseEncryptionTest.kt"
+    },
+    "strict_scope": {
+      "summary": "Settings > Strict scope: tools that send traffic to a target refuse OUT_OF_SCOPE / EXCLUDED targets instead of only warning. UNKNOWN verdicts (hostname vs IP-only scope) are allowed.",
+      "domain": "domain/service/ActiveEngagement.kt (ActiveEngagement.strictScope flow, set by RfReaprApplication from settings; ScopeGate.isBlocked / blockedMessage)",
+      "enforced_in": "PortScannerViewModel.startScan, PingViewModel.runPing, TracerouteViewModel.startTraceroute, SnmpViewModel.validatedHost (query, community test, walk), TlsCipherScannerViewModel.startScan, WebsiteInspectorViewModel.inspectWebsite, SubdomainFinderViewModel.startSearch, AuditEngine.scoped (overrides the per-run toggle). Screens pass enforced = true to ScopeWarning so the banner says 'Blocked'. Third-party lookups (Shodan, Threat Intel, Dorks, Cloud Assets) only warn. New active tools must call ScopeGate before sending anything."
+    },
+    "finding_classification": {
+      "summary": "Findings carry an optional CVSS 3.1 base vector and CWE id (DB v20). Tools get a default CWE on first record; afterwards the values belong to the auditor (a re-scan only fills empty ones).",
+      "domain": "domain/service/FindingClassification.kt (CvssCalculator: spec-exact base score + rating; CweCatalog: names, parseId, defaultFor(tool, title) - conservative, returns null when no weakness class fits)",
+      "flow": "FindingDraft.cvssVector/cwe -> FindingMerger.plan -> FindingEntity -> FindingRepository.setClassification (stores only a valid vector, canonical form) -> FindingsScreen.ClassificationEditor. Exported by FindingsExporter (CSV columns appended at the END, JSON, Markdown, HTML, DefectDojo cwe/cvssv3/cvssv3_score) and shown in PDF/DOCX reports via FindingsExporter.classificationLine. Severity is never derived from CVSS."
+    },
     "main_menu": {
-      "ui": "app/src/main/java/com/fearmikey/rf_reapr/ui/menu/MainMenuScreen.kt (tool list, search incl. ToolkitTool.keywords and category titles, Favorites card; favorites keyed by tool NAME via SettingsViewModel.favoriteTools/toggleFavoriteTool)",
-      "notes": "Every new tool needs a ToolkitTool entry here plus a Screen route and a composable(...) in MainActivity."
+      "ui": "app/src/main/java/com/fearmikey/rf_reapr/ui/menu/MainMenuScreen.kt (search incl. ToolkitTool.keywords and category titles, Favorites card, then categories as LIST = expanding CategoryCards or GRID = 2-column CategoryTiles opening a ModalBottomSheet; favorites keyed by tool ID via SettingsViewModel.favoriteTools/toggleFavoriteTool)",
+      "catalog": "app/src/main/java/com/fearmikey/rf_reapr/ui/menu/ToolCatalog.kt (ToolCategory enum = 10 categories in display order with titleRes, ToolkitTool(id, nameRes, descriptionRes, ...), ToolCatalog.tools / .logs / .searchable / .byCategory). Names and descriptions are string resources in res/values/strings_menu.xml (tool_<id>_name / tool_<id>_desc, category_*). Tool IDS must be unique and never change (favorites + lazy keys; ToolCatalogTest). keywords are untranslated English search terms and hold former names. Keep categories at about 7 tools max.",
+      "favorites_migration": "app/src/main/java/com/fearmikey/rf_reapr/data/local/FavoriteToolsMigration.kt (names stored by <= 1.6.2 -> ids, run once by SettingsRepositoryImpl; prefs key 'favorite_tools_version' = 2). 1.6.2 names 'DHCP Monitor' and 'Cloud Recon (Shodan)' are now 'Network Monitor' and 'Shodan Recon' (same routes and FindingTools constants).",
+      "scan_logs": "app/src/main/java/com/fearmikey/rf_reapr/ui/menu/ScanLogsScreen.kt (Screen.ScanLogs 'logs'; lists ToolCatalog.logs, the per-tool LogListScreen/PcapLogListScreen routes; log entries are still searchable/pinnable from the main menu)",
+      "layout_setting": "domain/model/MenuLayout.kt (LIST/GRID); SettingsRepository.menuLayout/setMenuLayout (prefs key 'menu_layout'); SettingsViewModel.menuLayout; segmented control under Appearance in SettingsScreen",
+      "passive_mode_prompt": "Tapping a tool that Passive Mode blocks (isAggressive) opens a dialog in MainMenuScreen (inhibitedTool) that names the tool and offers 'Switch and open' (setPassiveMode(false) + navigate). onInhibitedClick is (ToolkitTool) -> Unit through ToolItem/ToolList/CategoryCard/CategorySheetContent.",
+      "findings_summary": "ActiveEngagementCard(openFindings, onOpenFindings) shows the active project's OPEN findings by severity and a Findings button; MainActivity's MainMenu composable derives the counts from FindingRepository.observeActive().",
+      "notes": "Every new tool needs a ToolkitTool entry in ToolCatalog (new id + two strings in strings_menu.xml) plus a Screen route and a composable(...) in MainActivity. New per-tool log lists go in ToolCatalog.logs, not the main categories."
+    },
+    "shared_ui": {
+      "summary": "App-wide UI behaviour that every screen is expected to use.",
+      "scrollbar": "ui/components/Scrollbar.kt: Compose has no built-in scrollbar on Android, so screens use ScrollbarLazyColumn / ScrollbarLazyVerticalGrid / Modifier.verticalScrollWithScrollbar instead of the plain foundation LazyColumn / LazyVerticalGrid / verticalScroll. Same parameters; the thumb appears while scrolling and fades out. New scrolling screens must use these.",
+      "always_dark_screens": "ui/theme/Theme.kt DarkSystemBars(): call from a screen that paints a dark background regardless of theme (splash, permission explanation) so the status bar icons stay light.",
+      "defaults": "Theme defaults to ThemePreference.DARK and the main menu to MenuLayout.GRID (tiles) when no preference is saved: SettingsRepositoryImpl.readTheme / readMenuLayout, with matching initial values in SettingsViewModel."
+    },
+    "cross_tool_workflow": {
+      "summary": "UI that ties individual tools to the engagement/audit workflow. Strings: res/values/strings_workflow.xml.",
+      "findings_snackbar": "FindingRepository.recorded (SharedFlow<FindingsRecorded>, emitted by FindingRepositoryImpl.record when findings are inserted or re-opened and announce = true) -> ui/components/FindingsRecordedSnackbar.kt, drawn over the NavHost in MainActivity ('N new findings filed under <project> · View'). Suppressed on Findings, Audit Mode, splash and camera routes. AuditEngine and NmapImportManager record with announce = false.",
+      "next_steps": "ui/components/HostNextSteps.kt: assist chips handing a host to Port Scanner / TLS audit (first TLS port) / Website Inspector (PortCatalog.webUrl) / SNMP (hasSnmp) / Ping / Traceroute / Threat Intel (public IPs). Used by PortScannerScreen (card after a finished scan, onNavigate param) and AuditModeScreen (tap a host card to expand). DeviceDetailBottomSheet still has its own equivalent chips.",
+      "finding_retest": "ui/findings/FindingRetest.kt maps Finding.tool (+ target, or the 'Observed at <url>' detail for web findings) to a ToolCatalog id and route; FindingsScreen's detail shows 'Re-test with <tool>' (prefilled) or 'Open <tool>'. New FindingTools constants need a mapping there (FindingRetestTest.everyKnownToolMapsToACatalogEntry).",
+      "audit_mode": "Start button shows the runnable check count and is disabled when nothing can run; expanded step findings link to Findings ('Open in Findings')."
     },
     "adaptive_layouts": "Width >= 840dp: FindingsScreen shows list + detail panes (BoxWithConstraints; bottom sheet otherwise) and TopologyScreen shows map + device list side by side (LocalConfiguration.screenWidthDp).",
     "audit_mode": {
       "summary": "Selection-based guided audit: the user picks checks (or a preset) and AuditEngine runs them in order against the current network or a manual target list, recording every result into the shared findings store under the active project, then grades the run (A-F) and exports a Markdown report.",
-      "route": "Screen.AuditMode ('audit_mode'); entry card ui/menu/AuditModeCard.kt under ActiveEngagementCard in MainMenuScreen. Past runs: Screen.AuditLogs ('logs/audit') = LogListScreen type 'AUDIT' (History icon in AuditModeScreen + 'Audit Mode Logs' in the Compliance tool list). Runs are not stored as records; only the current run lives in AuditEngine.state ('New audit' clears it).",
+      "route": "Screen.AuditMode ('audit_mode'); entry card ui/menu/AuditModeCard.kt under ActiveEngagementCard in MainMenuScreen. Past runs: Screen.AuditLogs ('logs/audit') = LogListScreen type 'AUDIT' (History icon in AuditModeScreen + 'Audit Mode Logs' on the Scan Logs screen). Runs are not stored as records; only the current run lives in AuditEngine.state ('New audit' clears it).",
       "ui": [
         "app/src/main/java/com/fearmikey/rf_reapr/ui/audit/AuditModeScreen.kt (setup: presets, check list, targets, port depth, scope toggle; run: live steps, grade, hosts, export)",
         "app/src/main/java/com/fearmikey/rf_reapr/ui/audit/AuditModeViewModel.kt (AuditDraft -> AuditConfig, live plan preview)"
@@ -175,6 +222,8 @@
         "app/src/main/java/com/fearmikey/rf_reapr/domain/service/AuditPlanner.kt (AuditPlanner: dependency resolution TLS->PORTS->DISCOVERY, Passive Mode gating, parseTargets with /24+ CIDR and a.b.c.x-y ranges, partitionByScope, tlsEndpoints; AuditScoring: weighted score + grade caps)",
         "app/src/main/java/com/fearmikey/rf_reapr/domain/service/AuditReportBuilder.kt (Markdown report)"
       ],
+      "reports": "AuditReportBuilder.markdown (stored with each run) and AuditReportBuilder.html (self-contained, all tool output escaped); AuditModeScreen offers both from its export menu.",
+      "passive_checks_added": "GATEWAY->ArpDetectorRepository.checkNow(probeFirstHop = !passive) (one-off: duplicated gateway MAC / unexpected first hop, no baseline), BLUETOOTH->BleScannerRepository.startScan(active = false) for 15 s + FindingAdapters.bleTrackers (one LOW finding per tracker TYPE), CELLULAR->data/telephony/CellInfoReader + CellAnalyzer.findings. All three are active = false, run in Passive Mode and skip themselves with a reason when a permission is missing. Presets: QUICK_POSTURE includes GATEWAY, new SURROUNDINGS preset, PASSIVE includes all three.",
       "checks_to_repositories": "WIFI->WifiFingerprintRepository, CAPTIVE_PORTAL->CaptivePortalRepository, DNS->DnsAuditorRepository, UPNP->UpnpScannerRepository, DISCOVERY->NetworkDiscoveryRepository, PORTS->PortScannerRepository.scan + VulnerabilityRepository, TLS->TlsCipherScannerRepository, SNMP->SnmpRepository.probeCommunity/queryDevice. To add a check: new AuditCheck entry (position = order), a run* branch in AuditEngine, and a FindingAdapters function with stable titles.",
       "tests": "app/src/test/java/com/fearmikey/rf_reapr/domain/service/AuditModeTest.kt"
     },
@@ -182,7 +231,7 @@
       "summary": "Evidence projects double as engagements. The active project (ActiveProjectStore -> ActiveEngagement singleton) tags logs, scan sessions and findings; its scope drives ScopeWarning under target inputs.",
       "routes": ["Screen.Engagement ('engagement')", "Screen.Findings ('findings')", "Screen.Backup ('backup')"],
       "ui": [
-        "app/src/main/java/com/fearmikey/rf_reapr/ui/engagement/EngagementScreen.kt + EngagementViewModel.kt (project picker, scope editor, stats, exports, scan comparison)",
+        "app/src/main/java/com/fearmikey/rf_reapr/ui/engagement/EngagementScreen.kt + EngagementViewModel.kt (project picker, scope editor, stats, exports, scan comparison; 'Delete' on the active project = EngagementViewModel.deleteActiveProject -> EvidenceRepository.softDeleteProject, Recycle Bin icon in the top bar; the VM takes evidenceRepository as an optional 4th argument)",
         "app/src/main/java/com/fearmikey/rf_reapr/ui/findings/FindingsScreen.kt + FindingsViewModel.kt (filter, triage status/notes, manual findings, export, overflow 'Clear all findings' -> FindingRepository.deleteAll(activeProjectId))",
         "app/src/main/java/com/fearmikey/rf_reapr/ui/menu/ActiveEngagementCard.kt (main menu banner)",
         "app/src/main/java/com/fearmikey/rf_reapr/ui/components/ScopeWarning.kt (used by Port Scanner, Ping, Traceroute, SNMP, TLS, Website Inspector, Subdomain Finder)",
@@ -355,7 +404,8 @@
         "app/src/main/java/com/fearmikey/rf_reapr/data/repository/VulnerabilityRepositoryImpl.kt"
       ],
       "remote_api": "app/src/main/java/com/fearmikey/rf_reapr/data/remote/VulnerabilityApiService.kt",
-      "worker": "app/src/main/java/com/fearmikey/rf_reapr/data/worker/VulnerabilityUpdateWorker.kt"
+      "worker": "app/src/main/java/com/fearmikey/rf_reapr/data/worker/VulnerabilityUpdateWorker.kt",
+      "udp_probes": "domain/service/UdpProbeCatalog.kt (UdpProbe/UdpService; nine fixed read-only requests: DNS 53, TFTP 69, NTP 123, NetBIOS-NS 137, SNMP 161 'public', IPMI/RMCP 623, SSDP 1900, mDNS 5353, CoAP 5683; each reply is validated structurally) -> PortScannerRepository.probeUdp (PortScannerRepositoryImpl.exchange: connected DatagramSocket, two tries) -> PortScannerViewModel.udpServices (runs after the TCP scan when PortScanUiState.includeUdp) -> UdpServiceCard in PortScannerScreen. Only answering services are reported (silent UDP ports are unknown, not closed). Findings via FindingAdapters.udpServices for probes with a risk. UDP results are kept OUT of OpenPort on purpose: OpenPort is Gson-persisted and a new non-null field would deserialize as null from old rows. Safety: keep the probes ordinary client queries, nothing that writes, authenticates or exploits."
     },
     "bluetooth_proximity": {
       "route": "Screen.BluetoothProximityFinder ('bluetooth_proximity_finder')",
@@ -487,7 +537,7 @@
         "app/src/main/java/com/fearmikey/rf_reapr/util/AuditExporter.kt"
       ],
       "worker": "app/src/main/java/com/fearmikey/rf_reapr/data/worker/RecycleBinWorker.kt",
-      "deletion": "Project delete = soft delete to Recycle Bin (restore/purge, auto-purge after 30 days via RecycleBinWorker). EvidenceRepositoryImpl.purgeProject also deletes the project's findings (FindingDao.deleteForProject) and logs (EventLogDao.deleteLogsForProject) since there are no FK cascades; scan sessions are kept (shared network history). EvidenceRepositoryImpl takes evidenceDao, findingDao, eventLogDao, context (AppContainer + RecycleBinWorker)."
+      "deletion": "Project delete (EvidenceProjectSelectionScreen or EngagementScreen) = soft delete to Recycle Bin (restore/purge, auto-purge after 30 days via RecycleBinWorker). RecycleBinScreen/RecycleBinViewModel(evidenceRepository, auditRunRepository) list deleted projects, audit runs, folders and photos; it is reachable from EvidenceProjectSelectionScreen, EngagementScreen and AuditHistoryScreen. EvidenceRepositoryImpl.purgeProject also deletes the project's findings (FindingDao.deleteForProject) and logs (EventLogDao.deleteLogsForProject) since there are no FK cascades; scan sessions are kept (shared network history). EvidenceRepositoryImpl takes evidenceDao, findingDao, eventLogDao, context (AppContainer + RecycleBinWorker)."
     },
     "web_osint_and_threat_intel": {
       "routes": [
@@ -637,6 +687,6 @@
       "tests": "app/src/test/java/com/fearmikey/rf_reapr/domain/service/OsintAnalyzersTest.kt (IP guard, AbuseIPDB, Shodan, breaches, Pwned Passwords, cloud buckets, usernames) and OsintToolsTest.kt (phone, dorks, EXIF, codec, JWT, reverse shells)"
     },
     "shared": "HostValidator.normalize is used by PortScanner, SNMP, TLS target parsing. SeverityBadge (ui/scanner) is the shared risk chip reused by UPnP/DNS/SNMP/USB/Cellular/TLS/NFC/Cert screens.",
-    "tests": "app/src/test/java/com/fearmikey/rf_reapr/domain/service/{PortCatalog,UpnpTools,NetworkAuditEvaluators,WirelessAnalyzers,TlsAnalyzer,AuditMode,EngagementExtensions,SurveyAndImport}Test.kt (268 unit tests total pass as of the OSINT rework, incl. Osint{Analyzers,Tools}Test; EngagementExtensionsTest = hashing, compliance mapping, audit-run diff, timeline, known devices, HTML/DefectDojo exports; SurveyAndImportTest = survey merge/exports, heatmap, GATT, Nmap, security headers, takeover)"
+    "tests": "app/src/test/java/com/fearmikey/rf_reapr/domain/service/{PortCatalog,UpnpTools,NetworkAuditEvaluators,WirelessAnalyzers,TlsAnalyzer,AuditMode,EngagementExtensions,SurveyAndImport}Test.kt (289 unit tests pass as of 2026-11-26, incl. Osint{Analyzers,Tools}Test, HardeningAndClassificationTest and ui/menu/ToolCatalogTest; EngagementExtensionsTest = hashing, compliance mapping, audit-run diff, timeline, known devices, HTML/DefectDojo exports; SurveyAndImportTest = survey merge/exports, heatmap, GATT, Nmap, security headers, takeover)"
   }
 }

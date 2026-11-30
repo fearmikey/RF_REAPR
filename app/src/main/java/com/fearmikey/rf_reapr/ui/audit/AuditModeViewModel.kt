@@ -105,7 +105,8 @@ class AuditModeViewModel(
     /** Back to the setup screen, keeping the previous selection. */
     fun newAudit() = engine.clear()
 
-    fun buildReport(): String = AuditReportBuilder.markdown(run.value, appVersion)
+    fun buildReport(html: Boolean = false): String =
+        if (html) AuditReportBuilder.html(run.value, appVersion) else AuditReportBuilder.markdown(run.value, appVersion)
 
     fun showMessage(text: String) {
         _message.value = text

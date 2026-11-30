@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.wifi
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,8 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.WifiAccessPoint
 import com.fearmikey.rf_reapr.domain.service.ChannelAdvice
 import com.fearmikey.rf_reapr.domain.service.WifiSecurityAnalyzer
@@ -65,12 +68,12 @@ fun WifiFingerprintScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("WiFi Spectrum Analyzer") },
+                title = { Text(stringResource(R.string.wifi_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -116,19 +119,9 @@ fun WifiFingerprintScreen(
             ) {
                 Icon(Icons.Default.Wifi, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Start WiFi Scan")
+                Text(stringResource(R.string.wifi_start_scan))
             }
             
-            OutlinedButton(
-                onClick = { importLauncher.launch("application/json") },
-                enabled = !isScanning,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-            ) {
-                Icon(Icons.Default.FileUpload, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Import Scan Log (JSON)")
-            }
-
             if (isScanning) {
                 Button(
                     onClick = { viewModel.stopScan() },
@@ -137,16 +130,16 @@ fun WifiFingerprintScreen(
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 ) {
-                    Text("Stop Scan")
+                    Text(stringResource(R.string.wifi_stop_scan))
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(
                     when {
-                        !scanStatus.wifiEnabled -> "Wi-Fi is off. Turn it on (or enable Wi-Fi scanning in location settings)."
-                        !scanStatus.lastRequestAccepted -> "Android is throttling scans (4 per 2 min); showing cached results. Refreshes every 30 s."
-                        scanStatus.lastResultsAt > 0 -> "Live: ${scanStatus.resultCount} APs · refreshes every 30 s"
-                        else -> "Scanning for nearby access points…"
+                        !scanStatus.wifiEnabled -> stringResource(R.string.wifi_status_off)
+                        !scanStatus.lastRequestAccepted -> stringResource(R.string.wifi_status_throttled)
+                        scanStatus.lastResultsAt > 0 -> pluralStringResource(R.plurals.wifi_status_live, scanStatus.resultCount, scanStatus.resultCount)
+                        else -> stringResource(R.string.wifi_status_scanning)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (!scanStatus.wifiEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
@@ -155,7 +148,7 @@ fun WifiFingerprintScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyColumn(
+            ScrollbarLazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -165,14 +158,15 @@ fun WifiFingerprintScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        // weight(1f): without it the description takes the full width and pushes the switch off-screen.
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(
-                                text = "Simplify View",
+                                text = stringResource(R.string.wifi_simplify_view),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Group duplicate SSIDs & limit labels to the strongest signals",
+                                text = stringResource(R.string.wifi_simplify_view_desc),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -199,14 +193,14 @@ fun WifiFingerprintScreen(
                 
                 item {
                     Text(
-                        text = "Access Points (${filteredAccessPoints.size})",
+                        text = stringResource(R.string.wifi_access_points_count, filteredAccessPoints.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     OutlinedTextField(
                         value = query,
                         onValueChange = viewModel::setQuery,
-                        placeholder = { Text("Filter by SSID, BSSID or vendor") },
+                        placeholder = { Text(stringResource(R.string.wifi_filter_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                     )
@@ -223,7 +217,18 @@ fun WifiFingerprintScreen(
                     )
                 }
                 
+                // Importing a saved scan is a secondary action: it sits below the results
+                // instead of competing with the Start button.
                 item {
+                    OutlinedButton(
+                        onClick = { importLauncher.launch("application/json") },
+                        enabled = !isScanning,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.wifi_import_scan_log))
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
@@ -245,26 +250,28 @@ private fun WifiSecuritySummary(aps: List<WifiAccessPoint>, advice: ChannelAdvic
 
     Card(colors = CardDefaults.cardColors(containerColor = if (rogues > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Security overview", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text("${aps.size} radios · $networks networks" + if (hidden > 0) " · $hidden hidden" else "", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.wifi_security_overview), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            val radiosLabel = pluralStringResource(R.plurals.wifi_radio_count, aps.size, aps.size)
+            val networksLabel = pluralStringResource(R.plurals.wifi_network_count, networks, networks)
+            Text(if (hidden > 0) stringResource(R.string.wifi_radios_networks_hidden, radiosLabel, networksLabel, hidden) else stringResource(R.string.wifi_radios_networks, radiosLabel, networksLabel), style = MaterialTheme.typography.bodySmall)
             if (rogues > 0) {
-                Text("$rogues possible evil-twin AP${if (rogues == 1) "" else "s"}", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                Text(pluralStringResource(R.plurals.wifi_evil_twin_aps, rogues, rogues), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
             }
             val weak = listOfNotNull(
-                open.takeIf { it > 0 }?.let { "$it open" },
+                open.takeIf { it > 0 }?.let { stringResource(R.string.wifi_weak_open, it) },
                 wep.takeIf { it > 0 }?.let { "$it WEP" },
                 wpa1.takeIf { it > 0 }?.let { "$it WPA1" },
-                wps.takeIf { it > 0 }?.let { "$it with WPS" }
+                wps.takeIf { it > 0 }?.let { stringResource(R.string.wifi_weak_wps, it) }
             )
             Text(
-                if (weak.isEmpty()) "No open, WEP or WPS networks nearby" else "Weak: ${weak.joinToString()}",
+                if (weak.isEmpty()) stringResource(R.string.wifi_no_weak) else stringResource(R.string.wifi_weak_list, weak.joinToString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (weak.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
             )
-            if (wpa3 > 0) Text("$wpa3 support WPA3", style = MaterialTheme.typography.bodySmall)
+            if (wpa3 > 0) Text(stringResource(R.string.wifi_support_wpa3, wpa3), style = MaterialTheme.typography.bodySmall)
             advice?.let {
                 Text(
-                    "Best ${it.band.label} channel: ${it.bestChannel} (${it.reason})",
+                    stringResource(R.string.wifi_best_channel, it.band.label, it.bestChannel, it.reason),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
@@ -310,19 +317,18 @@ fun WifiAccessPointItem(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = ap.ssid.ifEmpty { "[Hidden SSID]" },
+                    text = ap.ssid.ifEmpty { stringResource(R.string.wifi_hidden_ssid) },
                     style = MaterialTheme.typography.titleMedium,
                     color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "BSSID: ${ap.bssid}",
+                    text = stringResource(R.string.wifi_bssid, ap.bssid),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface
                 )
                 val channel = ap.getChannel()
-                val channelText = if (channel != -1) " | Ch: $channel" else ""
                 Text(
-                    text = "Signal: ${ap.signalLevel} dBm | Freq: ${ap.frequency} MHz$channelText",
+                    text = if (channel != -1) stringResource(R.string.wifi_signal_freq_channel, ap.signalLevel, ap.frequency, channel) else stringResource(R.string.wifi_signal_freq, ap.signalLevel, ap.frequency),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isHidden) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface
                 )
@@ -331,7 +337,7 @@ fun WifiAccessPointItem(
                     "${ap.bandwidth} MHz",
                     ap.standard,
                     ap.vendor,
-                    if (ap.isConnected) "Connected" else null
+                    if (ap.isConnected) stringResource(R.string.wifi_connected) else null
                 )
                 Text(
                     text = extras.joinToString(" · "),
@@ -355,7 +361,7 @@ fun WifiAccessPointItem(
                 }
                 if (isRogue) {
                     Text(
-                        text = "POSSIBLE EVIL TWIN" + (ap.rogueReason?.let { ": $it" } ?: ""),
+                        text = ap.rogueReason?.let { stringResource(R.string.wifi_possible_evil_twin_reason, it) } ?: stringResource(R.string.wifi_possible_evil_twin),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
@@ -365,7 +371,7 @@ fun WifiAccessPointItem(
             IconButton(onClick = onToggleVisibility) {
                 Icon(
                     imageVector = if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = if (isHidden) "Show on graph" else "Hide from graph",
+                    contentDescription = if (isHidden) stringResource(R.string.wifi_cd_show_on_graph) else stringResource(R.string.wifi_cd_hide_from_graph),
                     tint = if (isHidden) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
                 )
             }

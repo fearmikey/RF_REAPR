@@ -6,7 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -26,10 +26,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.NetworkNode
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.scanner.NetworkScanner
@@ -115,8 +117,8 @@ fun TopologyScreen(
     if (showClearConfirmation) {
         AlertDialog(
             onDismissRequest = { showClearConfirmation = false },
-            title = { Text("Clear All Discovery Data?") },
-            text = { Text("This will permanently delete all discovered devices and scan results. This action cannot be undone.") },
+            title = { Text(stringResource(R.string.topology_clear_title)) },
+            text = { Text(stringResource(R.string.topology_clear_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -126,12 +128,12 @@ fun TopologyScreen(
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Clear All")
+                    Text(stringResource(R.string.topology_clear_all))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmation = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -142,11 +144,11 @@ fun TopologyScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Network Discovery")
+                        Text(stringResource(R.string.topology_title))
                         if (allNodes.isNotEmpty()) {
                             Text(
-                                text = if (matchingNodeIds != null) "${matchingNodeIds.size} of ${allNodes.size} devices"
-                                else "${allNodes.size} devices",
+                                text = if (matchingNodeIds != null) stringResource(R.string.topology_devices_of, matchingNodeIds.size, allNodes.size)
+                                else androidx.compose.ui.res.pluralStringResource(R.plurals.topology_devices_count, allNodes.size, allNodes.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -155,7 +157,7 @@ fun TopologyScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -170,7 +172,7 @@ fun TopologyScreen(
                         }) {
                             Icon(
                                 imageVector = if (showFilterBar) Icons.Default.SearchOff else Icons.Default.Search,
-                                contentDescription = if (showFilterBar) "Close search" else "Search and filter devices"
+                                contentDescription = if (showFilterBar) stringResource(R.string.topology_close_search) else stringResource(R.string.topology_search_filter)
                             )
                         }
                     }
@@ -181,7 +183,7 @@ fun TopologyScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.BugReport,
-                            contentDescription = "Audit High-Impact Ports",
+                            contentDescription = stringResource(R.string.topology_audit_ports),
                             tint = if (isAuditing) MaterialTheme.colorScheme.error else if (isPassiveMode) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -189,20 +191,20 @@ fun TopologyScreen(
                         IconButton(onClick = { isListView = !isListView }) {
                             Icon(
                                 imageVector = if (isListView) Icons.Default.Map else Icons.AutoMirrored.Filled.List,
-                                contentDescription = if (isListView) "Show Map" else "Show List"
+                                contentDescription = if (isListView) stringResource(R.string.topology_show_map) else stringResource(R.string.topology_show_list)
                             )
                         }
                     }
                     Box {
                         IconButton(onClick = { showOverflowMenu = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options))
                         }
                         DropdownMenu(
                             expanded = showOverflowMenu,
                             onDismissRequest = { showOverflowMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("About this tool") },
+                                text = { Text(stringResource(R.string.topology_about)) },
                                 leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                                 onClick = {
                                     showOverflowMenu = false
@@ -210,7 +212,7 @@ fun TopologyScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Clear all data") },
+                                text = { Text(stringResource(R.string.topology_clear_data)) },
                                 leadingIcon = {
                                     Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                                 },
@@ -229,7 +231,7 @@ fun TopologyScreen(
         floatingActionButton = {
             if (!isPassiveMode && mappedGraph != null && !isDiscovering) {
                 FloatingActionButton(onClick = { showDiscoveryWarning = true }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Rescan Network")
+                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.topology_rescan_network))
                 }
             }
         }
@@ -336,9 +338,9 @@ fun TopologyScreen(
                     ) {
                         Text(
                             text = when {
-                                isDiscovering -> "Sweeping the local subnet for live devices…"
-                                isPassiveMode -> "Passive mode is enabled. Disable it in Settings to run an active network discovery."
-                                else -> "No graph data available. Run a network discovery to map your environment."
+                                isDiscovering -> stringResource(R.string.topology_empty_discovering)
+                                isPassiveMode -> stringResource(R.string.topology_empty_passive)
+                                else -> stringResource(R.string.topology_empty_no_data)
                             },
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -349,7 +351,7 @@ fun TopologyScreen(
                                 onClick = { showDiscoveryWarning = true },
                                 enabled = !isPassiveMode
                             ) {
-                                Text("Start Network Discovery")
+                                Text(stringResource(R.string.topology_start_discovery))
                             }
                         }
                     }
@@ -366,7 +368,7 @@ fun TopologyScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Deep Scan: Ports & SNMP", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.topology_deep_scan), style = MaterialTheme.typography.labelLarge)
                             Spacer(modifier = Modifier.height(8.dp))
                             if (progress != null && progress.total > 0) {
                                 LinearProgressIndicator(
@@ -375,7 +377,7 @@ fun TopologyScreen(
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Text(
-                                    text = "Device ${minOf(progress.completed + 1, progress.total)} of ${progress.total}" +
+                                    text = stringResource(R.string.topology_audit_progress, minOf(progress.completed + 1, progress.total), progress.total) +
                                         (progress.currentIp?.let { " · $it" } ?: ""),
                                     style = MaterialTheme.typography.labelSmall
                                 )
@@ -385,7 +387,7 @@ fun TopologyScreen(
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Text(
-                                    text = "Checking all discovered devices",
+                                    text = stringResource(R.string.topology_audit_checking_all),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -404,7 +406,7 @@ fun TopologyScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Discovering Devices...", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.topology_discovering), style = MaterialTheme.typography.labelLarge)
                             Spacer(modifier = Modifier.height(8.dp))
                             LinearProgressIndicator(
                                 progress = { currentDiscovery.progress },
@@ -412,12 +414,12 @@ fun TopologyScreen(
                             )
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = "${currentDiscovery.foundData.size} found",
+                                    text = stringResource(R.string.topology_found_count, currentDiscovery.foundData.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
-                                    text = "${(currentDiscovery.progress * 100).toInt()}% complete",
+                                    text = stringResource(R.string.topology_percent_complete, (currentDiscovery.progress * 100).toInt()),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -437,7 +439,13 @@ fun TopologyScreen(
                     ) {
                         Icon(Icons.Default.BugReport, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Run Deep Scan (Ports & SNMP)", maxLines = 1)
+                        // Two lines: the label does not fit on one next to the refresh button on phones.
+                        Text(
+                            stringResource(R.string.topology_run_deep_scan),
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                     }
                 }
             }
@@ -447,63 +455,58 @@ fun TopologyScreen(
         if (showInfoDialog) {
             AlertDialog(
                 onDismissRequest = { showInfoDialog = false },
-                title = { Text("Network Discovery Information") },
+                title = { Text(stringResource(R.string.topology_info_title)) },
                 text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Column(modifier = Modifier.verticalScrollWithScrollbar(rememberScrollState())) {
                         Text(
-                            text = "Network Discovery",
+                            text = stringResource(R.string.topology_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Uses ARP sweeps and active probing to identify all live devices on the local subnet. It identifies manufacturers via MAC addresses and resolves hostnames to build a visual map.",
+                            text = stringResource(R.string.topology_info_discovery_body),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Using the Map",
+                            text = stringResource(R.string.topology_info_map_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "• Pinch to zoom, drag to pan, double-tap to zoom in.\n" +
-                                "• Use the buttons at the top right to zoom or fit the whole network on screen.\n" +
-                                "• Tap a device to open its details, scan it, or reassign its parent.\n" +
-                                "• Search matches hostname, IP, MAC, vendor, port number, service, or CVE.",
+                            text = stringResource(R.string.topology_info_map_body),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "High-Impact Audit",
+                            text = stringResource(R.string.topology_info_audit_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            text = "Scans all discovered devices for high-risk ports (e.g., 22, 23, 80, 443, 3389, 445). This helps identify critical vulnerabilities across the entire network at once.",
+                            text = stringResource(R.string.topology_info_audit_body),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "Risks & Dangers",
+                            text = stringResource(R.string.topology_info_risks_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            text = "• Detection: Rapid 'horizontal' discovery is a major trigger for IDS/IPS alerts.\n" +
-                                   "• ARP Storms: Discovery can generate significant broadcast traffic, potentially lagging slow networks.\n" +
-                                   "• OT Impact: Active probing of every IP can cause legacy PLCs or fragile medical devices to malfunction.",
+                            text = stringResource(R.string.topology_info_risks_body),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = { showInfoDialog = false }) {
-                        Text("Close")
+                        Text(stringResource(R.string.action_close))
                     }
                 }
             )
@@ -514,12 +517,11 @@ fun TopologyScreen(
             AlertDialog(
                 onDismissRequest = { showDiscoveryWarning = false },
                 icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                title = { Text("Start Network Discovery?") },
+                title = { Text(stringResource(R.string.topology_discovery_warning_title)) },
                 text = {
                     Text(
-                        "Network discovery involves sweeping every IP in the subnet. " +
-                        "This generates significant network noise (ARP/TCP) that is easily detected by security systems and can disrupt fragile industrial or medical hardware (OT)." +
-                        if (mappedGraph != null) "\n\nThe current map and scan results will be replaced." else ""
+                        stringResource(R.string.topology_discovery_warning_message) +
+                        if (mappedGraph != null) "\n\n" + stringResource(R.string.topology_discovery_replace_note) else ""
                     )
                 },
                 confirmButton = {
@@ -530,12 +532,12 @@ fun TopologyScreen(
                             showDiscoveryWarning = false
                         }
                     ) {
-                        Text("Start Discovery", maxLines = 1)
+                        Text(stringResource(R.string.topology_start_discovery_button), maxLines = 1)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDiscoveryWarning = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -546,12 +548,9 @@ fun TopologyScreen(
             AlertDialog(
                 onDismissRequest = { showAuditWarning = false },
                 icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                title = { Text("Run Network-Wide Audit?") },
+                title = { Text(stringResource(R.string.topology_audit_warning_title)) },
                 text = {
-                    Text(
-                        "This will perform a port scan on EVERY discovered device (${allNodes.size}). " +
-                        "This is HIGHLY aggressive activity that will likely trigger network alarms and carries a significant risk of crashing legacy or fragile Operational Technology (OT)."
-                    )
+                    Text(stringResource(R.string.topology_audit_warning_message, allNodes.size))
                 },
                 confirmButton = {
                     Button(
@@ -561,12 +560,12 @@ fun TopologyScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Text("Start Audit", maxLines = 1)
+                        Text(stringResource(R.string.topology_start_audit), maxLines = 1)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showAuditWarning = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -576,13 +575,9 @@ fun TopologyScreen(
         if (showNetworkMismatchDialog) {
             AlertDialog(
                 onDismissRequest = { viewModel.dismissNetworkMismatchDialog() },
-                title = { Text("Network Change Detected") },
+                title = { Text(stringResource(R.string.topology_mismatch_title)) },
                 text = {
-                    Text(
-                        "The current network gateway does not match the one from your last scan. " +
-                        "Auditing the old network map while connected to a new network will yield incorrect results. " +
-                        "Would you like to perform a fresh network discovery first?"
-                    )
+                    Text(stringResource(R.string.topology_mismatch_message))
                 },
                 confirmButton = {
                     Button(
@@ -591,12 +586,12 @@ fun TopologyScreen(
                             viewModel.confirmNetworkMismatchRescan()
                         }
                     ) {
-                        Text("Rescan Network")
+                        Text(stringResource(R.string.topology_rescan_network))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.dismissNetworkMismatchDialog() }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -605,12 +600,9 @@ fun TopologyScreen(
         if (showApiKeyRecommendation) {
             AlertDialog(
                 onDismissRequest = { showApiKeyRecommendation = false },
-                title = { Text("Boost Your Scan Results") },
+                title = { Text(stringResource(R.string.topology_api_key_title)) },
                 text = {
-                    Text(
-                        "Adding a free NIST NVD API key allows RF_REAPR to fetch vulnerability data more reliably and with higher rate limits.\n\n" +
-                        "Without a key, the NIST API may throttle requests, leading to missing CVE data during audits."
-                    )
+                    Text(stringResource(R.string.topology_api_key_message))
                 },
                 confirmButton = {
                     Button(
@@ -619,12 +611,12 @@ fun TopologyScreen(
                             onNavigateToSettings()
                         }
                     ) {
-                        Text("Go to Settings")
+                        Text(stringResource(R.string.topology_go_to_settings))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showApiKeyRecommendation = false }) {
-                        Text("Maybe Later")
+                        Text(stringResource(R.string.topology_maybe_later))
                     }
                 }
             )
@@ -692,12 +684,12 @@ private fun TopologyFilterBar(
                 onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                placeholder = { Text("Host, IP, MAC, vendor, port, CVE…") },
+                placeholder = { Text(stringResource(R.string.topology_search_placeholder)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.topology_clear_search))
                         }
                     }
                 },
@@ -731,7 +723,7 @@ private fun TopologyFilterBar(
                     Box {
                         AssistChip(
                             onClick = { sortMenuExpanded = true },
-                            label = { Text("Sort: ${sortOrder.label}") },
+                            label = { Text(stringResource(R.string.topology_sort, sortOrder.label)) },
                             leadingIcon = {
                                 Icon(
                                     Icons.AutoMirrored.Filled.Sort,
@@ -754,7 +746,7 @@ private fun TopologyFilterBar(
                     }
                 }
                 if (isFilterActive) {
-                    TextButton(onClick = onClear) { Text("Clear") }
+                    TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear)) }
                 }
             }
         }
@@ -775,10 +767,10 @@ private fun NoMatchesMessage(onClear: () -> Unit, modifier: Modifier = Modifier)
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "No devices match the current filters.",
+            text = stringResource(R.string.topology_no_matches),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        TextButton(onClick = onClear) { Text("Clear filters") }
+        TextButton(onClick = onClear) { Text(stringResource(R.string.topology_clear_filters)) }
     }
 }

@@ -10,6 +10,7 @@ import com.fearmikey.rf_reapr.domain.repository.PingRepository.PingStatus
 import com.fearmikey.rf_reapr.domain.repository.SettingsRepository
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.domain.service.HostValidator
+import com.fearmikey.rf_reapr.domain.service.ScopeGate
 import com.fearmikey.rf_reapr.domain.service.PingOutputParser
 import com.fearmikey.rf_reapr.domain.service.PingReply
 import com.fearmikey.rf_reapr.domain.service.PingStats
@@ -105,6 +106,10 @@ class PingViewModel(
             return
         }
         if (isPassiveMode.value) return
+        if (ScopeGate.isBlocked(target)) {
+            _uiState.value = PingStatus.Error(ScopeGate.blockedMessage(target))
+            return
+        }
 
         cancelPing()
         resetResults()

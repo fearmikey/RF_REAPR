@@ -46,7 +46,7 @@ class NmapImportManager(
                     )
                 )
             }
-            findings.record(NmapImporter.toFindings(scan))
+            findings.record(NmapImporter.toFindings(scan), announce = false)
 
             val summary = NmapImporter.summarize(scan)
             logs.saveLog(

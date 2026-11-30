@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.compliance
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -16,10 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.ComplianceControl
 import com.fearmikey.rf_reapr.domain.model.ComplianceStatus
 import com.fearmikey.rf_reapr.domain.model.Finding
@@ -69,15 +72,15 @@ fun AuditChecklistScreen(
     if (showExportDialog) {
         AlertDialog(
             onDismissRequest = { showExportDialog = false },
-            title = { Text("Export Audit Report") },
-            text = { Text("Choose a format for the $frameworkId audit report.") },
+            title = { Text(stringResource(R.string.audit_checklist_export_title)) },
+            text = { Text(stringResource(R.string.audit_checklist_export_body, frameworkId)) },
             confirmButton = {
                 TextButton(onClick = {
                     showExportDialog = false
                     val timestamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())
                     pdfExportLauncher.launch("${frameworkId}_Audit_Report_$timestamp.pdf")
                 }) {
-                    Text("PDF Report")
+                    Text(stringResource(R.string.audit_checklist_pdf_report))
                 }
             },
             dismissButton = {
@@ -86,7 +89,7 @@ fun AuditChecklistScreen(
                     val timestamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())
                     textExportLauncher.launch("${frameworkId}_Audit_Report_$timestamp.txt")
                 }) {
-                    Text("Text File")
+                    Text(stringResource(R.string.audit_checklist_text_file))
                 }
             }
         )
@@ -95,16 +98,16 @@ fun AuditChecklistScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("$frameworkId Audit Checklist") },
+                title = { Text(stringResource(R.string.audit_checklist_title, frameworkId)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -140,12 +143,21 @@ fun AuditChecklistScreen(
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Export Audit Report")
+                    Text(stringResource(R.string.audit_checklist_export_title))
                 }
             }
         }
     }
 }
+
+@Composable
+private fun complianceStatusText(status: ComplianceStatus): String = stringResource(
+    when (status) {
+        ComplianceStatus.COMPLIANT -> R.string.audit_checklist_status_compliant
+        ComplianceStatus.NON_COMPLIANT -> R.string.audit_checklist_status_non_compliant
+        ComplianceStatus.NONE -> R.string.audit_checklist_status_not_audited
+    }
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -195,8 +207,11 @@ fun ControlItem(
                 ) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "${relatedFindings.size} open finding${if (relatedFindings.size == 1) "" else "s"} suggest a gap here" +
-                                if (showFindings) "" else " (tap to view)",
+                            pluralStringResource(
+                                if (showFindings) R.plurals.audit_checklist_gap else R.plurals.audit_checklist_gap_tap,
+                                relatedFindings.size,
+                                relatedFindings.size
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -204,14 +219,14 @@ fun ControlItem(
                         if (showFindings) {
                             relatedFindings.take(8).forEach { f ->
                                 Text(
-                                    "[${f.severity.name}] ${f.title} — ${f.target}",
+                                    stringResource(R.string.audit_checklist_finding_line, f.severity.name, f.title, f.target),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
                             }
                             if (relatedFindings.size > 8) {
                                 Text(
-                                    "…and ${relatedFindings.size - 8} more in Findings",
+                                    stringResource(R.string.audit_checklist_more_findings, relatedFindings.size - 8),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -220,7 +235,7 @@ fun ControlItem(
                                 TextButton(onClick = {
                                     val summary = "Findings: " + relatedFindings.take(8).joinToString("; ") { "${it.title} (${it.target})" }
                                     onApplySuggestion(listOf(control.notes, summary).filter { it.isNotBlank() }.joinToString("\n"))
-                                }) { Text("Mark non-compliant and note these findings") }
+                                }) { Text(stringResource(R.string.audit_checklist_mark_non_compliant)) }
                             }
                         }
                     }
@@ -240,15 +255,11 @@ fun ControlItem(
                     modifier = Modifier.width(180.dp)
                 ) {
                     OutlinedTextField(
-                        value = when(control.status) {
-                            ComplianceStatus.COMPLIANT -> "Compliant"
-                            ComplianceStatus.NON_COMPLIANT -> "Non-Compliant"
-                            ComplianceStatus.NONE -> "Not Audited"
-                        },
+                        value = complianceStatusText(control.status),
                         onValueChange = {},
                         readOnly = true,
                         singleLine = true,
-                        label = { Text("Status", style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(stringResource(R.string.label_status), style = MaterialTheme.typography.labelSmall) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = when(control.status) {
@@ -273,11 +284,7 @@ fun ControlItem(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = when(status) {
-                                            ComplianceStatus.COMPLIANT -> "Compliant"
-                                            ComplianceStatus.NON_COMPLIANT -> "Non-Compliant"
-                                            ComplianceStatus.NONE -> "Not Audited"
-                                        },
+                                        text = complianceStatusText(status),
                                         color = when(status) {
                                             ComplianceStatus.COMPLIANT -> Color(0xFF00E676)
                                             ComplianceStatus.NON_COMPLIANT -> Color(0xFFEF5350)
@@ -305,7 +312,7 @@ fun ControlItem(
                         notes = it
                         onNotesChange(it)
                     },
-                    label = { Text("Auditor Notes / Evidence") },
+                    label = { Text(stringResource(R.string.audit_checklist_notes_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodySmall,
                     keyboardOptions = KeyboardOptions(

@@ -7,6 +7,7 @@ import com.fearmikey.rf_reapr.domain.repository.SettingsRepository
 import com.fearmikey.rf_reapr.domain.repository.SubdomainFinderRepository
 import com.fearmikey.rf_reapr.domain.repository.SubdomainFinderRepository.SubdomainResult
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
+import com.fearmikey.rf_reapr.domain.service.ScopeGate
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,7 +50,8 @@ class SubdomainFinderViewModel(
     }
 
     fun startSearch(domain: String) {
-        if (domain.isBlank() || isPassiveMode.value) return
+        // Strict scope: the ScopeWarning banner on the screen explains the refusal.
+        if (domain.isBlank() || isPassiveMode.value || ScopeGate.isBlocked(domain)) return
         
         viewModelScope.launch {
             _subdomains.value = SubdomainFinderRepository.SubdomainListWrapper(emptyList())

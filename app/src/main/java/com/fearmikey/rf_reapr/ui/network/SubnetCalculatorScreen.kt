@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.service.SubnetCalculator
 import com.fearmikey.rf_reapr.domain.service.SubnetInfo
 import kotlin.math.roundToInt
@@ -46,9 +49,10 @@ fun SubnetCalculatorScreen(
 
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val copy: (String) -> Unit = { value ->
         clipboard.setText(AnnotatedString(value))
-        Toast.makeText(context, "Copied $value", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.subnet_copied, value), Toast.LENGTH_SHORT).show()
     }
 
     val parsed = remember(ipInput, cidrInput) { SubnetCalculator.parseInput(ipInput, cidrInput) }
@@ -58,10 +62,10 @@ fun SubnetCalculatorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Subnet Calculator") },
+                title = { Text(stringResource(R.string.subnet_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -72,13 +76,13 @@ fun SubnetCalculatorScreen(
                             splitPrefix = null
                         }
                     }) {
-                        Icon(Icons.Default.MyLocation, contentDescription = "Use my current network")
+                        Icon(Icons.Default.MyLocation, contentDescription = stringResource(R.string.subnet_use_current_network))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -91,7 +95,7 @@ fun SubnetCalculatorScreen(
                         OutlinedTextField(
                             value = ipInput,
                             onValueChange = { ipInput = it.trim(); splitPrefix = null },
-                            label = { Text("IP Address") },
+                            label = { Text(stringResource(R.string.subnet_ip_address)) },
                             placeholder = { Text("e.g. 192.168.1.100") },
                             modifier = Modifier.weight(2f),
                             singleLine = true,
@@ -103,7 +107,7 @@ fun SubnetCalculatorScreen(
                         OutlinedTextField(
                             value = cidrInput,
                             onValueChange = { cidrInput = it.trim(); splitPrefix = null },
-                            label = { Text("Prefix / mask") },
+                            label = { Text(stringResource(R.string.subnet_prefix_mask)) },
                             placeholder = { Text("24") },
                             modifier = Modifier.weight(1.3f),
                             singleLine = true,
@@ -128,7 +132,7 @@ fun SubnetCalculatorScreen(
                         )
                     }
                     Text(
-                        "Prefix accepts 24, /24 or a netmask like 255.255.255.0. You can also type 10.0.0.5/8 in the address field.",
+                        stringResource(R.string.subnet_prefix_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -138,7 +142,7 @@ fun SubnetCalculatorScreen(
 
             if (info == null) {
                 item(key = "invalid") {
-                    if (ipInput.isNotBlank()) Text("Invalid IP or prefix", color = MaterialTheme.colorScheme.error)
+                    if (ipInput.isNotBlank()) Text(stringResource(R.string.subnet_invalid), color = MaterialTheme.colorScheme.error)
                 }
             } else {
                 item(key = "results") { SubnetResultCard(info, copy) }
@@ -149,7 +153,7 @@ fun SubnetCalculatorScreen(
                 if (info.prefix < 32) {
                     item(key = "split_header") {
                         Column {
-                            Text("Split into subnets", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.subnet_split), style = MaterialTheme.typography.titleMedium)
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -181,7 +185,7 @@ fun SubnetCalculatorScreen(
                         val total = SubnetCalculator.subnetCount(info, p)
                         if (total > subnets.size) {
                             item(key = "split_more") {
-                                Text("Showing first ${subnets.size} of $total subnets", style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(R.string.subnet_showing_first, subnets.size, total), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -197,16 +201,16 @@ private fun SubnetResultCard(info: SubnetInfo, onCopy: (String) -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             ResultRow("CIDR", info.cidr, onCopy)
-            ResultRow("Netmask", f(info.netmask), onCopy)
-            ResultRow("Wildcard", f(info.wildcard), onCopy)
-            ResultRow("Network", f(info.network), onCopy)
-            ResultRow("Broadcast", if (info.prefix >= 31) "n/a" else f(info.broadcast), onCopy)
-            ResultRow("First host", f(info.firstHost), onCopy)
-            ResultRow("Last host", f(info.lastHost), onCopy)
-            ResultRow("Usable hosts", "%,d".format(info.usableHosts), onCopy)
-            ResultRow("Total addresses", "%,d".format(info.totalAddresses), onCopy)
-            ResultRow("Address type", info.addressType.label, onCopy, monospace = false)
-            ResultRow("Class", info.ipClass.toString(), onCopy, monospace = false)
+            ResultRow(stringResource(R.string.subnet_netmask), f(info.netmask), onCopy)
+            ResultRow(stringResource(R.string.subnet_wildcard), f(info.wildcard), onCopy)
+            ResultRow(stringResource(R.string.subnet_network), f(info.network), onCopy)
+            ResultRow(stringResource(R.string.subnet_broadcast), if (info.prefix >= 31) stringResource(R.string.subnet_not_applicable) else f(info.broadcast), onCopy)
+            ResultRow(stringResource(R.string.subnet_first_host), f(info.firstHost), onCopy)
+            ResultRow(stringResource(R.string.subnet_last_host), f(info.lastHost), onCopy)
+            ResultRow(stringResource(R.string.subnet_usable_hosts), "%,d".format(info.usableHosts), onCopy)
+            ResultRow(stringResource(R.string.subnet_total_addresses), "%,d".format(info.totalAddresses), onCopy)
+            ResultRow(stringResource(R.string.subnet_address_type), info.addressType.label, onCopy, monospace = false)
+            ResultRow(stringResource(R.string.subnet_class), info.ipClass.toString(), onCopy, monospace = false)
             ResultRow("Hex", SubnetCalculator.toHex(info.address), onCopy)
         }
     }
@@ -217,7 +221,7 @@ private fun ResultRow(label: String, value: String, onCopy: (String) -> Unit, mo
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Copy $label") { onCopy(value) }
+            .clickable(onClickLabel = stringResource(R.string.subnet_copy_label, label)) { onCopy(value) }
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -236,11 +240,11 @@ private fun ResultRow(label: String, value: String, onCopy: (String) -> Unit, mo
 private fun BinaryCard(info: SubnetInfo) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).horizontalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Binary", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.subnet_binary), style = MaterialTheme.typography.titleSmall)
             listOf(
-                "Address" to info.address,
-                "Netmask" to info.netmask,
-                "Network" to info.network
+                stringResource(R.string.subnet_address) to info.address,
+                stringResource(R.string.subnet_netmask) to info.netmask,
+                stringResource(R.string.subnet_network) to info.network
             ).forEach { (label, value) ->
                 Row {
                     Text(label, fontSize = 12.sp, modifier = Modifier.width(72.dp))
@@ -256,7 +260,7 @@ private fun ContainsCard(info: SubnetInfo, input: String, onChange: (String) -> 
     val ip = SubnetCalculator.parseIpv4(input)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Is an address in this subnet?", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.subnet_contains_title), style = MaterialTheme.typography.titleSmall)
             OutlinedTextField(
                 value = input,
                 onValueChange = { onChange(it.trim()) },
@@ -268,14 +272,14 @@ private fun ContainsCard(info: SubnetInfo, input: String, onChange: (String) -> 
                 trailingIcon = {
                     when {
                         ip == null -> Unit
-                        info.contains(ip) -> Icon(Icons.Default.CheckCircle, contentDescription = "Inside", tint = MaterialTheme.colorScheme.primary)
-                        else -> Icon(Icons.Default.Cancel, contentDescription = "Outside", tint = MaterialTheme.colorScheme.error)
+                        info.contains(ip) -> Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.subnet_inside), tint = MaterialTheme.colorScheme.primary)
+                        else -> Icon(Icons.Default.Cancel, contentDescription = stringResource(R.string.subnet_outside), tint = MaterialTheme.colorScheme.error)
                     }
                 }
             )
             if (ip != null) {
                 Text(
-                    if (info.contains(ip)) "$input is inside ${info.cidr}" else "$input is outside ${info.cidr}",
+                    stringResource(if (info.contains(ip)) R.string.subnet_is_inside else R.string.subnet_is_outside, input, info.cidr),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

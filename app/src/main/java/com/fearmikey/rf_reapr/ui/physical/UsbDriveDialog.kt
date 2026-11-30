@@ -1,7 +1,7 @@
 package com.fearmikey.rf_reapr.ui.physical
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.UsbDriveInfo
 
 /**
@@ -32,21 +34,21 @@ fun UsbDriveDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Usb, contentDescription = null) },
-        title = { Text("USB Ducky Drives") },
+        title = { Text(stringResource(R.string.usb_drive_title)) },
         text = {
             Column {
                 Text(
-                    "Connect a USB flash drive via an OTG adapter to configure it as a ducky drive.",
+                    stringResource(R.string.usb_drive_intro),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 if (drives.isEmpty()) {
                     Text(
-                        "No USB drives detected yet.",
+                        stringResource(R.string.usb_drive_none),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                    ScrollbarLazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                         items(drives, key = { it.id }) { drive ->
                             UsbDriveRow(
                                 drive = drive,
@@ -62,10 +64,10 @@ fun UsbDriveDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         },
         dismissButton = {
-            TextButton(onClick = onUseFilePicker) { Text("Use File Picker") }
+            TextButton(onClick = onUseFilePicker) { Text(stringResource(R.string.usb_drive_use_picker)) }
         }
     )
 }
@@ -87,16 +89,16 @@ private fun UsbDriveRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(drive.name, style = MaterialTheme.typography.titleSmall)
                 val (statusText, statusColor) = when {
-                    !drive.isAttached -> "Not connected" to MaterialTheme.colorScheme.error
-                    drive.isAuthorized -> "Ready to flash" to MaterialTheme.colorScheme.primary
-                    else -> "Access needed" to MaterialTheme.colorScheme.onSurfaceVariant
+                    !drive.isAttached -> stringResource(R.string.usb_drive_not_connected) to MaterialTheme.colorScheme.error
+                    drive.isAuthorized -> stringResource(R.string.usb_drive_ready) to MaterialTheme.colorScheme.primary
+                    else -> stringResource(R.string.usb_drive_access_needed) to MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Text(statusText, style = MaterialTheme.typography.bodySmall, color = statusColor)
             }
             if (drive.isAuthorized) {
                 Icon(
                     Icons.Default.CheckCircle,
-                    contentDescription = "Authorized",
+                    contentDescription = stringResource(R.string.usb_drive_cd_authorized),
                     tint = if (drive.isAttached) MaterialTheme.colorScheme.primary else Color.Gray
                 )
             }
@@ -104,13 +106,13 @@ private fun UsbDriveRow(
         Spacer(modifier = Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (drive.isAttached && !drive.isAuthorized) {
-                Button(onClick = onRequestAccess) { Text("Grant Access") }
+                Button(onClick = onRequestAccess) { Text(stringResource(R.string.usb_drive_grant_access)) }
             }
             if (drive.isAttached && drive.isAuthorized) {
-                Button(onClick = onFlash, enabled = !isFlashing) { Text("Flash Script") }
+                Button(onClick = onFlash, enabled = !isFlashing) { Text(stringResource(R.string.usb_drive_flash_script)) }
             }
             if (drive.isAuthorized) {
-                OutlinedButton(onClick = onForget) { Text("Forget") }
+                OutlinedButton(onClick = onForget) { Text(stringResource(R.string.usb_drive_forget)) }
             }
         }
     }

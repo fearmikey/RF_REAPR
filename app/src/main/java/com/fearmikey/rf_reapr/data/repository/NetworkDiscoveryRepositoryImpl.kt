@@ -48,7 +48,10 @@ class NetworkDiscoveryRepositoryImpl(
         
         // Gateway is harder to get reliably via LinkProperties sometimes, 
         // but often it's the first IP in the subnet.
-        val gatewayIp = linkProperties.routes.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress
+        // Prefer the IPv4 default route: the local address above is IPv4, and on dual-stack
+        // networks the first default route is often the IPv6 link-local router (fe80::...).
+        val gatewayIp = linkProperties.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
+            ?: linkProperties.routes.firstOrNull { it.isDefaultRoute }?.gateway?.hostAddress
         
         LocalNetworkInfo(
             localIp = localIp,

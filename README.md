@@ -1,6 +1,6 @@
 # RF-REAPR (Reconnaissance, Evaluation, Analysis, and Penetration Reporting)
 
-[![Version](https://img.shields.io/badge/version-1.6.2-blue.svg)](https://github.com/fearmikey/RF_REAPR/releases)
+[![Version](https://img.shields.io/badge/version-1.7.0-blue.svg)](https://github.com/fearmikey/RF_REAPR/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![F-Droid](https://img.shields.io/f-droid/v/com.fearmikey.rf_reapr.svg)](https://f-droid.org/packages/com.fearmikey.rf_reapr/)
 
@@ -17,9 +17,9 @@ RF-REAPR integrates a wide range of security modules:
 *   **Favorites & Search**: Pin frequently used tools and search the toolkit by name or keyword.
 
 ### Engagements, Findings & Audit Mode
-*   **Engagements & Scope**: Active project with an authorized scope; out-of-scope targets are flagged before scanning.
-*   **Shared Findings**: De-duplicated findings from every tool with triage status, notes, regression detection and compliance control suggestions. Export as CSV, JSON, Markdown, HTML or DefectDojo JSON.
-*   **Audit Mode**: Guided multi-check network audit with A-F grading, Markdown report and run-to-run history comparison.
+*   **Engagements & Scope**: Active project with an authorized scope; out-of-scope targets are flagged before scanning, or refused outright with the optional **Strict scope** setting.
+*   **Shared Findings**: De-duplicated findings from every tool with triage status, notes, regression detection, compliance control suggestions and optional CVSS 3.1 / CWE classification. Export as CSV, JSON, Markdown, HTML or DefectDojo JSON.
+*   **Audit Mode**: Guided multi-check audit (network, gateway integrity, Bluetooth trackers, cellular) with A-F grading, Markdown/HTML reports and run-to-run history comparison.
 *   **Engagement Timeline**: Chronological view of logs, findings, evidence, scans and audit runs.
 *   **Nmap Import**: Bring Nmap XML results into the network history and findings.
 *   **Known Devices**: Per-project MAC allowlist; unknown devices on the network are flagged.
@@ -34,7 +34,7 @@ RF-REAPR integrates a wide range of security modules:
 
 ### Network Discovery & Analysis
 *   **Network Topology Map**: Interactive visualization of network structure and connected devices with persistent state.
-*   **Port Scanner**: Identify open ports and potential vulnerabilities on network devices.
+*   **Port Scanner**: Identify open TCP ports and potential vulnerabilities on network devices, plus read-only probes for common UDP services (DNS, TFTP, NTP, NetBIOS, SNMP, IPMI, SSDP, mDNS, CoAP).
 *   **Packet Capture (PCAP)**: Integrated traffic capture (VPN or Root) for deep packet analysis.
 *   **Website Inspector**: A-F security header grading with cookie and CORS checks.
 *   **Ping Tool**: Network latency and connectivity testing.
@@ -45,7 +45,7 @@ RF-REAPR integrates a wide range of security modules:
 *   **Captive Portal Detector**: Test network connectivity and detect captive portal redirects.
 *   **MAC Vendor Lookup & Subnet Calculator**: Identify hardware vendors from OUI MACs and calculate CIDR ranges.
 *   **Wake-on-LAN (WoL) Injector**: Wake remote hosts via WoL magic packets.
-*   **DHCP Monitor**: Monitor DHCP traffic for rogue servers.
+*   **Network Monitor**: Watch the network for new, unknown and departed devices.
 *   **RDAP Auditor**: Query registration data for domains and IP ranges.
 
 ### Wireless Auditing
@@ -81,6 +81,7 @@ RF-REAPR integrates a wide range of security modules:
 *   **100% FOSS & Offline-First**: Zero proprietary SDKs or tracking frameworks (F-Droid reproducible build compliant).
 *   **Centralized Logging**: Specialized log views for Wi-Fi, BLE, Port Scanning, Web, and Ping modules.
 *   **Local Storage**: Robust data persistence using Room database for sessions, nodes, and evidence.
+*   **Data Protection**: Android cloud backup and device transfer are disabled, API keys are encrypted with the device keystore, and optional settings add an app lock (biometrics or screen lock), screenshot blocking and SQLCipher database encryption.
 
 ## Tech Stack
 

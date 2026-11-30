@@ -13,6 +13,7 @@ import com.fearmikey.rf_reapr.domain.model.AuditRunState
 import com.fearmikey.rf_reapr.domain.model.AuditStepState
 import com.fearmikey.rf_reapr.domain.model.AuditStepStatus
 import com.fearmikey.rf_reapr.domain.model.AuditTargets
+import com.fearmikey.rf_reapr.domain.model.BleDevice
 import com.fearmikey.rf_reapr.domain.model.DeviceType
 import com.fearmikey.rf_reapr.domain.model.FindingDraft
 import com.fearmikey.rf_reapr.domain.model.NetworkNode
@@ -21,7 +22,11 @@ import com.fearmikey.rf_reapr.domain.model.PortDepth
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.model.SnmpResult
 import com.fearmikey.rf_reapr.domain.model.WifiAccessPoint
+import com.fearmikey.rf_reapr.data.telephony.CellInfoReader
+import com.fearmikey.rf_reapr.domain.repository.AlertSeverity
+import com.fearmikey.rf_reapr.domain.repository.ArpDetectorRepository
 import com.fearmikey.rf_reapr.domain.repository.AuditRunRepository
+import com.fearmikey.rf_reapr.domain.repository.BleScannerRepository
 import com.fearmikey.rf_reapr.domain.repository.CaptivePortalRepository
 import com.fearmikey.rf_reapr.domain.repository.DnsAuditorRepository
 import com.fearmikey.rf_reapr.domain.repository.FindingRepository
@@ -43,6 +48,7 @@ import com.fearmikey.rf_reapr.domain.service.ActiveEngagement
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.domain.service.AuditPlanner
 import com.fearmikey.rf_reapr.domain.service.AuditScoring
+import com.fearmikey.rf_reapr.domain.service.CellAnalyzer
 import com.fearmikey.rf_reapr.domain.service.CheckStatus
 import com.fearmikey.rf_reapr.domain.service.DeviceIdentificationService
 import com.fearmikey.rf_reapr.domain.service.FindingAdapters
@@ -98,7 +104,10 @@ class AuditEngine(
     private val findings: FindingRepository,
     private val logs: LogRepository,
     /** Finished runs are kept so they can be compared with later ones. */
-    private val auditRuns: AuditRunRepository
+    private val auditRuns: AuditRunRepository,
+    private val arp: ArpDetectorRepository,
+    private val ble: BleScannerRepository,
+    private val cells: CellInfoReader
 ) {
     private val appContext = context.applicationContext
     private val gson = Gson()
@@ -179,6 +188,9 @@ class AuditEngine(
                     when (check) {
                         AuditCheck.WIFI -> runWifi()
                         AuditCheck.CAPTIVE_PORTAL -> runCaptivePortal()
+                        AuditCheck.GATEWAY -> runGateway(passive)
+                        AuditCheck.BLUETOOTH -> runBluetooth()
+                        AuditCheck.CELLULAR -> runCellular()
                         AuditCheck.DNS -> runDns()
                         AuditCheck.UPNP -> runUpnp()
                         AuditCheck.DISCOVERY -> runDiscovery(config, networkInfo)
@@ -229,12 +241,18 @@ class AuditEngine(
     /** Records into the shared findings store (tagged with the active project) and the run. */
     private suspend fun addFindings(check: AuditCheck, drafts: List<FindingDraft>) {
         if (drafts.isEmpty()) return
-        findings.record(drafts)
+        // The audit screen shows its own live results; no app-wide snackbar per step.
+        findings.record(drafts, announce = false)
         updateStep(check) { it.copy(findings = it.findings + drafts) }
     }
 
+    /** Strict scope (Settings) overrides the per-run toggle: out-of-scope hosts are always dropped. */
     private fun scoped(hosts: List<String>, config: AuditConfig): Pair<List<String>, List<String>> =
-        if (config.respectScope) AuditPlanner.partitionByScope(hosts) { ActiveEngagement.check(it) } else hosts to emptyList()
+        if (config.respectScope || ActiveEngagement.strictScope.value) {
+            AuditPlanner.partitionByScope(hosts) { ActiveEngagement.check(it) }
+        } else {
+            hosts to emptyList()
+        }
 
     private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
@@ -281,6 +299,82 @@ class AuditEngine(
         val check = captivePortal.check()
         addFindings(AuditCheck.CAPTIVE_PORTAL, FindingAdapters.captivePortal(check.system?.transport, check.verdict))
         return done(check.verdict.title)
+    }
+
+    /** One look at the gateway: no baseline, so only what a single observation can prove. */
+    private suspend fun runGateway(passive: Boolean): StepOutcome {
+        // The first-hop probe is answered by a router on the LAN, so it is left out in Passive Mode.
+        val check = arp.checkNow(probeFirstHop = !passive)
+        if (!check.onNetwork) return skipped("Not connected to a network")
+        val gateway = check.gatewayIp ?: return skipped("The active network has no default gateway")
+        addFindings(AuditCheck.GATEWAY, check.alerts.mapNotNull { FindingAdapters.arp(gateway, it) })
+        val critical = check.alerts.count { it.severity == AlertSeverity.CRITICAL }
+        return done(buildString {
+            append("Gateway $gateway")
+            check.gatewayMac?.let { append(" ($it)") }
+            append(if (critical > 0) " · ${plural(critical, "spoofing indicator")}" else " · no spoofing indicators")
+            when {
+                check.firstHop != null -> append(" · first hop ${check.firstHop}")
+                passive -> append(" · first-hop probe skipped (Passive Mode)")
+            }
+            // Android 10+ hides the ARP table from apps; say so rather than imply it was checked.
+            if (!check.arpTableAvailable) append(" · ARP table not readable on this device")
+        })
+    }
+
+    private suspend fun runBluetooth(): StepOutcome {
+        if (!hasBleScanPermission()) return skipped("Nearby devices (Bluetooth) permission is needed to listen for trackers")
+        var heard = emptyList<BleDevice>()
+        var error: String? = null
+        val startedAt = System.currentTimeMillis()
+        withTimeoutOrNull(BLE_LISTEN_MS) {
+            // Passive listen only (active = false): no classic discovery, nothing transmitted.
+            ble.startScan(active = false).collect { result ->
+                when (result) {
+                    is NetworkScanner.ScanResult.Progress -> {
+                        heard = result.foundData
+                        val elapsed = System.currentTimeMillis() - startedAt
+                        progress(AuditCheck.BLUETOOTH, elapsed.toFloat() / BLE_LISTEN_MS, "${plural(heard.size, "device")} heard so far")
+                    }
+                    is NetworkScanner.ScanResult.Error -> error = result.message
+                    else -> Unit
+                }
+            }
+        }
+        error?.let { if (heard.isEmpty()) return skipped(it) }
+        val trackers = heard.filter { it.isTracker }
+        addFindings(AuditCheck.BLUETOOTH, FindingAdapters.bleTrackers(trackers))
+        return done(
+            "${plural(heard.size, "Bluetooth device")} heard in ${BLE_LISTEN_MS / 1000} s · " +
+                if (trackers.isEmpty()) "no item trackers" else plural(trackers.size, "item tracker") +
+                    " (${trackers.map { it.category.label }.distinct().joinToString()})"
+        )
+    }
+
+    private fun hasBleScanPermission(): Boolean {
+        fun granted(p: String) = ContextCompat.checkSelfPermission(appContext, p) == PackageManager.PERMISSION_GRANTED
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            granted(Manifest.permission.BLUETOOTH_SCAN)
+        } else {
+            granted(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    private suspend fun runCellular(): StepOutcome {
+        if (!cells.hasPermission()) return skipped("Location and phone-state permissions are needed to read cell towers")
+        val visible = cells.read()
+        if (visible.isEmpty()) return done("No cells reported (no SIM, airplane mode, or no modem)")
+        addFindings(AuditCheck.CELLULAR, FindingAdapters.cellular(CellAnalyzer.findings(visible)))
+        val serving = visible.filter { it.registered }
+        return done(buildString {
+            if (serving.isEmpty()) {
+                append("Not registered on a cell")
+            } else {
+                append("Serving ")
+                append(serving.joinToString { it.tech.label + (it.operator?.let { op -> " $op" } ?: "") })
+            }
+            append(" · ${plural(visible.size - serving.size, "neighbour cell")}")
+        })
     }
 
     private suspend fun runDns(): StepOutcome {
@@ -488,6 +582,7 @@ class AuditEngine(
     private companion object {
         const val TASK = AUDIT_TASK_NAME
         const val WIFI_TIMEOUT_MS = 10_000L
+        const val BLE_LISTEN_MS = 15_000L
         const val TLS_TIMEOUT_MS = 90_000L
         const val MAX_TLS_ENDPOINTS = 12
         const val SNMP_PARALLELISM = 8

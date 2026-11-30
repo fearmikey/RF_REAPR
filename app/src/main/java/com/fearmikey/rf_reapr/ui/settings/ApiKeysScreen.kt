@@ -6,7 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.ThemePreference
 import com.fearmikey.rf_reapr.ui.theme.WebGold
 
@@ -89,10 +91,10 @@ fun ApiKeysScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("3rd Party Service API Keys") },
+                title = { Text(stringResource(R.string.api_keys_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -108,11 +110,11 @@ fun ApiKeysScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(scrollState)
+                .verticalScrollWithScrollbar(scrollState)
                 .padding(16.dp)
         ) {
             Text(
-                text = "Vulnerability Auditing",
+                text = stringResource(R.string.settings_section_vuln_auditing),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -132,7 +134,7 @@ fun ApiKeysScreen(
                 OutlinedTextField(
                     value = editedApiKey,
                     onValueChange = { editedApiKey = it },
-                    label = { Text("NVD API Key (Optional)") },
+                    label = { Text(stringResource(R.string.api_keys_nvd_label)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     textStyle = LocalTextStyle.current.copy(fontSize = fontSize),
@@ -141,12 +143,12 @@ fun ApiKeysScreen(
                         IconButton(onClick = { showApiKey = !showApiKey }) {
                             Icon(
                                 imageVector = if (showApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showApiKey) "Hide API Key" else "Show API Key"
+                                contentDescription = stringResource(if (showApiKey) R.string.api_keys_hide_key else R.string.api_keys_show_key)
                             )
                         }
                     },
                     supportingText = {
-                        Text("Optional key used to increase rate limits for global CVE synchronization.")
+                        Text(stringResource(R.string.api_keys_nvd_desc))
                     }
                 )
 
@@ -157,7 +159,7 @@ fun ApiKeysScreen(
                     enabled = editedApiKey != apiKey,
                     modifier = Modifier.padding(bottom = 16.dp) // Align with TextField body, above supporting text
                 ) {
-                    Text("Apply")
+                    Text(stringResource(R.string.api_keys_apply))
                 }
             }
 
@@ -175,7 +177,7 @@ fun ApiKeysScreen(
                 )
             ) {
                 Text(
-                    text = "Get an API Key from NIST",
+                    text = stringResource(R.string.api_keys_get_nist),
                     textDecoration = TextDecoration.Underline
                 )
             }
@@ -198,7 +200,7 @@ fun ApiKeysScreen(
                 OutlinedTextField(
                     value = editedHibpApiKey,
                     onValueChange = { editedHibpApiKey = it },
-                    label = { Text("HaveIBeenPwned API Key") },
+                    label = { Text(stringResource(R.string.api_keys_hibp_label)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     textStyle = LocalTextStyle.current.copy(fontSize = hibpFontSize),
@@ -207,12 +209,12 @@ fun ApiKeysScreen(
                         IconButton(onClick = { showHibpApiKey = !showHibpApiKey }) {
                             Icon(
                                 imageVector = if (showHibpApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showHibpApiKey) "Hide HaveIBeenPwned API Key" else "Show HaveIBeenPwned API Key"
+                                contentDescription = stringResource(if (showHibpApiKey) R.string.api_keys_hide_service_key else R.string.api_keys_show_service_key, "HaveIBeenPwned")
                             )
                         }
                     },
                     supportingText = {
-                        Text("Required for HaveIBeenPwned breach checks during OSINT audits.")
+                        Text(stringResource(R.string.api_keys_hibp_desc))
                     }
                 )
 
@@ -223,7 +225,7 @@ fun ApiKeysScreen(
                     enabled = editedHibpApiKey != hibpApiKey,
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    Text("Apply")
+                    Text(stringResource(R.string.api_keys_apply))
                 }
             }
 
@@ -235,7 +237,7 @@ fun ApiKeysScreen(
                 )
             ) {
                 Text(
-                    text = "Get an API Key from HaveIBeenPwned",
+                    text = stringResource(R.string.api_keys_get_hibp),
                     textDecoration = TextDecoration.Underline
                 )
             }
@@ -258,7 +260,7 @@ fun ApiKeysScreen(
                 OutlinedTextField(
                     value = editedShodanApiKey,
                     onValueChange = { editedShodanApiKey = it },
-                    label = { Text("Shodan API Key") },
+                    label = { Text(stringResource(R.string.api_keys_shodan_label)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     textStyle = LocalTextStyle.current.copy(fontSize = shodanFontSize),
@@ -267,12 +269,12 @@ fun ApiKeysScreen(
                         IconButton(onClick = { showShodanApiKey = !showShodanApiKey }) {
                             Icon(
                                 imageVector = if (showShodanApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showShodanApiKey) "Hide Shodan API Key" else "Show Shodan API Key"
+                                contentDescription = stringResource(if (showShodanApiKey) R.string.api_keys_hide_service_key else R.string.api_keys_show_service_key, "Shodan")
                             )
                         }
                     },
                     supportingText = {
-                        Text("Required for finding exposed IoT devices and WAN open ports.")
+                        Text(stringResource(R.string.api_keys_shodan_desc))
                     }
                 )
 
@@ -283,7 +285,7 @@ fun ApiKeysScreen(
                     enabled = editedShodanApiKey != shodanApiKey,
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    Text("Apply")
+                    Text(stringResource(R.string.api_keys_apply))
                 }
             }
 
@@ -295,7 +297,7 @@ fun ApiKeysScreen(
                 )
             ) {
                 Text(
-                    text = "Get an API Key from Shodan",
+                    text = stringResource(R.string.api_keys_get_shodan),
                     textDecoration = TextDecoration.Underline
                 )
             }
@@ -303,7 +305,7 @@ fun ApiKeysScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Threat Intelligence (AbuseIPDB)",
+                text = stringResource(R.string.api_keys_section_threat_intel),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -326,7 +328,7 @@ fun ApiKeysScreen(
                 OutlinedTextField(
                     value = editedAbuseIpDbApiKey,
                     onValueChange = { editedAbuseIpDbApiKey = it },
-                    label = { Text("AbuseIPDB API Key") },
+                    label = { Text(stringResource(R.string.api_keys_abuseipdb_label)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     textStyle = LocalTextStyle.current.copy(fontSize = abuseIpDbFontSize),
@@ -335,12 +337,12 @@ fun ApiKeysScreen(
                         IconButton(onClick = { showAbuseIpDbApiKey = !showAbuseIpDbApiKey }) {
                             Icon(
                                 imageVector = if (showAbuseIpDbApiKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showAbuseIpDbApiKey) "Hide AbuseIPDB API Key" else "Show AbuseIPDB API Key"
+                                contentDescription = stringResource(if (showAbuseIpDbApiKey) R.string.api_keys_hide_service_key else R.string.api_keys_show_service_key, "AbuseIPDB")
                             )
                         }
                     },
                     supportingText = {
-                        Text("Required for checking IP reputation and malicious abuse reports.")
+                        Text(stringResource(R.string.api_keys_abuseipdb_desc))
                     }
                 )
 
@@ -351,7 +353,7 @@ fun ApiKeysScreen(
                     enabled = editedAbuseIpDbApiKey != abuseIpDbApiKey,
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    Text("Apply")
+                    Text(stringResource(R.string.api_keys_apply))
                 }
             }
 
@@ -363,7 +365,7 @@ fun ApiKeysScreen(
                 )
             ) {
                 Text(
-                    text = "Get a free API Key from AbuseIPDB",
+                    text = stringResource(R.string.api_keys_get_abuseipdb),
                     textDecoration = TextDecoration.Underline
                 )
             }

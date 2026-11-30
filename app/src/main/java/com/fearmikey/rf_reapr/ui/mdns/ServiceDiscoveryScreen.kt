@@ -5,11 +5,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
@@ -40,7 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.DiscoveredService
 import com.fearmikey.rf_reapr.domain.service.MdnsHost
 import com.fearmikey.rf_reapr.domain.service.MdnsServiceCatalog
@@ -74,15 +78,16 @@ fun ServiceDiscoveryScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val resources = LocalResources.current
     val copy: (String, String) -> Unit = { label, value ->
         clipboard.setText(AnnotatedString(value))
-        Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.mdns_copied, label), Toast.LENGTH_SHORT).show()
     }
     val openUrl: (String) -> Unit = { url ->
         try {
             uriHandler.openUri(url)
         } catch (_: Exception) {
-            Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.mdns_no_browser), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -106,10 +111,10 @@ fun ServiceDiscoveryScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Service Discovery")
+                        Text(stringResource(R.string.mdns_title))
                         if (services.isNotEmpty()) {
                             Text(
-                                text = "${services.size} services · $allHostCount devices",
+                                text = stringResource(R.string.mdns_summary, services.size, allHostCount),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -118,27 +123,27 @@ fun ServiceDiscoveryScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showInfo = true }) {
-                        Icon(Icons.Default.Info, contentDescription = "Information")
+                        Icon(Icons.Default.Info, contentDescription = stringResource(R.string.mdns_information))
                     }
                     if (isScanning) {
                         IconButton(onClick = viewModel::stopDiscovery) {
-                            Icon(Icons.Default.Stop, contentDescription = "Stop discovery")
+                            Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.mdns_stop_discovery))
                         }
                     } else {
                         IconButton(onClick = viewModel::startDiscovery, enabled = !isPassiveMode) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Scan again")
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.mdns_scan_again))
                         }
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -152,7 +157,7 @@ fun ServiceDiscoveryScreen(
                             Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
-                                "Passive Mode (Stealth). Active service discovery is inhibited to avoid detection.",
+                                stringResource(R.string.mdns_passive_mode),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -166,8 +171,8 @@ fun ServiceDiscoveryScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(
-                            text = "Listening for mDNS/Bonjour announcements…" +
-                                (secondsRemaining?.let { " auto-stops in ${it}s" } ?: ""),
+                            text = secondsRemaining?.let { stringResource(R.string.mdns_listening_auto_stop, it) }
+                                ?: stringResource(R.string.mdns_listening),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,12 +188,12 @@ fun ServiceDiscoveryScreen(
                             onValueChange = { query = it },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            placeholder = { Text("Name, IP, service, TXT value…") },
+                            placeholder = { Text(stringResource(R.string.mdns_search_placeholder)) },
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                             trailingIcon = {
                                 if (query.isNotEmpty()) {
                                     IconButton(onClick = { query = "" }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.mdns_clear_search))
                                     }
                                 }
                             },
@@ -199,12 +204,12 @@ fun ServiceDiscoveryScreen(
                                 selected = groupByDevice,
                                 onClick = { groupByDevice = true },
                                 shape = SegmentedButtonDefaults.itemShape(0, 2)
-                            ) { Text("By device") }
+                            ) { Text(stringResource(R.string.mdns_by_device)) }
                             SegmentedButton(
                                 selected = !groupByDevice,
                                 onClick = { groupByDevice = false },
                                 shape = SegmentedButtonDefaults.itemShape(1, 2)
-                            ) { Text("By service") }
+                            ) { Text(stringResource(R.string.mdns_by_service)) }
                         }
                         if (presentCategories.size > 1) {
                             Row(
@@ -228,7 +233,7 @@ fun ServiceDiscoveryScreen(
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    "$flaggedCount service${if (flaggedCount == 1) "" else "s"} worth reviewing",
+                                    pluralStringResource(R.plurals.mdns_flagged_services, flaggedCount, flaggedCount),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -242,20 +247,20 @@ fun ServiceDiscoveryScreen(
                 services.isEmpty() -> item(key = "empty") {
                     EmptyState(
                         title = when {
-                            isPassiveMode -> "Discovery disabled in Passive Mode"
-                            isScanning -> "Searching…"
-                            hasCompletedScan -> "No services found"
-                            else -> "No services discovered yet"
+                            isPassiveMode -> stringResource(R.string.mdns_empty_passive)
+                            isScanning -> stringResource(R.string.mdns_empty_searching)
+                            hasCompletedScan -> stringResource(R.string.mdns_empty_none_found)
+                            else -> stringResource(R.string.mdns_empty_not_yet)
                         },
                         subtitle = when {
-                            isScanning -> "Devices announce services periodically; results appear as they're resolved."
-                            hasCompletedScan -> "Some networks (guest/isolated Wi-Fi) block multicast traffic between clients."
-                            else -> "Tap refresh to browse for printers, casting, smart home, and file sharing services."
+                            isScanning -> stringResource(R.string.mdns_empty_searching_hint)
+                            hasCompletedScan -> stringResource(R.string.mdns_empty_none_found_hint)
+                            else -> stringResource(R.string.mdns_empty_not_yet_hint)
                         }
                     )
                 }
                 filtered.isEmpty() -> item(key = "no_matches") {
-                    EmptyState(title = "No services match", subtitle = "Try a different search or category.")
+                    EmptyState(title = stringResource(R.string.mdns_no_match), subtitle = stringResource(R.string.mdns_no_match_hint))
                 }
                 groupByDevice -> items(hosts, key = { "host_${it.address}" }) { host ->
                     HostCard(
@@ -281,38 +286,33 @@ fun ServiceDiscoveryScreen(
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
-            title = { Text("Service Discovery") },
+            title = { Text(stringResource(R.string.mdns_title)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.verticalScrollWithScrollbar(rememberScrollState())) {
                     Text(
-                        "Browses multicast DNS (mDNS / Bonjour / DNS-SD) on the local link. It first asks the " +
-                            "network which service types exist, then resolves each instance to an address, port " +
-                            "and TXT metadata (model names, firmware, paths).",
+                        stringResource(R.string.mdns_info_intro),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Why it matters", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.mdns_info_why_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "Advertised services reveal device inventory without port scanning: printers, cameras, " +
-                            "NAS shares, remote desktops, developer debugging endpoints and IoT hubs. Flagged " +
-                            "entries are commonly misconfigured or unauthenticated.",
+                        stringResource(R.string.mdns_info_why_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Noise level",
+                        stringResource(R.string.mdns_info_noise_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        "Low. mDNS queries are normal multicast traffic, but they are visible to every device on " +
-                            "the segment. Browsing stops automatically after ${ServiceDiscoveryViewModel.SCAN_DURATION_SECONDS} seconds.",
+                        stringResource(R.string.mdns_info_noise_body, ServiceDiscoveryViewModel.SCAN_DURATION_SECONDS),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } }
         )
     }
 }
@@ -376,14 +376,14 @@ private fun HostCard(
                             text = address,
                             style = MaterialTheme.typography.bodyMedium,
                             fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.clickable(onClickLabel = "Copy IP") { onCopy("IP", address) }
+                            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.mdns_copy_ip)) { onCopy("IP", address) }
                         )
                     }
                 }
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (expanded) "Hide details" else "Show TXT records"
+                        contentDescription = if (expanded) stringResource(R.string.mdns_hide_details) else stringResource(R.string.mdns_show_txt)
                     )
                 }
             }
@@ -430,14 +430,14 @@ private fun HostCard(
                     AssistChip(
                         onClick = { onPortScan(address) },
                         enabled = !isPassiveMode,
-                        label = { Text("Port Scan") },
+                        label = { Text(stringResource(R.string.mdns_port_scan)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.ManageSearch, null, Modifier.size(AssistChipDefaults.IconSize)) }
                     )
                 }
                 webUrl?.let { url ->
                     AssistChip(
                         onClick = { onOpenUrl(url) },
-                        label = { Text("Open Web UI") },
+                        label = { Text(stringResource(R.string.mdns_open_web_ui)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(AssistChipDefaults.IconSize)) }
                     )
                 }
@@ -449,10 +449,11 @@ private fun HostCard(
 @Composable
 private fun ServiceDetail(service: DiscoveredService, onCopy: (String, String) -> Unit) {
     val info = MdnsServiceCatalog.describe(service.type)
+    val copyTxtLabel = stringResource(R.string.mdns_copy_txt_value)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = service.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         Text(
-            text = "${info.label} · ${service.type} · port ${service.port}",
+            text = stringResource(R.string.mdns_service_detail, info.label, service.type, service.port),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -470,7 +471,7 @@ private fun ServiceDetail(service: DiscoveredService, onCopy: (String, String) -
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .clickable(onClickLabel = "Copy TXT value") { onCopy(key, value.ifEmpty { key }) }
+                    .clickable(onClickLabel = copyTxtLabel) { onCopy(key, value.ifEmpty { key }) }
             )
         }
     }
@@ -484,6 +485,8 @@ private fun ServiceTypeCard(
     onOpenUrl: (String) -> Unit
 ) {
     val info = MdnsServiceCatalog.describe(type)
+    val addressLabel = stringResource(R.string.mdns_address)
+    val unresolvedLabel = stringResource(R.string.mdns_unresolved)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -503,7 +506,7 @@ private fun ServiceTypeCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(s.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = "${s.host ?: "unresolved"}:${s.port}",
+                            text = "${s.host ?: unresolvedLabel}:${s.port}",
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -511,12 +514,12 @@ private fun ServiceTypeCard(
                     }
                     MdnsServiceCatalog.browserUrl(s)?.let { url ->
                         IconButton(onClick = { onOpenUrl(url) }) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open ${s.name}")
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.mdns_open_name, s.name))
                         }
                     }
                     s.host?.let { h ->
-                        IconButton(onClick = { onCopy("Address", "$h:${s.port}") }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy address")
+                        IconButton(onClick = { onCopy(addressLabel, "$h:${s.port}") }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.mdns_copy_address))
                         }
                     }
                 }

@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.web
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,8 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.service.ReverseShellCatalog
 import com.fearmikey.rf_reapr.domain.service.ShellPlatform
 import java.net.Inet4Address
@@ -45,6 +47,9 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
     var platformName by rememberSaveable { mutableStateOf<String?>(null) }
     var filter by rememberSaveable { mutableStateOf("") }
     val copy = rememberCopyAction()
+    val commandLabel = stringResource(R.string.reverse_shell_command)
+    val encodedCommandLabel = stringResource(R.string.reverse_shell_command_encoded)
+    val portInvalidMessage = stringResource(R.string.reverse_shell_port_invalid)
 
     val hostError = remember(hostInput) { ReverseShellCatalog.hostError(hostInput) }
     val port = remember(portInput) { ReverseShellCatalog.parsePort(portInput) }
@@ -55,16 +60,16 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reverse Shell Cheatsheet") },
+                title = { Text(stringResource(R.string.reverse_shell_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -72,14 +77,14 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                OsintNotice("Reference for authorised penetration tests and CTFs. Only run these against systems you have written permission to test.")
+                OsintNotice(stringResource(R.string.reverse_shell_notice))
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = hostInput,
                         onValueChange = { hostInput = it },
-                        label = { Text("Listener address") },
+                        label = { Text(stringResource(R.string.reverse_shell_listener_address)) },
                         placeholder = { Text("10.0.0.1") },
                         modifier = Modifier.weight(2f),
                         singleLine = true,
@@ -87,14 +92,14 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                         trailingIcon = {
                             IconButton(onClick = { localIpv4()?.let { hostInput = it } }) {
-                                Icon(Icons.Default.PhoneAndroid, contentDescription = "Use this device's IP address")
+                                Icon(Icons.Default.PhoneAndroid, contentDescription = stringResource(R.string.reverse_shell_use_device_ip))
                             }
                         }
                     )
                     OutlinedTextField(
                         value = portInput,
                         onValueChange = { portInput = it.filter(Char::isDigit).take(5) },
-                        label = { Text("Port") },
+                        label = { Text(stringResource(R.string.reverse_shell_port)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         isError = port == null,
@@ -103,7 +108,7 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
                 }
                 val problem = when {
                     hostInput.isNotBlank() && hostError != null -> hostError
-                    port == null -> "Port must be between 1 and 65535."
+                    port == null -> portInvalidMessage
                     hostInput.isBlank() -> hostError
                     else -> ReverseShellCatalog.portNote(port)
                 }
@@ -121,7 +126,7 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(selected = platform == null, onClick = { platformName = null }, label = { Text("All") })
+                    FilterChip(selected = platform == null, onClick = { platformName = null }, label = { Text(stringResource(R.string.reverse_shell_filter_all)) })
                     ShellPlatform.entries.forEach { option ->
                         FilterChip(
                             selected = platform == option,
@@ -138,36 +143,36 @@ fun ReverseShellCheatsheetScreen(onBack: () -> Unit) {
                 OutlinedTextField(
                     value = filter,
                     onValueChange = { filter = it },
-                    label = { Text("Filter (e.g. python, socat)") },
+                    label = { Text(stringResource(R.string.reverse_shell_filter_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
 
             if (!ready || port == null) {
-                item { OsintNotice("Enter a valid listener address and port to generate the commands.") }
+                item { OsintNotice(stringResource(R.string.reverse_shell_enter_valid)) }
             } else {
                 val host = hostInput.trim()
-                item { Text("1. Start a listener on your machine", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+                item { Text(stringResource(R.string.reverse_shell_step_listener), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
                 items(ReverseShellCatalog.listeners, key = { "listener-${it.name}" }) { listener ->
                     val command = ReverseShellCatalog.render(listener.template, host, port)
-                    CommandCard(listener.name, listener.note, command, onCopy = { copy("Command", command) }, onCopyEncoded = null)
+                    CommandCard(listener.name, listener.note, command, onCopy = { copy(commandLabel, command) }, onCopyEncoded = null)
                 }
 
-                item { Text("2. Run on the target", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
-                if (templates.isEmpty()) item { OsintNotice("No payload matches the filter.") }
+                item { Text(stringResource(R.string.reverse_shell_step_target), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+                if (templates.isEmpty()) item { OsintNotice(stringResource(R.string.reverse_shell_no_match)) }
                 items(templates, key = { it.name }) { template ->
                     val command = ReverseShellCatalog.render(template.template, host, port, shell)
                     CommandCard(
                         title = template.name,
-                        subtitle = "${template.platform.label} · needs ${template.requires}",
+                        subtitle = stringResource(R.string.reverse_shell_subtitle, template.platform.label, template.requires),
                         command = command,
-                        onCopy = { copy("Command", command) },
-                        onCopyEncoded = { copy("URL-encoded command", ReverseShellCatalog.urlEncoded(command)) }
+                        onCopy = { copy(commandLabel, command) },
+                        onCopyEncoded = { copy(encodedCommandLabel, ReverseShellCatalog.urlEncoded(command)) }
                     )
                 }
 
-                item { Text("3. Upgrade to a full terminal (Linux)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+                item { Text(stringResource(R.string.reverse_shell_step_upgrade), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -193,11 +198,11 @@ private fun CommandCard(title: String, subtitle: String, command: String, onCopy
                 }
                 onCopyEncoded?.let {
                     IconButton(onClick = it) {
-                        Icon(Icons.Default.Link, contentDescription = "Copy URL-encoded")
+                        Icon(Icons.Default.Link, contentDescription = stringResource(R.string.reverse_shell_copy_encoded))
                     }
                 }
                 IconButton(onClick = onCopy) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy))
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))

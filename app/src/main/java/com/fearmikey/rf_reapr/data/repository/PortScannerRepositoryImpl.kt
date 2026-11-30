@@ -5,10 +5,16 @@ import com.fearmikey.rf_reapr.domain.repository.PortScanOptions
 import com.fearmikey.rf_reapr.domain.repository.PortScannerRepository
 import com.fearmikey.rf_reapr.domain.scanner.NetworkScanner
 import com.fearmikey.rf_reapr.domain.service.PortCatalog
+import com.fearmikey.rf_reapr.domain.service.UdpProbe
+import com.fearmikey.rf_reapr.domain.service.UdpProbeCatalog
+import com.fearmikey.rf_reapr.domain.service.UdpService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -18,6 +24,8 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.io.InputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -98,6 +106,48 @@ class PortScannerRepositoryImpl : PortScannerRepository {
             activeJobs.remove(job)
         }
     }.flowOn(Dispatchers.IO)
+
+    override suspend fun probeUdp(host: String, timeoutMs: Int): List<UdpService> = withContext(Dispatchers.IO) {
+        val address = try {
+            runInterruptible { InetAddress.getByName(host) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withContext emptyList()
+        }
+        // Nine small datagram exchanges; run them side by side so a silent host costs one
+        // timeout window rather than nine.
+        coroutineScope {
+            UdpProbeCatalog.probes.map { probe -> async { exchange(address, probe, timeoutMs) } }.awaitAll()
+        }.filterNotNull().sortedBy { it.port }
+    }
+
+    /** One request, up to two tries (UDP may drop the first), reply validated by the probe. */
+    private fun exchange(address: InetAddress, probe: UdpProbe, timeoutMs: Int): UdpService? {
+        try {
+            DatagramSocket().use { socket ->
+                // Connected socket: only datagrams from this host:port are delivered, and an
+                // ICMP port-unreachable surfaces as an exception instead of a timeout.
+                socket.connect(address, probe.port)
+                socket.soTimeout = timeoutMs
+                val request = DatagramPacket(probe.payload, probe.payload.size)
+                val buffer = ByteArray(2048)
+                repeat(2) {
+                    socket.send(request)
+                    try {
+                        val reply = DatagramPacket(buffer, buffer.size)
+                        socket.receive(reply)
+                        probe.interpret(buffer.copyOf(reply.length))?.let { return it }
+                    } catch (_: SocketTimeoutException) {
+                        // No answer this time; try once more.
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            // Port unreachable, no route, or the network went away: not an answering service.
+        }
+        return null
+    }
 
     /**
      * Connects once; if the port is open, reads whatever the service announces (SSH, FTP,

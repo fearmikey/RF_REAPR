@@ -48,9 +48,17 @@ class AuditRunRepositoryImpl(
         return entity.copy(id = dao.insert(entity)).toDomain()
     }
 
-    override suspend fun delete(id: Long) = dao.delete(id)
+    override suspend fun softDelete(id: Long) = dao.softDelete(id, System.currentTimeMillis())
+
+    override fun observeDeleted(): Flow<List<AuditRun>> =
+        dao.observeDeleted().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun restore(id: Long) = dao.restore(id)
+
+    override suspend fun purge(id: Long) = dao.delete(id)
 
     private fun AuditRunEntity.toDomain() = AuditRun(
+        deletedAt = deletedAt,
         id = id,
         projectId = projectId.ifEmpty { null },
         startedAt = startedAt,

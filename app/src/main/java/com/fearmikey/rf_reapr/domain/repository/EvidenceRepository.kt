@@ -36,7 +36,9 @@ interface EvidenceRepository {
     suspend fun deleteEvidence(evidence: Evidence)
     suspend fun restoreEvidence(evidence: Evidence)
     suspend fun purgeEvidence(evidence: Evidence)
+    /** Permanently deletes everything in the Recycle Bin, including binned audit runs. */
     suspend fun emptyRecycleBin()
+    /** Permanently deletes Recycle Bin items (projects, folders, evidence, audit runs) deleted at or before [thresholdMillis]. */
     suspend fun purgeExpiredEvidence(thresholdMillis: Long)
 
     suspend fun moveEvidence(evidenceId: String, targetProjectId: String?, targetFolderId: String?)

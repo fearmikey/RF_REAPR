@@ -9,7 +9,7 @@ import android.os.VibratorManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.BleDevice
 import com.fearmikey.rf_reapr.domain.service.BleAddressType
 import com.fearmikey.rf_reapr.domain.service.BleCategory
@@ -90,28 +92,28 @@ fun BluetoothProximityFinderScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            title = { Text("How it works") },
+            title = { Text(stringResource(R.string.bluetooth_how_it_works_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column {
-                        Text("Passive mode (stealthy)", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        Text("Only listens for advertisements. Nothing is transmitted, but many devices won't report a name.", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.bluetooth_info_passive_title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.bluetooth_info_passive_body), style = MaterialTheme.typography.bodySmall)
                     }
                     Column {
-                        Text("Active mode (discovery)", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
-                        Text("Sends scan requests and runs Classic Bluetooth discovery for better names, but your phone becomes visible to monitoring tools.", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.bluetooth_info_active_title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.bluetooth_info_active_body), style = MaterialTheme.typography.bodySmall)
                     }
                     Column {
-                        Text("Tracker detection", fontWeight = FontWeight.Bold)
-                        Text("AirTags/Find My, Samsung SmartTag, Tile, Chipolo and Google Find My tags are flagged. A tracker that stays near you for 10+ minutes raises an alert.", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.bluetooth_info_tracker_title), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.bluetooth_info_tracker_body), style = MaterialTheme.typography.bodySmall)
                     }
                     Column {
-                        Text("Distance", fontWeight = FontWeight.Bold)
-                        Text("Estimated from signal strength (and advertised TX power when available). Walls and bodies distort it, so watch the trend rather than the number.", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.bluetooth_info_distance_title), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.bluetooth_info_distance_body), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text("Got it") } }
+            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text(stringResource(R.string.bluetooth_got_it)) } }
         )
     }
 
@@ -140,14 +142,14 @@ fun BluetoothProximityFinderScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (targetAddress == null) "Bluetooth Proximity Finder" else "Locating device") },
+                title = { Text(if (targetAddress == null) stringResource(R.string.bluetooth_title) else stringResource(R.string.bluetooth_title_locating)) },
                 navigationIcon = {
                     IconButton(onClick = { if (targetAddress != null) viewModel.setTarget("") else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showInfoDialog = true }) { Icon(Icons.Default.Info, contentDescription = "Info") }
+                    IconButton(onClick = { showInfoDialog = true }) { Icon(Icons.Default.Info, contentDescription = stringResource(R.string.bluetooth_cd_info)) }
                 }
             )
         }
@@ -209,7 +211,7 @@ private fun TargetSelection(
     val manualValid = MacAddressAnalyzer.parse(manualAddress) != null
     val trackerCount = recentlySeen.count { it.isTracker }
 
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -218,19 +220,19 @@ private fun TargetSelection(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (isActiveMode) "Active discovery" else "Passive (stealth)",
+                        if (isActiveMode) stringResource(R.string.bluetooth_mode_active) else stringResource(R.string.bluetooth_mode_passive),
                         style = MaterialTheme.typography.titleMedium,
                         color = if (isActiveMode) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        if (isDiscoveryActive) "Scanning · ${recentlySeen.size} devices" else "Scan paused",
+                        if (isDiscoveryActive) androidx.compose.ui.res.pluralStringResource(R.plurals.bluetooth_scanning_count, recentlySeen.size, recentlySeen.size) else stringResource(R.string.bluetooth_scan_paused),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
                 Switch(checked = isActiveMode, onCheckedChange = viewModel::toggleActiveMode)
                 Spacer(Modifier.width(8.dp))
                 FilledTonalIconButton(onClick = { if (isDiscoveryActive) viewModel.stopDiscovery() else viewModel.startDiscovery() }) {
-                    Icon(if (isDiscoveryActive) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isDiscoveryActive) "Pause scan" else "Start scan")
+                    Icon(if (isDiscoveryActive) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isDiscoveryActive) stringResource(R.string.bluetooth_cd_pause_scan) else stringResource(R.string.bluetooth_cd_start_scan))
                 }
             }
             if (isDiscoveryActive) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
@@ -251,15 +253,15 @@ private fun TargetSelection(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                             Spacer(Modifier.width(8.dp))
-                            Text("Tracker may be following you", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.bluetooth_tracker_following), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         }
                         followers.forEach { f ->
                             Text(
-                                "${f.category.label} · ${f.address} · ${(f.lastSeen - f.firstSeen) / 60_000} min",
+                                stringResource(R.string.bluetooth_follower_line, f.category.label, f.address, (f.lastSeen - f.firstSeen) / 60_000),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                        TextButton(onClick = { followers.first().let { onSelect(it.address, it.name) } }) { Text("Locate it") }
+                        TextButton(onClick = { followers.first().let { onSelect(it.address, it.name) } }) { Text(stringResource(R.string.bluetooth_locate_it)) }
                     }
                 }
             }
@@ -269,10 +271,10 @@ private fun TargetSelection(
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::setQuery,
-                placeholder = { Text("Filter by name, MAC or vendor") },
+                placeholder = { Text(stringResource(R.string.bluetooth_filter_hint)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { viewModel.setQuery("") }) { Icon(Icons.Default.Clear, contentDescription = "Clear filter") }
+                    if (query.isNotEmpty()) IconButton(onClick = { viewModel.setQuery("") }) { Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.bluetooth_cd_clear_filter)) }
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -284,7 +286,7 @@ private fun TargetSelection(
                 FilterChip(
                     selected = trackersOnly,
                     onClick = { viewModel.setTrackersOnly(!trackersOnly) },
-                    label = { Text(if (trackerCount > 0) "Trackers ($trackerCount)" else "Trackers") }
+                    label = { Text(if (trackerCount > 0) stringResource(R.string.bluetooth_trackers_count, trackerCount) else stringResource(R.string.bluetooth_trackers)) }
                 )
             }
         }
@@ -294,9 +296,9 @@ private fun TargetSelection(
                 Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                     Text(
                         when {
-                            !isDiscoveryActive -> "Scan is paused."
-                            query.isNotBlank() || trackersOnly -> "No devices match."
-                            else -> "Searching for nearby devices…"
+                            !isDiscoveryActive -> stringResource(R.string.bluetooth_scan_is_paused)
+                            query.isNotBlank() || trackersOnly -> stringResource(R.string.bluetooth_no_match)
+                            else -> stringResource(R.string.bluetooth_searching_nearby)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -313,7 +315,7 @@ private fun TargetSelection(
             OutlinedTextField(
                 value = manualAddress,
                 onValueChange = { manualAddress = it },
-                label = { Text("Track a MAC address manually") },
+                label = { Text(stringResource(R.string.bluetooth_track_manual)) },
                 singleLine = true,
                 isError = manualAddress.isNotBlank() && !manualValid,
                 modifier = Modifier.fillMaxWidth(),
@@ -321,7 +323,7 @@ private fun TargetSelection(
                     IconButton(
                         onClick = { MacAddressAnalyzer.parse(manualAddress)?.let { onSelect(it.colonFormat, null) } },
                         enabled = manualValid
-                    ) { Icon(Icons.Default.Radar, contentDescription = "Track") }
+                    ) { Icon(Icons.Default.Radar, contentDescription = stringResource(R.string.bluetooth_cd_track)) }
                 }
             )
         }
@@ -332,6 +334,7 @@ private fun TargetSelection(
 private fun BleDeviceRow(device: BleDevice, onClick: () -> Unit) {
     val now = System.currentTimeMillis()
     val ageSec = ((now - device.lastSeen) / 1000).coerceAtLeast(0)
+    val classicLabel = stringResource(R.string.bluetooth_classic)
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
@@ -347,16 +350,16 @@ private fun BleDeviceRow(device: BleDevice, onClick: () -> Unit) {
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(device.name ?: "Unnamed device", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(device.name ?: stringResource(R.string.bluetooth_unnamed_device), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = buildList {
                     if (device.category != BleCategory.UNKNOWN && device.name != device.category.label) add(device.category.label)
                     device.categoryDetail?.let { add(it) }
                     device.manufacturer?.takeIf { device.name?.contains(it) != true }?.let { add(it) }
-                    if (device.isClassic) add("Classic")
+                    if (device.isClassic) add(classicLabel)
                 }
                 if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    device.address + if (device.addressType == BleAddressType.RESOLVABLE_PRIVATE) " · rotating" else "",
+                    device.address + if (device.addressType == BleAddressType.RESOLVABLE_PRIVATE) " · " + stringResource(R.string.bluetooth_rotating) else "",
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -370,7 +373,7 @@ private fun BleDeviceRow(device: BleDevice, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Text(if (ageSec < 3) "now" else "${ageSec}s ago", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (ageSec < 3) stringResource(R.string.bluetooth_now) else stringResource(R.string.bluetooth_seconds_ago, ageSec), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -412,7 +415,7 @@ fun TrackingView(
         if (lost) {
             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
                 Text(
-                    "Signal lost for ${(silenceMs ?: 0) / 1000}s. The device may be out of range, asleep, or has rotated its address.",
+                    stringResource(R.string.bluetooth_signal_lost, (silenceMs ?: 0) / 1000),
                     modifier = Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -423,13 +426,13 @@ fun TrackingView(
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { SignalMeter(rssi = if (lost) null else rssi) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 val statusText = when {
-                    !isTracking -> "Paused"
-                    lost -> "LOST"
-                    rssi == null -> "Searching…"
-                    rssi > -50 -> "VERY HOT"
-                    rssi > -65 -> "HOT"
-                    rssi > -80 -> "WARM"
-                    else -> "COLD"
+                    !isTracking -> stringResource(R.string.bluetooth_status_paused)
+                    lost -> stringResource(R.string.bluetooth_status_lost)
+                    rssi == null -> stringResource(R.string.bluetooth_status_searching)
+                    rssi > -50 -> stringResource(R.string.bluetooth_status_very_hot)
+                    rssi > -65 -> stringResource(R.string.bluetooth_status_hot)
+                    rssi > -80 -> stringResource(R.string.bluetooth_status_warm)
+                    else -> stringResource(R.string.bluetooth_status_cold)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -447,9 +450,9 @@ fun TrackingView(
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val (icon, label) = when (trend) {
-                                TrackTrend.CLOSER -> Icons.AutoMirrored.Filled.TrendingUp to "Getting closer"
-                                TrackTrend.FARTHER -> Icons.AutoMirrored.Filled.TrendingDown to "Moving away"
-                                TrackTrend.STEADY -> Icons.AutoMirrored.Filled.TrendingFlat to "Steady"
+                                TrackTrend.CLOSER -> Icons.AutoMirrored.Filled.TrendingUp to stringResource(R.string.bluetooth_trend_closer)
+                                TrackTrend.FARTHER -> Icons.AutoMirrored.Filled.TrendingDown to stringResource(R.string.bluetooth_trend_farther)
+                                TrackTrend.STEADY -> Icons.AutoMirrored.Filled.TrendingFlat to stringResource(R.string.bluetooth_trend_steady)
                             }
                             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
@@ -463,7 +466,7 @@ fun TrackingView(
         RssiHistoryGraph(history = history, modifier = Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 8.dp))
 
         Text(
-            "Walk slowly and turn around: your body blocks the signal, so the reading is strongest when you face the device.",
+            stringResource(R.string.bluetooth_walk_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -474,16 +477,16 @@ fun TrackingView(
         TextButton(onClick = onInspectGatt) {
             Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Inspect GATT services (connects to the device)")
+            Text(stringResource(R.string.bluetooth_inspect_gatt))
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onToggle, modifier = Modifier.weight(1f)) { Text(if (isTracking) "Pause" else "Resume") }
-            OutlinedButton(onClick = onChangeTarget, modifier = Modifier.weight(1f)) { Text("Change target") }
+            Button(onClick = onToggle, modifier = Modifier.weight(1f)) { Text(if (isTracking) stringResource(R.string.bluetooth_pause) else stringResource(R.string.bluetooth_resume)) }
+            OutlinedButton(onClick = onChangeTarget, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.bluetooth_change_target)) }
             IconToggleButton(checked = vibrationEnabled, onCheckedChange = { onToggleVibration() }) {
                 Icon(
                     Icons.Default.Vibration,
-                    contentDescription = if (vibrationEnabled) "Disable vibration" else "Enable vibration",
+                    contentDescription = if (vibrationEnabled) stringResource(R.string.bluetooth_cd_disable_vibration) else stringResource(R.string.bluetooth_cd_enable_vibration),
                     tint = if (vibrationEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 )
             }

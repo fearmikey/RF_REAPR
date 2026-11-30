@@ -56,6 +56,7 @@ import com.fearmikey.rf_reapr.ui.dhcp.DhcpMonitorViewModel
 import com.fearmikey.rf_reapr.ui.logs.LogListScreen
 import com.fearmikey.rf_reapr.ui.logs.LogViewModel
 import com.fearmikey.rf_reapr.ui.menu.MainMenuScreen
+import com.fearmikey.rf_reapr.ui.menu.ScanLogsScreen
 import com.fearmikey.rf_reapr.ui.navigation.Screen
 import com.fearmikey.rf_reapr.ui.compliance.*
 import com.fearmikey.rf_reapr.ui.nfc.NfcScannerScreen
@@ -115,6 +116,8 @@ import com.fearmikey.rf_reapr.ui.backup.BackupViewModel
 import com.fearmikey.rf_reapr.ui.engagement.EngagementScreen
 import com.fearmikey.rf_reapr.ui.engagement.EngagementViewModel
 import com.fearmikey.rf_reapr.ui.findings.FindingsScreen
+import com.fearmikey.rf_reapr.ui.components.FindingsRecordedSnackbar
+import com.fearmikey.rf_reapr.domain.model.FindingStatus
 import com.fearmikey.rf_reapr.ui.findings.FindingsViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -128,14 +131,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.filled.*
 import java.util.concurrent.TimeUnit
-import com.fearmikey.rf_reapr.ui.theme.RF_REAPRTheme
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.fearmikey.rf_reapr.data.db.DatabaseEncryption
+import com.fearmikey.rf_reapr.system.AppLock
+import com.fearmikey.rf_reapr.system.AppLockAuthenticator
+import com.fearmikey.rf_reapr.system.restartApp
+import com.fearmikey.rf_reapr.ui.lock.AppLockOverlay
+import com.fearmikey.rf_reapr.ui.settings.AppLockToggleResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private var nfcAdapter: NfcAdapter? = null
     private lateinit var nfcRepository: NfcScannerRepositoryImpl
+    private lateinit var appLockAuthenticator: AppLockAuthenticator
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Registers an activity-result launcher, which must happen before the Activity starts.
+        appLockAuthenticator = AppLockAuthenticator(this)
 
         // Background execution + live status notifications for active scans/workflows are
         // now handled by RfReaprApplication + ScanForegroundService, independent of this
@@ -148,6 +165,17 @@ class MainActivity : ComponentActivity() {
         val settingsRepository by container::settingsRepository
         lifecycleScope.launch {
             settingsRepository.incrementAppLaunchCount()
+        }
+        // Optional screenshot protection: FLAG_SECURE blocks screenshots/recording and blanks
+        // the recent-apps thumbnail. The first value arrives before the first frame is drawn.
+        lifecycleScope.launch {
+            settingsRepository.isScreenshotProtectionEnabled.collect { secure ->
+                if (secure) {
+                    window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
         }
         val scanSessionRepository by container::scanSessionRepository
         val portRepository by container::portRepository
@@ -319,8 +347,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         composable(Screen.MainMenu.route) {
+                            val activeFindings by remember { findingRepository.observeActive() }.collectAsState(initial = null)
+                            val openFindings = remember(activeFindings) {
+                                activeFindings?.filter { it.status == FindingStatus.OPEN }?.groupingBy { it.severity }?.eachCount()
+                            }
                             MainMenuScreen(
                                 settingsViewModel = settingsViewModel,
+                                openFindings = openFindings,
                                 onNavigate = { route ->
                                     navController.navigate(route)
                                 }
@@ -335,7 +368,8 @@ class MainActivity : ComponentActivity() {
                                 viewModel = portScannerViewModel,
                                 initialIp = ip,
                                 onBack = { navController.popBackStack() },
-                                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                                onNavigate = { route -> navController.navigate(route) }
                             ) { _, _ -> }
                         }
                         composable(Screen.TopologyMap.route) {
@@ -377,9 +411,27 @@ class MainActivity : ComponentActivity() {
                             ) { navController.popBackStack() }
                         }
                         composable(Screen.Settings.route) {
+                            val enableLockTitle = stringResource(R.string.app_lock_enable_prompt_title)
+                            val enableLockSubtitle = stringResource(R.string.app_lock_enable_prompt_subtitle)
                             SettingsScreen(
                                 viewModel = settingsViewModel,
                                 onNavigateToApiKeys = { navController.navigate(Screen.ApiKeys.route) },
+                                onToggleAppLock = { enable, onResult ->
+                                    when {
+                                        !enable -> {
+                                            settingsViewModel.setAppLockEnabled(false)
+                                            onResult(AppLockToggleResult.CHANGED)
+                                        }
+                                        !appLockAuthenticator.isDeviceSecure() -> onResult(AppLockToggleResult.NO_DEVICE_CREDENTIAL)
+                                        // Prove the prompt works for this user before the app depends on it.
+                                        else -> appLockAuthenticator.authenticate(enableLockTitle, enableLockSubtitle) { ok ->
+                                            if (ok) settingsViewModel.setAppLockEnabled(true)
+                                            onResult(if (ok) AppLockToggleResult.CHANGED else AppLockToggleResult.NOT_CONFIRMED)
+                                        }
+                                    }
+                                },
+                                isDatabaseEncrypted = remember { DatabaseEncryption.isEnabled(this@MainActivity) },
+                                onConvertDatabase = { encrypt, onFailure -> convertDatabase(encrypt, onFailure) },
                                 onBack = { navController.popBackStack() }
                             )
                         }
@@ -590,7 +642,7 @@ class MainActivity : ComponentActivity() {
 
                         composable(Screen.RecycleBin.route) {
                             val recycleBinViewModel: RecycleBinViewModel = viewModel {
-                                                    RecycleBinViewModel(evidenceRepository)
+                                                    RecycleBinViewModel(evidenceRepository, auditRunRepository)
                                                 }
                             RecycleBinScreen(
                                 viewModel = recycleBinViewModel,
@@ -763,7 +815,7 @@ class MainActivity : ComponentActivity() {
                         // Engagement, findings and backup
                         composable(Screen.Engagement.route) {
                             val engagementViewModel: EngagementViewModel = viewModel {
-                                EngagementViewModel(engagementRepository, BuildConfig.VERSION_NAME, nmapImportManager)
+                                EngagementViewModel(engagementRepository, BuildConfig.VERSION_NAME, nmapImportManager, evidenceRepository)
                             }
                             EngagementScreen(
                                 viewModel = engagementViewModel,
@@ -777,7 +829,10 @@ class MainActivity : ComponentActivity() {
                             val findingsViewModel: FindingsViewModel = viewModel {
                                 FindingsViewModel(findingRepository, engagementRepository, BuildConfig.VERSION_NAME, evidenceRepository)
                             }
-                            FindingsScreen(viewModel = findingsViewModel) { navController.popBackStack() }
+                            FindingsScreen(
+                                viewModel = findingsViewModel,
+                                onNavigate = { route -> navController.navigate(route) }
+                            ) { navController.popBackStack() }
                         }
                         composable(Screen.AuditMode.route) {
                             val auditModeViewModel: AuditModeViewModel = viewModel {
@@ -788,7 +843,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenFindings = { navController.navigate(Screen.Findings.route) },
                                 onOpenEngagement = { navController.navigate(Screen.Engagement.route) },
                                 onOpenHistory = { navController.navigate(Screen.AuditHistory.route) },
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                onNavigate = { route -> navController.navigate(route) }
                             )
                         }
                         composable(Screen.AuditHistory.route) {
@@ -796,6 +852,7 @@ class MainActivity : ComponentActivity() {
                             AuditHistoryScreen(
                                 viewModel = auditHistoryViewModel,
                                 onOpenLogs = { navController.navigate(Screen.AuditLogs.route) },
+                                onOpenRecycleBin = { navController.navigate(Screen.RecycleBin.route) },
                                 onBack = { navController.popBackStack() }
                             )
                         }
@@ -838,32 +895,39 @@ class MainActivity : ComponentActivity() {
 
                         
                         // Log Routes
+                        composable(Screen.ScanLogs.route) {
+                            ScanLogsScreen(
+                                settingsViewModel = settingsViewModel,
+                                onNavigate = { route -> navController.navigate(route) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                         composable(Screen.WifiLogs.route) {
-                            LogListScreen("WIFI", "WiFi Scanning Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("WIFI", stringResource(R.string.log_title_wifi), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.BleLogs.route) {
-                            LogListScreen("BLE", "Bluetooth Scanning Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("BLE", stringResource(R.string.log_title_ble), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.PortLogs.route) {
-                            LogListScreen("PORT", "Port Scanning Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("PORT", stringResource(R.string.log_title_port), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.WebLogs.route) {
-                            LogListScreen("WEB", "Website Inspector Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("WEB", stringResource(R.string.log_title_web), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.PingLogs.route) {
-                            LogListScreen("PING", "Ping Report Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("PING", stringResource(R.string.log_title_ping), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.IperfLogs.route) {
-                            LogListScreen("IPERF", "iPerf Tester Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("IPERF", stringResource(R.string.log_title_iperf), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.TopologyLogs.route) {
-                            LogListScreen("TOPOLOGY", "Network Discovery Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("TOPOLOGY", stringResource(R.string.log_title_topology), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.SnmpLogs.route) {
-                            LogListScreen("SNMP", "SNMP Browser Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("SNMP", stringResource(R.string.log_title_snmp), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.AuditLogs.route) {
-                            LogListScreen("AUDIT", "Audit Mode Logs", logViewModel) { navController.popBackStack() }
+                            LogListScreen("AUDIT", stringResource(R.string.log_title_audit), logViewModel) { navController.popBackStack() }
                         }
                         composable(Screen.PacketCaptureLogs.route) {
                             PcapLogListScreen(
@@ -916,9 +980,74 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+
+                    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+
+                    // "N new findings filed under <project>" after any tool records findings.
+                    // Screens that already list findings (or an audit's live results) skip it.
+                    FindingsRecordedSnackbar(
+                        recorded = findingRepository.recorded,
+                        suppressed = currentRoute == null || currentRoute in setOf(
+                            Screen.Findings.route, Screen.AuditMode.route, Screen.Splash.route, "camera_capture"
+                        ),
+                        onOpenFindings = { navController.navigate(Screen.Findings.route) { launchSingleTop = true } }
+                    )
+
+                    // App lock. The evidence camera stays reachable (it can be opened from the
+                    // lock screen and only adds photos); every other screen is covered.
+                    val locked by AppLock.policy.locked.collectAsState()
+                    // A camera-shortcut launch passes through the splash route before it reaches
+                    // the camera; prompting there would pop a system dialog over the lock screen.
+                    val cameraLaunch = remember { isCameraIntent(intent) }
+                    val lockExempt = currentRoute == "camera_capture" ||
+                        (cameraLaunch && (currentRoute == null || currentRoute == Screen.Splash.route))
+                    if (locked && !lockExempt) {
+                        val promptTitle = stringResource(R.string.app_lock_prompt_title)
+                        val promptSubtitle = stringResource(R.string.app_lock_prompt_subtitle)
+                        AppLockOverlay(
+                            onUnlockRequest = {
+                                if (!appLockAuthenticator.isDeviceSecure()) {
+                                    // The screen lock was removed: there is nothing left to
+                                    // authenticate against, and the device itself is open.
+                                    AppLock.policy.unlock()
+                                } else {
+                                    appLockAuthenticator.authenticate(promptTitle, promptSubtitle) { ok ->
+                                        if (ok) AppLock.policy.unlock()
+                                    }
+                                }
+                            },
+                            onLeave = { moveTaskToBack(true) }
+                        )
+                    }
                 }
             }
         }
+    }
+
+    /**
+     * Encrypts or decrypts the database, then restarts the process (Room is closed for the
+     * conversion and every repository holds DAOs of the closed instance).
+     */
+    private fun convertDatabase(encrypt: Boolean, onFailure: (String) -> Unit) {
+        val appContext = applicationContext
+        lifecycleScope.launch {
+            val blocked = withContext(Dispatchers.IO) { DatabaseEncryption.precheck(appContext, encrypt) }
+            if (blocked != null) {
+                onFailure(blocked)
+                return@launch
+            }
+            val result = withContext(Dispatchers.IO) { runCatching { DatabaseEncryption.convert(appContext, encrypt) } }
+            result.exceptionOrNull()?.let { e ->
+                // The original database is untouched, but it has been closed: say why and restart.
+                Toast.makeText(appContext, appContext.getString(R.string.database_not_converted, e.message ?: e.javaClass.simpleName), Toast.LENGTH_LONG).show()
+            }
+            restartApp(appContext)
+        }
+    }
+
+    override fun onDestroy() {
+        appLockAuthenticator.cancel()
+        super.onDestroy()
     }
 
     /** Optional `target` query argument (null when absent or still the `{target}` placeholder). */

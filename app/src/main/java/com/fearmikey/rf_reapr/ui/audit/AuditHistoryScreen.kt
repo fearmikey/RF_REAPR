@@ -5,12 +5,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
@@ -19,10 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.AuditRunFinding
 import com.fearmikey.rf_reapr.domain.service.AuditRunDiff
 import com.fearmikey.rf_reapr.ui.components.exportFileName
@@ -36,7 +40,12 @@ import java.util.Locale
 /** Past Audit Mode runs of the active project, each compared with the one before it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit, onBack: () -> Unit) {
+fun AuditHistoryScreen(
+    viewModel: AuditHistoryViewModel,
+    onOpenLogs: () -> Unit,
+    onOpenRecycleBin: () -> Unit = {},
+    onBack: () -> Unit
+) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val projectName by viewModel.projectName.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -45,12 +54,13 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
     var expandedId by remember { mutableStateOf<Long?>(null) }
     var pendingExport by remember { mutableStateOf<AuditHistoryEntry?>(null) }
     var confirmDelete by remember { mutableStateOf<AuditHistoryEntry?>(null) }
+    val reportExportedText = stringResource(R.string.audit_history_report_exported)
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
         val entry = pendingExport
         pendingExport = null
         if (uri != null && entry != null) {
-            scope.launch { snackbar.showSnackbar(writeTextToUri(context, uri, viewModel.reportFor(entry)) ?: "Audit report exported") }
+            scope.launch { snackbar.showSnackbar(writeTextToUri(context, uri, viewModel.reportFor(entry)) ?: reportExportedText) }
         }
     }
 
@@ -60,24 +70,25 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
             TopAppBar(
                 title = {
                     Column {
-                        Text("Audit history")
+                        Text(stringResource(R.string.audit_history_title))
                         Text(
-                            projectName ?: "No active project",
+                            projectName ?: stringResource(R.string.audit_history_no_active_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
-                    IconButton(onClick = onOpenLogs) { Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = "Raw audit logs") }
+                    IconButton(onClick = onOpenLogs) { Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = stringResource(R.string.audit_history_raw_logs)) }
+                    IconButton(onClick = onOpenRecycleBin) { Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.audit_history_recycle_bin)) }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -87,9 +98,9 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
                     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
-                        Text("No audits stored for this project yet", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.audit_history_empty_title), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Each finished Audit Mode run is kept here so the next one can show what was fixed, what is new and how the grade moved.",
+                            stringResource(R.string.audit_history_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -110,11 +121,11 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
                                 )
                                 Text(
                                     listOfNotNull(
-                                        "score ${run.score}/100",
-                                        "${run.findings.size} finding${if (run.findings.size == 1) "" else "s"}",
-                                        "${run.checks.size} check${if (run.checks.size == 1) "" else "s"}",
-                                        "${run.hostCount} host${if (run.hostCount == 1) "" else "s"}".takeIf { run.hostCount > 0 },
-                                        "incomplete".takeIf { !run.completed }
+                                        stringResource(R.string.audit_history_score, run.score),
+                                        pluralStringResource(R.plurals.audit_history_findings_count, run.findings.size, run.findings.size),
+                                        pluralStringResource(R.plurals.audit_history_checks_count, run.checks.size, run.checks.size),
+                                        pluralStringResource(R.plurals.audit_history_hosts_count, run.hostCount, run.hostCount).takeIf { run.hostCount > 0 },
+                                        stringResource(R.string.audit_history_incomplete).takeIf { !run.completed }
                                     ).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -125,12 +136,12 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
                             }
                         }
                         Text(
-                            entry.diff?.let { "Since the previous audit: ${it.summary()}" } ?: "First stored audit for this project",
+                            entry.diff?.let { stringResource(R.string.audit_history_since_previous_summary, it.summary()) } ?: stringResource(R.string.audit_history_first_audit),
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (expanded) {
                             entry.diff?.let { AuditDiffDetails(it) }
-                                ?: run.findings.takeIf { it.isNotEmpty() }?.let { DiffSection("Findings", it, MaterialTheme.colorScheme.onSurface) }
+                                ?: run.findings.takeIf { it.isNotEmpty() }?.let { DiffSection(stringResource(R.string.label_findings), it, MaterialTheme.colorScheme.onSurface) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
                                     pendingExport = entry
@@ -138,12 +149,12 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
                                 }) {
                                     Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Export report")
+                                    Text(stringResource(R.string.audit_history_export_report))
                                 }
                                 TextButton(onClick = { confirmDelete = entry }) {
                                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Delete")
+                                    Text(stringResource(R.string.action_delete))
                                 }
                             }
                         }
@@ -154,14 +165,29 @@ fun AuditHistoryScreen(viewModel: AuditHistoryViewModel, onOpenLogs: () -> Unit,
     }
 
     confirmDelete?.let { entry ->
+        val movedToBinText = stringResource(R.string.audit_history_moved_to_bin)
+        val undoText = stringResource(R.string.action_undo)
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete this audit run?") },
-            text = { Text("Its stored report and comparison data are removed. Findings it recorded stay in the Findings list.") },
-            confirmButton = {
-                TextButton(onClick = { viewModel.delete(entry.run); confirmDelete = null }) { Text("Delete") }
+            title = { Text(stringResource(R.string.audit_history_delete_title)) },
+            text = {
+                Text(stringResource(R.string.audit_history_delete_message))
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } }
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = null
+                    viewModel.delete(entry.run)
+                    scope.launch {
+                        val result = snackbar.showSnackbar(
+                            message = movedToBinText,
+                            actionLabel = undoText,
+                            duration = SnackbarDuration.Short
+                        )
+                        if (result == SnackbarResult.ActionPerformed) viewModel.restore(entry.run)
+                    }
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }
@@ -175,14 +201,18 @@ fun AuditComparisonCard(diff: AuditRunDiff.Result, modifier: Modifier = Modifier
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Since the previous audit", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.audit_history_since_previous), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Compared with ${SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(diff.previous.finishedAt))}: ${diff.summary()}",
+                stringResource(
+                    R.string.audit_history_compared_with,
+                    SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(diff.previous.finishedAt)),
+                    diff.summary()
+                ),
                 style = MaterialTheme.typography.bodySmall
             )
             if (expanded) AuditDiffDetails(diff)
             else if (diff.newFindings.isNotEmpty() || diff.resolved.isNotEmpty() || diff.notRetested.isNotEmpty()) {
-                Text("Tap for details", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                Text(stringResource(R.string.audit_history_tap_for_details), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }
@@ -191,10 +221,10 @@ fun AuditComparisonCard(diff: AuditRunDiff.Result, modifier: Modifier = Modifier
 @Composable
 private fun AuditDiffDetails(diff: AuditRunDiff.Result) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DiffSection("Resolved", diff.resolved, Color(0xFF2E7D32))
-        DiffSection("New", diff.newFindings, MaterialTheme.colorScheme.error)
-        DiffSection("Still present", diff.persisting, MaterialTheme.colorScheme.onSurface)
-        DiffSection("Not re-tested (check didn't run this time)", diff.notRetested, MaterialTheme.colorScheme.onSurfaceVariant)
+        DiffSection(stringResource(R.string.audit_history_resolved), diff.resolved, Color(0xFF2E7D32))
+        DiffSection(stringResource(R.string.audit_history_new), diff.newFindings, MaterialTheme.colorScheme.error)
+        DiffSection(stringResource(R.string.audit_history_still_present), diff.persisting, MaterialTheme.colorScheme.onSurface)
+        DiffSection(stringResource(R.string.audit_history_not_retested), diff.notRetested, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -202,7 +232,7 @@ private fun AuditDiffDetails(diff: AuditRunDiff.Result) {
 private fun DiffSection(title: String, items: List<AuditRunFinding>, color: Color) {
     if (items.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("$title (${items.size})", style = MaterialTheme.typography.labelLarge, color = color)
+        Text(stringResource(R.string.audit_history_section_title, title, items.size), style = MaterialTheme.typography.labelLarge, color = color)
         items.take(MAX_DIFF_ROWS).forEach { f ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SeverityBadge(f.severity)
@@ -217,7 +247,7 @@ private fun DiffSection(title: String, items: List<AuditRunFinding>, color: Colo
         }
         if (items.size > MAX_DIFF_ROWS) {
             Text(
-                "…and ${items.size - MAX_DIFF_ROWS} more (see the exported report)",
+                stringResource(R.string.audit_history_and_more, items.size - MAX_DIFF_ROWS),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

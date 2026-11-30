@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Cross-tool workflow UI: the app-wide "findings recorded" snackbar, "next steps" chips
+   that hand a host over to the next tool, re-testing a finding, and the main-menu
+   Active Mode prompt and findings summary.
+-->
+<resources>
+    <!-- App-wide snackbar after a tool files findings -->
+    <plurals name="findings_recorded_new_project">
+        <item quantity="one">%1$d new finding filed under %2$s</item>
+        <item quantity="other">%1$d new findings filed under %2$s</item>
+    </plurals>
+    <plurals name="findings_recorded_new_no_project">
+        <item quantity="one">%1$d new finding recorded (no active project)</item>
+        <item quantity="other">%1$d new findings recorded (no active project)</item>
+    </plurals>
+    <plurals name="findings_recorded_reopened">
+        <item quantity="one">%1$d fixed finding re-appeared</item>
+        <item quantity="other">%1$d fixed findings re-appeared</item>
+    </plurals>
+    <string name="findings_recorded_view">View</string>
+
+    <!-- Finding detail: hand the finding back to the tool that produced it -->
+    <string name="findings_retest_with">Re-test with %1$s</string>
+    <string name="findings_open_tool">Open %1$s</string>
+    <string name="findings_retest_hint">Fixed it? Re-run the check, then set the status. A finding the tool still sees gets a new last-seen time; one marked Fixed re-opens if it shows up again.</string>
+
+    <!-- Next-step chips for a host (Port Scanner results, Audit Mode hosts) -->
+    <string name="next_steps_title">Next steps</string>
+    <string name="next_steps_port_scan">Port scan</string>
+    <string name="next_steps_tls">TLS audit</string>
+    <string name="next_steps_website">Inspect website</string>
+    <string name="next_steps_snmp">SNMP browser</string>
+    <string name="next_steps_ping">Ping</string>
+    <string name="next_steps_traceroute">Traceroute</string>
+    <string name="next_steps_threat_intel">Threat intel</string>
+
+    <!-- Main menu: tapping a tool that Passive Mode blocks -->
+    <string name="menu_inhibited_dialog_title">%1$s needs Active Mode</string>
+    <string name="menu_inhibited_dialog_body">This tool sends traffic to other devices, which IDS/IPS and network monitoring can detect, so Passive Mode blocks it. Switch to Active Mode and open the tool?</string>
+    <string name="menu_enable_and_open">Switch and open</string>
+
+    <!-- Main menu: findings summary on the project card -->
+    <plurals name="engagement_card_open_findings">
+        <item quantity="one">%1$d open finding</item>
+        <item quantity="other">%1$d open findings</item>
+    </plurals>
+    <string name="engagement_card_no_open_findings">No open findings</string>
+    <string name="engagement_card_view_findings">Findings</string>
+    <string name="engagement_card_findings_count">Findings · %1$d</string>
+    <string name="engagement_card_run_audit">Run audit</string>
+    <string name="engagement_card_audit_running">Audit running</string>
+
+    <!-- Audit Mode -->
+    <plurals name="audit_mode_start_audit_count">
+        <item quantity="one">Start audit · %1$d check</item>
+        <item quantity="other">Start audit · %1$d checks</item>
+    </plurals>
+    <string name="audit_mode_open_in_findings">Open in Findings</string>
+    <string name="audit_mode_host_expand">Show next steps for %1$s</string>
+</resources>

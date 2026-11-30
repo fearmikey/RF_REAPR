@@ -37,7 +37,8 @@ data class FindingsFilter(
     fun matches(f: Finding): Boolean =
         (severities.isEmpty() || f.severity in severities) &&
             (statuses.isEmpty() || f.status in statuses) &&
-            (query.isBlank() || listOf(f.title, f.target, f.tool, f.detail).any { it.contains(query.trim(), ignoreCase = true) })
+            (query.isBlank() || listOf(f.title, f.target, f.tool, f.detail, f.cwe?.let { "CWE-$it" }.orEmpty())
+                .any { it.contains(query.trim(), ignoreCase = true) })
 }
 
 class FindingsViewModel(
@@ -97,6 +98,10 @@ class FindingsViewModel(
 
     fun setNotes(finding: Finding, notes: String) =
         viewModelScope.launch { findingRepository.setNotes(finding.id, notes) }
+
+    /** Saves the CVSS vector (blank clears it; invalid input is not stored) and CWE id. */
+    fun setClassification(finding: Finding, cvssVector: String, cwe: Int?) =
+        viewModelScope.launch { findingRepository.setClassification(finding.id, cvssVector.ifBlank { null }, cwe) }
 
     fun delete(finding: Finding) = viewModelScope.launch { findingRepository.delete(finding.id) }
 

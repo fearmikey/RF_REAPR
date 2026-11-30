@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.web
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.ThreatIntelReport
 import com.fearmikey.rf_reapr.domain.model.ThreatIntelResult
 import com.fearmikey.rf_reapr.domain.repository.ThreatIntelStatus
@@ -64,17 +66,17 @@ fun ThreatIntelScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Threat Intel (AbuseIPDB)") },
+                title = { Text(stringResource(R.string.threat_intel_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onNavigateToApiKeys) {
                         Icon(
                             Icons.Default.Key,
-                            contentDescription = "Configure API Key",
+                            contentDescription = stringResource(R.string.threat_intel_cd_configure_key),
                             tint = if (apiKey.isBlank()) MaterialTheme.colorScheme.error else WebGold
                         )
                     }
@@ -103,19 +105,19 @@ fun ThreatIntelScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "AbuseIPDB API key missing",
+                                stringResource(R.string.threat_intel_key_missing),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
                             Text(
-                                "A free AbuseIPDB API key is required to query threat scores.",
+                                stringResource(R.string.threat_intel_key_required),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
                         }
                         TextButton(onClick = onNavigateToApiKeys) {
-                            Text("Set Key", color = WebGold)
+                            Text(stringResource(R.string.threat_intel_set_key), color = WebGold)
                         }
                     }
                 }
@@ -125,17 +127,17 @@ fun ThreatIntelScreen(
             OutlinedTextField(
                 value = ipAddress,
                 onValueChange = { viewModel.onIpAddressChanged(it) },
-                label = { Text("IP Address") },
+                label = { Text(stringResource(R.string.threat_intel_label_ip)) },
                 placeholder = { Text("e.g. 1.1.1.1 or 2606:4700:4700::1111") },
                 leadingIcon = { Icon(Icons.Default.Security, contentDescription = null, tint = WebGold) },
                 trailingIcon = {
                     IconButton(onClick = submit, enabled = canSearch) {
-                        Icon(Icons.Default.Search, contentDescription = "Check Threat", tint = if (canSearch) WebGold else Color.Gray)
+                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.threat_intel_cd_check), tint = if (canSearch) WebGold else Color.Gray)
                     }
                 },
                 isError = inputProblem != null,
                 supportingText = {
-                    Text(inputProblem ?: "Sends this address to AbuseIPDB when you tap search.")
+                    Text(inputProblem ?: stringResource(R.string.threat_intel_sends_address))
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -157,7 +159,7 @@ fun ThreatIntelScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Look up the reputation and abuse reports of a public IPv4 or IPv6 address.",
+                            text = stringResource(R.string.threat_intel_idle),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -194,7 +196,7 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
     val scoreColor = levelColor(level)
     val copy = rememberCopyAction()
 
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = 24.dp)
@@ -219,7 +221,7 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${result.isp ?: "Unknown ISP"} • ${result.countryName ?: result.countryCode ?: "Unknown country"}",
+                                text = "${result.isp ?: stringResource(R.string.threat_intel_unknown_isp)} • ${result.countryName ?: result.countryCode ?: stringResource(R.string.threat_intel_unknown_country)}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -238,7 +240,7 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
                                     fontWeight = FontWeight.Bold,
                                     color = scoreColor
                                 )
-                                Text(text = "Abuse", fontSize = 10.sp, color = scoreColor)
+                                Text(text = stringResource(R.string.threat_intel_abuse), fontSize = 10.sp, color = scoreColor)
                             }
                         }
                     }
@@ -262,7 +264,7 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
                         }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Copy summary")
+                            Text(stringResource(R.string.threat_intel_copy_summary))
                         }
                     }
                 }
@@ -279,20 +281,20 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Host Information", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.threat_intel_host_info), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
-                    ThreatDetailRow("Domain", result.domain ?: "N/A")
-                    ThreatDetailRow("Usage type", result.usageType ?: "N/A")
-                    ThreatDetailRow("IP version", "IPv${result.ipVersion}")
-                    ThreatDetailRow("Whitelisted", if (result.isWhitelisted) "Yes" else "No")
-                    ThreatDetailRow("Tor exit node", if (result.isTor) "Yes" else "No")
-                    ThreatDetailRow("Reports (90 days)", "${result.totalReports} from ${result.numDistinctUsers} reporters")
+                    ThreatDetailRow(stringResource(R.string.threat_intel_row_domain), result.domain ?: stringResource(R.string.threat_intel_na))
+                    ThreatDetailRow(stringResource(R.string.threat_intel_row_usage_type), result.usageType ?: stringResource(R.string.threat_intel_na))
+                    ThreatDetailRow(stringResource(R.string.threat_intel_row_ip_version), "IPv${result.ipVersion}")
+                    ThreatDetailRow(stringResource(R.string.threat_intel_row_whitelisted), if (result.isWhitelisted) stringResource(R.string.threat_intel_yes) else stringResource(R.string.threat_intel_no))
+                    ThreatDetailRow(stringResource(R.string.threat_intel_row_tor), if (result.isTor) stringResource(R.string.threat_intel_yes) else stringResource(R.string.threat_intel_no))
+                    ThreatDetailRow(stringResource(R.string.threat_intel_row_reports), stringResource(R.string.threat_intel_reports_from, result.totalReports, result.numDistinctUsers))
                     assessment?.let {
-                        ThreatDetailRow("Recent activity", "${it.reportsLast7Days} in 7 days, ${it.reportsLast30Days} in 30 days")
+                        ThreatDetailRow(stringResource(R.string.threat_intel_row_recent), stringResource(R.string.threat_intel_recent_activity, it.reportsLast7Days, it.reportsLast30Days))
                     }
-                    result.lastReportedAt?.let { ThreatDetailRow("Last reported", it.take(10)) }
+                    result.lastReportedAt?.let { ThreatDetailRow(stringResource(R.string.threat_intel_row_last_reported), it.take(10)) }
                     if (result.hostnames.isNotEmpty()) {
-                        ThreatDetailRow("Hostnames", result.hostnames.joinToString(", "))
+                        ThreatDetailRow(stringResource(R.string.threat_intel_row_hostnames), result.hostnames.joinToString(", "))
                     }
                 }
             }
@@ -305,7 +307,7 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Reported For", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.threat_intel_reported_for), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
                         val max = categories.first().second.coerceAtLeast(1)
                         categories.take(8).forEach { (name, count) ->
@@ -334,7 +336,7 @@ fun ThreatIntelResultView(result: ThreatIntelResult, assessment: ThreatAssessmen
         if (result.reports.isNotEmpty()) {
             item {
                 Text(
-                    text = "Recent Abuse Reports (${result.reports.size})",
+                    text = stringResource(R.string.threat_intel_recent_reports, result.reports.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -385,7 +387,7 @@ fun AbuseReportCard(report: ThreatIntelReport) {
                 )
                 if (report.reporterCountryCode != null) {
                     Text(
-                        text = "Reporter: ${report.reporterCountryCode}",
+                        text = stringResource(R.string.threat_intel_reporter, report.reporterCountryCode),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

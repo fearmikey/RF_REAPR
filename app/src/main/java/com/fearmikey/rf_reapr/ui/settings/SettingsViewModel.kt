@@ -2,6 +2,7 @@ package com.fearmikey.rf_reapr.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.fearmikey.rf_reapr.domain.model.MenuLayout
 import com.fearmikey.rf_reapr.domain.model.ThemePreference
 import com.fearmikey.rf_reapr.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +25,7 @@ class SettingsViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = ThemePreference.SYSTEM
+            initialValue = ThemePreference.DARK
         )
 
     val vulnerabilityApiKey: StateFlow<String> = repository.vulnerabilityApiKey
@@ -59,7 +60,7 @@ class SettingsViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = true
+            initialValue = false
         )
 
     val isPassiveMode: StateFlow<Boolean> = repository.isPassiveMode
@@ -89,7 +90,7 @@ class SettingsViewModel(
         }
     }
 
-    /** Tool names pinned to the top of the main menu. */
+    /** Ids of the tools pinned to the top of the main menu. */
     val favoriteTools: StateFlow<Set<String>> = repository.favoriteTools
         .stateIn(
             scope = viewModelScope,
@@ -97,10 +98,44 @@ class SettingsViewModel(
             initialValue = emptySet()
         )
 
-    fun toggleFavoriteTool(name: String) {
+    val menuLayout: StateFlow<MenuLayout> = repository.menuLayout
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = MenuLayout.GRID
+        )
+
+    fun setMenuLayout(layout: MenuLayout) {
         viewModelScope.launch {
-            repository.setFavoriteTool(name, name !in favoriteTools.value)
+            repository.setMenuLayout(layout)
         }
+    }
+
+    fun toggleFavoriteTool(id: String) {
+        viewModelScope.launch {
+            repository.setFavoriteTool(id, id !in favoriteTools.value)
+        }
+    }
+
+    val isStrictScope: StateFlow<Boolean> = repository.isStrictScope
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isAppLockEnabled: StateFlow<Boolean> = repository.isAppLockEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isScreenshotProtectionEnabled: StateFlow<Boolean> = repository.isScreenshotProtectionEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setStrictScope(enabled: Boolean) {
+        viewModelScope.launch { repository.setStrictScope(enabled) }
+    }
+
+    fun setAppLockEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setAppLockEnabled(enabled) }
+    }
+
+    fun setScreenshotProtectionEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setScreenshotProtectionEnabled(enabled) }
     }
 
     fun setSupportDialogNeverAsk(neverAsk: Boolean) {

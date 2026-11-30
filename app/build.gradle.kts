@@ -17,8 +17,8 @@ android {
         applicationId = "com.fearmikey.rf_reapr"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.6.2"
+        versionCode = 26
+        versionName = "1.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -148,6 +148,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // Optional database encryption (Settings). SQLCipher Community Edition, BSD-style license,
+    // resolved from Maven Central; its native library is only loaded when encryption is on.
+    implementation(libs.sqlcipher.android)
 
     // Storage Access Framework helpers (used by the HID Injector's USB drive support)
     implementation(libs.androidx.documentfile)
@@ -173,6 +176,15 @@ dependencies {
     implementation(libs.poi.ooxml)
     implementation(libs.jtransforms)
     implementation(libs.snmp4j)
+
+    constraints {
+        // Instrumented tests must run with the app's own library versions, and Room's
+        // MigrationTestHelper (room-testing 2.8) needs kotlinx-serialization 1.8+. Lifecycle
+        // alone resolves 1.7.3, which made every migration test fail with AbstractMethodError.
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1") {
+            because("room-testing 2.8.4 is compiled against kotlinx-serialization 1.8.1")
+        }
+    }
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)

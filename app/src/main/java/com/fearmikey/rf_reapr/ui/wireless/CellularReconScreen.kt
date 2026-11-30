@@ -1,24 +1,13 @@
 package com.fearmikey.rf_reapr.ui.wireless
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
-import android.telephony.CellInfo
-import android.telephony.CellInfoCdma
-import android.telephony.CellInfoGsm
-import android.telephony.CellInfoLte
-import android.telephony.CellInfoNr
-import android.telephony.CellInfoTdscdma
-import android.telephony.CellInfoWcdma
-import android.telephony.CellIdentityNr
-import android.telephony.CellSignalStrengthNr
 import android.telephony.TelephonyManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -29,114 +18,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
+import com.fearmikey.rf_reapr.R
+import com.fearmikey.rf_reapr.data.telephony.CellInfoReader
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.service.CellAnalyzer
 import com.fearmikey.rf_reapr.domain.service.CellSummary
 import com.fearmikey.rf_reapr.domain.service.CellTech
 import com.fearmikey.rf_reapr.ui.scanner.SeverityBadge
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.Locale
-import kotlin.coroutines.resume
-
-@Suppress("DEPRECATION")
-private fun CellInfo.toSummary(): CellSummary? {
-    val v = CellAnalyzer
-    val level = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) cellSignalStrength.level else 0
-    return when {
-        this is CellInfoLte -> {
-            val id = cellIdentity
-            val s = cellSignalStrength
-            CellSummary(
-                CellTech.LTE, isRegistered,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.mccString else v.valid(id.mcc)?.toString(),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.mncString else v.valid(id.mnc)?.toString(),
-                v.valid(id.ci)?.toLong(), v.valid(id.tac), v.valid(id.pci),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) v.valid(id.earfcn) else null,
-                v.valid(s.dbm), s.level,
-                rsrq = v.valid(s.rsrq),
-                sinr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) v.valid(s.rssnr) else null,
-                timingAdvance = v.valid(s.timingAdvance),
-                bandwidthKhz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) v.valid(id.bandwidth) else null,
-                operator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.operatorAlphaShort?.toString() else null
-            )
-        }
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && this is CellInfoNr -> {
-            val id = cellIdentity as CellIdentityNr
-            val s = cellSignalStrength as CellSignalStrengthNr
-            CellSummary(
-                CellTech.NR, isRegistered, id.mccString, id.mncString,
-                v.valid(id.nci), v.valid(id.tac), v.valid(id.pci), v.valid(id.nrarfcn),
-                v.valid(s.ssRsrp) ?: v.valid(s.dbm), s.level,
-                rsrq = v.valid(s.ssRsrq), sinr = v.valid(s.ssSinr),
-                operator = id.operatorAlphaShort?.toString()
-            )
-        }
-        this is CellInfoWcdma -> {
-            val id = cellIdentity
-            CellSummary(
-                CellTech.WCDMA, isRegistered,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.mccString else v.valid(id.mcc)?.toString(),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.mncString else v.valid(id.mnc)?.toString(),
-                v.valid(id.cid)?.toLong(), v.valid(id.lac), v.valid(id.psc),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) v.valid(id.uarfcn) else null,
-                v.valid(cellSignalStrength.dbm), cellSignalStrength.level
-            )
-        }
-        this is CellInfoGsm -> {
-            val id = cellIdentity
-            CellSummary(
-                CellTech.GSM, isRegistered,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.mccString else v.valid(id.mcc)?.toString(),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) id.mncString else v.valid(id.mnc)?.toString(),
-                v.valid(id.cid)?.toLong(), v.valid(id.lac),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) v.valid(id.bsic) else null,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) v.valid(id.arfcn) else null,
-                v.valid(cellSignalStrength.dbm), cellSignalStrength.level,
-                timingAdvance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) v.valid(cellSignalStrength.timingAdvance) else null
-            )
-        }
-        this is CellInfoCdma -> CellSummary(
-            CellTech.CDMA, isRegistered, null, null,
-            v.valid(cellIdentity.basestationId)?.toLong(), v.valid(cellIdentity.networkId), null, null,
-            v.valid(cellSignalStrength.dbm), cellSignalStrength.level
-        )
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && this is CellInfoTdscdma -> CellSummary(
-            CellTech.TDSCDMA, isRegistered, cellIdentity.mccString, cellIdentity.mncString,
-            v.valid(cellIdentity.cid)?.toLong(), v.valid(cellIdentity.lac), v.valid(cellIdentity.cpid), v.valid(cellIdentity.uarfcn),
-            v.valid(cellSignalStrength.dbm), cellSignalStrength.level
-        )
-        else -> null
-    }.let { it?.copy(level = if (it.level == 0) level else it.level) }
-}
-
-@SuppressLint("MissingPermission")
-private suspend fun TelephonyManager.freshCellInfo(context: Context): List<CellInfo> {
-    // requestCellInfoUpdate (API 29+) asks the modem for new data; allCellInfo may be minutes old.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val fresh = runCatching {
-            kotlinx.coroutines.withTimeoutOrNull(4000) {
-                suspendCancellableCoroutine<List<CellInfo>> { cont ->
-                    requestCellInfoUpdate(ContextCompat.getMainExecutor(context), object : TelephonyManager.CellInfoCallback() {
-                        override fun onCellInfo(cellInfo: MutableList<CellInfo>) {
-                            if (cont.isActive) cont.resume(cellInfo)
-                        }
-                        override fun onError(errorCode: Int, detail: Throwable?) {
-                            if (cont.isActive) cont.resume(emptyList())
-                        }
-                    })
-                }
-            }
-        }.getOrNull()
-        if (!fresh.isNullOrEmpty()) return fresh
-    }
-    return runCatching { allCellInfo }.getOrNull().orEmpty()
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,6 +44,8 @@ fun CellularReconScreen(
     var hasPermission by remember { mutableStateOf(false) }
     var lastUpdate by remember { mutableLongStateOf(0L) }
     val servingHistory = remember { mutableStateListOf<CellSummary>() }
+    // The modem access lives in the data layer so Audit Mode can run the same check.
+    val cellReader = remember { CellInfoReader(context) }
     val telephonyManager = remember { context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -168,8 +65,7 @@ fun CellularReconScreen(
     LaunchedEffect(hasPermission) {
         if (!hasPermission) return@LaunchedEffect
         while (true) {
-            val list = telephonyManager.freshCellInfo(context).mapNotNull { it.toSummary() }
-                .sortedWith(compareByDescending<CellSummary> { it.registered }.thenByDescending { it.dbm ?: -200 })
+            val list = cellReader.read()
             cells = list
             lastUpdate = System.currentTimeMillis()
             list.filter { it.registered }.forEach { s ->
@@ -189,14 +85,14 @@ fun CellularReconScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cellular Tower Recon") },
+                title = { Text(stringResource(R.string.cellular_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -205,23 +101,23 @@ fun CellularReconScreen(
         ) {
             if (!hasPermission) {
                 item {
-                    Text("Location and phone-state permissions are needed to read cell towers.", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.cellular_permissions_needed), color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = {
                         permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_PHONE_STATE))
-                    }) { Text("Grant permissions") }
+                    }) { Text(stringResource(R.string.action_grant_permissions)) }
                 }
-                return@LazyColumn
+                return@ScrollbarLazyColumn
             }
 
             item {
                 Column {
                     Text(
-                        "Operator: ${telephonyManager.networkOperatorName.ifBlank { "unknown" }}" +
+                        stringResource(R.string.cellular_operator, telephonyManager.networkOperatorName.ifBlank { stringResource(R.string.cellular_unknown) }) +
                             (telephonyManager.networkOperator.takeIf { it.length >= 5 }?.let { " (${it.take(3)}-${it.drop(3)})" } ?: ""),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        "${cells.size} cells · ${servingHistory.map { it.key }.distinct().size} serving cells this session · refreshes every 5 s",
+                        stringResource(R.string.cellular_summary, cells.size, servingHistory.map { it.key }.distinct().size),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -247,8 +143,8 @@ fun CellularReconScreen(
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.CellTower, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("No cell information available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Check that a SIM is inserted, location is on, and airplane mode is off.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.cellular_no_info), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.cellular_no_info_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -273,7 +169,7 @@ fun CellInfoCard(cell: CellSummary) {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
-                    Text(if (cell.registered) "SERVING" else "neighbour", style = MaterialTheme.typography.labelSmall)
+                    Text(if (cell.registered) stringResource(R.string.cellular_serving) else stringResource(R.string.cellular_neighbour), style = MaterialTheme.typography.labelSmall)
                 }
                 SignalBars(cell.level)
                 val ids = listOfNotNull(
@@ -289,10 +185,10 @@ fun CellInfoCard(cell: CellSummary) {
                     cell.sinr?.let { "SINR $it dB" },
                     cell.frequencyMhz?.let { String.format(Locale.US, "%.1f MHz", it) },
                     cell.channel?.let { "ch $it" },
-                    cell.bandwidthKhz?.let { "${it / 1000} MHz wide" }
+                    cell.bandwidthKhz?.let { stringResource(R.string.cellular_bandwidth_wide, it / 1000) }
                 )
                 if (radio.isNotEmpty()) Text(radio.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                cell.distanceMeters?.let { Text("Timing advance ≈ ${it} m from tower", style = MaterialTheme.typography.bodySmall) }
+                cell.distanceMeters?.let { Text(stringResource(R.string.cellular_timing_advance, it), style = MaterialTheme.typography.bodySmall) }
                 cell.operator?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }

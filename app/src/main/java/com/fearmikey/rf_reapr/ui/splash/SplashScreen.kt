@@ -15,11 +15,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fearmikey.rf_reapr.R
+import com.fearmikey.rf_reapr.ui.theme.DarkSystemBars
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -35,6 +38,7 @@ fun SplashScreen(versionName: String, onTimeout: () -> Unit) {
         delay(3000.milliseconds)
         onTimeout()
     }
+    DarkSystemBars()
 
     Box(
         modifier = Modifier
@@ -60,13 +64,13 @@ fun SplashScreen(versionName: String, onTimeout: () -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.Default.Shield,
-                    contentDescription = "Blue Team",
+                    contentDescription = stringResource(R.string.splash_blue_team),
                     tint = Color(0xFF4FC3F7), // Blue
                     modifier = Modifier.size(32.dp)
                 )
                 Icon(
                     imageVector = Icons.Default.BugReport,
-                    contentDescription = "Red Team",
+                    contentDescription = stringResource(R.string.splash_red_team),
                     tint = Color(0xFFEF5350), // Red
                     modifier = Modifier.size(32.dp)
                 )
@@ -85,7 +89,7 @@ fun SplashScreen(versionName: String, onTimeout: () -> Unit) {
             )
             
             Text(
-                text = "v $versionName",
+                text = stringResource(R.string.splash_version, versionName),
                 color = Color(0xFF00B0FF),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
@@ -94,7 +98,7 @@ fun SplashScreen(versionName: String, onTimeout: () -> Unit) {
             )
 
             Text(
-                text = "SYSTEM INITIALIZING...",
+                text = stringResource(R.string.splash_initializing),
                 color = Color(0xFF00E676), // Matrix green
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,

@@ -1,7 +1,7 @@
 package com.fearmikey.rf_reapr.ui.physical
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -29,10 +31,10 @@ fun HidAssetsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Retrieved Assets") },
+                title = { Text(stringResource(R.string.hid_assets_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -45,10 +47,10 @@ fun HidAssetsScreen(
                     .padding(padding),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No assets retrieved yet.", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.hid_assets_empty), style = MaterialTheme.typography.bodyLarge)
             }
         } else {
-            LazyColumn(
+            ScrollbarLazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
@@ -77,7 +79,7 @@ fun HidAssetsScreen(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Text(
-                                        "Size: ${asset.size} bytes",
+                                        stringResource(R.string.hid_assets_size, asset.size),
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
@@ -85,7 +87,7 @@ fun HidAssetsScreen(
                             IconButton(onClick = { viewModel.deleteAsset(asset) }) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "Delete",
+                                    contentDescription = stringResource(R.string.action_delete),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }

@@ -8,7 +8,9 @@ import androidx.compose.material.icons.filled.Password
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,10 +83,10 @@ fun WpsPinCalculatorScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("WPS PIN Calculator") },
+                title = { Text(stringResource(R.string.wps_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -99,7 +101,7 @@ fun WpsPinCalculatorScreen(onBack: () -> Unit) {
         ) {
             Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                 Text(
-                    "For auditing routers you own or are authorized to test. Default WPS PINs are a known weakness; if any apply to your router, disable WPS. Guessing PINs on networks you don't control is illegal in most places.",
+                    stringResource(R.string.wps_disclaimer),
                     modifier = Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -109,23 +111,23 @@ fun WpsPinCalculatorScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = bssidInput,
                 onValueChange = { bssidInput = it },
-                label = { Text("Target BSSID (MAC Address)") },
+                label = { Text(stringResource(R.string.wps_bssid_label)) },
                 placeholder = { Text("00:1A:2B:3C:4D:5E") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
             com.fearmikey.rf_reapr.domain.service.MacAddressAnalyzer.parse(bssidInput)?.let { mac ->
                 com.fearmikey.rf_reapr.domain.service.DeviceIdentificationService.getManufacturer(mac.colonFormat)?.let { vendor ->
-                    Text("Vendor: $vendor", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.wps_vendor, vendor), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
             
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             
             if (results.isEmpty() && bssidInput.length >= 12) {
-                Text("Invalid MAC Address format", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.wps_invalid_mac), color = MaterialTheme.colorScheme.error)
             } else if (results.isNotEmpty()) {
-                Text("Candidate default PINs", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.wps_candidate_pins), style = MaterialTheme.typography.titleMedium)
                 val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                 results.forEach { (algo, pin) ->
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -140,7 +142,7 @@ fun WpsPinCalculatorScreen(onBack: () -> Unit) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text(pin, style = MaterialTheme.typography.labelLarge, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                                 IconButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(pin)) }) {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy PIN", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.wps_cd_copy_pin), modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -150,7 +152,7 @@ fun WpsPinCalculatorScreen(onBack: () -> Unit) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Password, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Enter a router's MAC address to calculate known vulnerable default WPS PINs.")
+                    Text(stringResource(R.string.wps_enter_mac_hint))
                 }
             }
         }

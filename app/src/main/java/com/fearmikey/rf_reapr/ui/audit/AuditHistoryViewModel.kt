@@ -33,5 +33,8 @@ class AuditHistoryViewModel(private val auditRuns: AuditRunRepository) : ViewMod
     fun reportFor(entry: AuditHistoryEntry): String =
         entry.run.reportMarkdown.trimEnd() + (entry.diff?.let { "\n\n" + AuditRunDiff.markdown(it) } ?: "\n")
 
-    fun delete(run: AuditRun) = viewModelScope.launch { auditRuns.delete(run.id) }
+    /** Moves the run to the Recycle Bin (restorable for 30 days). */
+    fun delete(run: AuditRun) = viewModelScope.launch { auditRuns.softDelete(run.id) }
+
+    fun restore(run: AuditRun) = viewModelScope.launch { auditRuns.restore(run.id) }
 }

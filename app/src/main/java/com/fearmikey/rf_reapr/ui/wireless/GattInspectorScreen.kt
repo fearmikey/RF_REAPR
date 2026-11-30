@@ -6,7 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.FindingRepository
 import com.fearmikey.rf_reapr.domain.repository.GattInspection
 import com.fearmikey.rf_reapr.domain.repository.GattInspectorRepository
@@ -111,7 +113,7 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
             TopAppBar(
                 title = {
                     Column {
-                        Text("GATT Inspector")
+                        Text(stringResource(R.string.gatt_title))
                         Text(
                             listOfNotNull(state?.name ?: deviceName, address).joinToString(" · "),
                             style = MaterialTheme.typography.labelSmall,
@@ -120,19 +122,19 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     val phase = state?.phase
                     if (phase == GattPhase.DONE || phase == GattPhase.FAILED) {
-                        IconButton(onClick = start) { Icon(Icons.Default.Refresh, contentDescription = "Inspect again") }
+                        IconButton(onClick = start) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.gatt_cd_inspect_again)) }
                     }
                 }
             )
         }
     ) { padding ->
         val inspection = state
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -142,28 +144,26 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Icon(Icons.Default.BluetoothSearching, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Connect to this device?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.gatt_connect_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                "RF-REAPR will open a Bluetooth LE connection, list the device's services and characteristics, read its " +
-                                    "standard information values (name, model, firmware, battery) and disconnect. It never writes to the " +
-                                    "device, never subscribes to notifications and never starts pairing.",
+                                stringResource(R.string.gatt_connect_body),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
-                                "Connecting is an active step the device's owner can notice. Only inspect devices you own or are authorized to test.",
+                                stringResource(R.string.gatt_connect_warning),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
                             ActiveEngagement.current.collectAsStateWithLifecycle().value?.let { engagement ->
                                 if (engagement.scopeText.isNotBlank()) {
                                     Text(
-                                        "Active project: ${engagement.name}. Bluetooth devices can't be matched against its network scope, so confirm this one is covered.",
+                                        stringResource(R.string.gatt_active_project, engagement.name),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            Button(onClick = start, modifier = Modifier.fillMaxWidth()) { Text("Connect and inspect") }
+                            Button(onClick = start, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.gatt_connect_and_inspect)) }
                         }
                     }
                 }
@@ -171,7 +171,7 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
             if (permissionDenied) {
                 item(key = "permission") {
                     Text(
-                        "The Nearby devices permission was denied, so RF-REAPR can't connect. Grant it in the app's system settings and try again.",
+                        stringResource(R.string.gatt_permission_denied),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -179,7 +179,7 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
             if (inspection != null) {
                 item(key = "status") { StatusCard(inspection) }
                 if (inspection.findings.isNotEmpty()) {
-                    item(key = "findings_header") { Text("Findings", style = MaterialTheme.typography.titleMedium) }
+                    item(key = "findings_header") { Text(stringResource(R.string.label_findings), style = MaterialTheme.typography.titleMedium) }
                     items(inspection.findings, key = { "finding_${it.title}" }) { finding ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -195,8 +195,8 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
                 } else if (inspection.phase == GattPhase.DONE) {
                     item(key = "no_findings") {
                         Text(
-                            if (inspection.bonded) "This device is already paired with the phone, so what it exposes to strangers couldn't be assessed."
-                            else "Nothing notable is exposed to an unpaired connection. This only covers what the service list reveals.",
+                            if (inspection.bonded) stringResource(R.string.gatt_no_findings_bonded)
+                            else stringResource(R.string.gatt_no_findings_unpaired),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -204,7 +204,7 @@ fun GattInspectorScreen(viewModel: GattInspectorViewModel, address: String, devi
                 }
                 if (inspection.services.isNotEmpty()) {
                     item(key = "services_header") {
-                        Text("Services (${inspection.services.size})", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.gatt_services_count, inspection.services.size), style = MaterialTheme.typography.titleMedium)
                     }
                     items(inspection.services, key = { "service_${it.uuid}" }) { service -> ServiceCard(service) }
                 }
@@ -222,11 +222,11 @@ private fun StatusCard(inspection: GattInspection) {
             Column {
                 Text(
                     when (inspection.phase) {
-                        GattPhase.CONNECTING -> "Connecting…"
-                        GattPhase.DISCOVERING -> "Discovering services…"
-                        GattPhase.READING -> "Reading device information…"
-                        GattPhase.DONE -> "Inspection complete, disconnected"
-                        GattPhase.FAILED -> "Inspection failed"
+                        GattPhase.CONNECTING -> stringResource(R.string.gatt_phase_connecting)
+                        GattPhase.DISCOVERING -> stringResource(R.string.gatt_phase_discovering)
+                        GattPhase.READING -> stringResource(R.string.gatt_phase_reading)
+                        GattPhase.DONE -> stringResource(R.string.gatt_phase_done)
+                        GattPhase.FAILED -> stringResource(R.string.gatt_phase_failed)
                     },
                     fontWeight = FontWeight.SemiBold,
                     color = if (inspection.phase == GattPhase.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -234,8 +234,12 @@ private fun StatusCard(inspection: GattInspection) {
                 inspection.error?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 if (inspection.phase == GattPhase.DONE) {
                     Text(
-                        "${inspection.services.size} services · ${inspection.services.sumOf { it.characteristics.size }} characteristics · " +
-                            if (inspection.bonded) "paired with this phone" else "not paired",
+                        stringResource(
+                            R.string.gatt_summary,
+                            inspection.services.size,
+                            inspection.services.sumOf { it.characteristics.size },
+                            if (inspection.bonded) stringResource(R.string.gatt_paired) else stringResource(R.string.gatt_not_paired)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -247,6 +251,7 @@ private fun StatusCard(inspection: GattInspection) {
 
 @Composable
 private fun ServiceCard(service: GattServiceInfo) {
+    val noProperties = stringResource(R.string.gatt_no_properties)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(service.name, fontWeight = FontWeight.SemiBold)
@@ -257,7 +262,7 @@ private fun ServiceCard(service: GattServiceInfo) {
             service.characteristics.forEach { characteristic ->
                 Column(Modifier.padding(start = 8.dp)) {
                     Text(
-                        "${characteristic.name} · ${GattCatalog.describeProperties(characteristic.properties).joinToString().ifBlank { "no properties" }}",
+                        "${characteristic.name} · ${GattCatalog.describeProperties(characteristic.properties).joinToString().ifBlank { noProperties }}",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (characteristic.isWritable && !service.isStandard) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     )

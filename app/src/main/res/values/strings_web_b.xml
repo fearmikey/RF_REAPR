@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the web tool screens: reverse shell cheatsheet, OSINT shared UI, subdomain finder, phone OSINT, Google dorks, username OSINT, payload encoder, port scanner. -->
+<resources>
+    <!-- OSINT shared UI -->
+    <plurals name="osint_findings_recorded">
+        <item quantity="one">%1$d finding recorded to the active engagement\'s Findings.</item>
+        <item quantity="other">%1$d findings recorded to the active engagement\'s Findings.</item>
+    </plurals>
+    <string name="osint_copied_toast">%1$s copied</string>
+
+    <!-- Reverse shell cheatsheet -->
+    <string name="reverse_shell_title">Reverse Shell Cheatsheet</string>
+    <string name="reverse_shell_notice">Reference for authorised penetration tests and CTFs. Only run these against systems you have written permission to test.</string>
+    <string name="reverse_shell_listener_address">Listener address</string>
+    <string name="reverse_shell_use_device_ip">Use this device\'s IP address</string>
+    <string name="reverse_shell_port">Port</string>
+    <string name="reverse_shell_port_invalid">Port must be between 1 and 65535.</string>
+    <string name="reverse_shell_filter_all">All</string>
+    <string name="reverse_shell_filter_label">Filter (e.g. python, socat)</string>
+    <string name="reverse_shell_enter_valid">Enter a valid listener address and port to generate the commands.</string>
+    <string name="reverse_shell_step_listener">1. Start a listener on your machine</string>
+    <string name="reverse_shell_step_target">2. Run on the target</string>
+    <string name="reverse_shell_step_upgrade">3. Upgrade to a full terminal (Linux)</string>
+    <string name="reverse_shell_no_match">No payload matches the filter.</string>
+    <string name="reverse_shell_subtitle">%1$s · needs %2$s</string>
+    <string name="reverse_shell_command">Command</string>
+    <string name="reverse_shell_command_encoded">URL-encoded command</string>
+    <string name="reverse_shell_copy_encoded">Copy URL-encoded</string>
+
+    <!-- Subdomain finder -->
+    <string name="subdomain_title">Subdomain Enumerator</string>
+    <string name="subdomain_target_domain">Target Domain</string>
+    <string name="subdomain_passive_blocked">Passive Mode (Stealth). Enumeration inhibited.</string>
+    <string name="subdomain_enumerate">Enumerate Subdomains</string>
+    <string name="subdomain_discovered">Discovered Subdomains (%1$d)</string>
+    <string name="subdomain_none_found">No subdomains found with current wordlist.</string>
+    <string name="subdomain_unresolved">Does not resolve</string>
+    <string name="subdomain_takeover_dangling">Possible takeover: dangling CNAME to %1$s (%2$s)</string>
+    <string name="subdomain_hosted_on">Hosted on %1$s (%2$s)</string>
+    <string name="subdomain_open">Open</string>
+    <string name="subdomain_cloud_discovery">Cloud Discovery</string>
+
+    <!-- Phone number OSINT -->
+    <string name="phone_osint_title">Phone Number OSINT</string>
+    <string name="phone_osint_report_label">Report</string>
+    <string name="phone_osint_number_label">Number</string>
+    <string name="phone_osint_query_label">Search query</string>
+    <string name="phone_osint_copy_report">Copy report</string>
+    <string name="phone_osint_change_country">Change default country</string>
+    <string name="phone_osint_number">Phone number</string>
+    <string name="phone_osint_paste">Paste</string>
+    <string name="phone_osint_parsed_note">Parsed on the device. The country on the left is only used for numbers written without \"+\" or \"00\".</string>
+    <string name="phone_osint_default_country">Default country</string>
+    <string name="phone_osint_search_country">Search name or code</string>
+    <string name="phone_osint_extension">ext. %1$s</string>
+    <string name="phone_osint_copy_e164">Copy E.164 number</string>
+    <string name="phone_osint_country_region">Country / region</string>
+    <string name="phone_osint_numbering_area">Numbering area</string>
+    <string name="phone_osint_calling_code">Calling code</string>
+    <string name="phone_osint_national_number">National number</string>
+    <string name="phone_osint_line_type">Line type (estimate)</string>
+    <string name="phone_osint_numbering_plan_note">Country and line type come from the numbering plan. Ported numbers keep their prefix, so the current carrier and location can differ.</string>
+    <string name="phone_osint_search_formats">Search Formats</string>
+    <string name="phone_osint_formats_note">People publish the same number in different spellings. Searching all of them finds mentions a single format misses.</string>
+    <string name="phone_osint_copy_combined">Copy combined query</string>
+    <string name="phone_osint_lookups">Lookups</string>
+    <string name="phone_osint_lookups_note">Each entry opens a third-party site or app with the number filled in. Nothing is sent until you tap one.</string>
+    <string name="phone_osint_open">Open</string>
+    <string name="phone_osint_no_app">No app can open this link</string>
+
+    <!-- Google dorks -->
+    <string name="dorks_title">Google Dorks Recon</string>
+    <string name="dorks_query_label">Query</string>
+    <string name="dorks_target_label">Target domain (optional)</string>
+    <string name="dorks_target_invalid">Not a valid domain; queries are shown without a target.</string>
+    <string name="dorks_target_none">Without a target the queries search the whole web.</string>
+    <string name="dorks_target_limited">Queries are limited to %1$s (or mention it, for third-party sites).</string>
+    <string name="dorks_filter_label">Filter the dork library</string>
+    <string name="dorks_filter_placeholder">e.g. .env, admin, cameras</string>
+    <string name="dorks_all_count">All (%1$d)</string>
+    <string name="dorks_category_count">%1$s (%2$d)</string>
+    <string name="dorks_query_count">%1$d queries</string>
+    <string name="dorks_custom_query">Custom query</string>
+    <string name="dorks_category_third_party">%1$s · third-party site</string>
+
+    <!-- Username OSINT -->
+    <string name="username_osint_title">Username OSINT</string>
+    <string name="username_osint_report_label">Report</string>
+    <string name="username_osint_url_label">URL</string>
+    <string name="username_osint_copy_report">Copy report</string>
+    <string name="username_osint_username">Username</string>
+    <string name="username_osint_placeholder">e.g. torvalds</string>
+    <string name="username_osint_hint">Requests the public profile page on %1$d sites. No logins, nothing is posted.</string>
+    <string name="username_osint_checking_progress">Checking sites… (%1$d/%2$d)</string>
+    <string name="username_osint_found_count">%1$d found</string>
+    <string name="username_osint_summary">\"%1$s\": found on %2$d of %3$d sites</string>
+    <string name="username_osint_summary_uncertain">\"%1$s\": found on %2$d of %3$d sites, %4$d to check by hand</string>
+    <string name="username_osint_lead_disclaimer">A matching username is a lead, not proof that the accounts belong to the same person.</string>
+    <string name="username_osint_found_only">Found only</string>
+    <string name="username_osint_all_categories">All categories</string>
+    <string name="username_osint_checking">Checking sites…</string>
+    <string name="username_osint_empty_prompt">Enter a username to see where it is registered.</string>
+    <string name="username_osint_no_match">Nothing matches the current filters.</string>
+    <string name="username_osint_copy_url">Copy URL</string>
+    <string name="username_osint_open_profile">Open profile</string>
+
+    <!-- Payload encoder and JWT inspector -->
+    <string name="payload_title">Payload Encoder &amp; JWT</string>
+    <string name="payload_tab_encoder">Encoder / Decoder</string>
+    <string name="payload_tab_jwt">JWT Inspector</string>
+    <string name="payload_output_copied">Output copied to clipboard</string>
+    <string name="payload_conversion_format">Conversion Format</string>
+    <string name="payload_encode">Encode</string>
+    <string name="payload_decode">Decode</string>
+    <string name="payload_looks_like_jwt">Looks like a JWT: open in the inspector</string>
+    <string name="payload_looks_like">Looks like</string>
+    <string name="payload_decode_format">Decode %1$s</string>
+    <string name="payload_input_title">Input (%1$s)</string>
+    <string name="payload_output_title">Output (%1$s)</string>
+    <string name="payload_plaintext">Plaintext</string>
+    <string name="payload_paste">Paste</string>
+    <string name="payload_input_placeholder">Enter text to convert...</string>
+    <string name="payload_swap">Swap Input / Output</string>
+    <string name="payload_result_placeholder">Result will appear here...</string>
+    <string name="payload_encoded_jwt">Encoded JWT Token</string>
+    <string name="payload_jwt_placeholder">Paste raw JWT token (eyJhbGciOi...)</string>
+    <string name="payload_load_sample">Load Sample JWT</string>
+    <string name="payload_invalid_jwt">Invalid JWT Token</string>
+    <string name="payload_security_review">Security Review</string>
+    <string name="payload_nothing_stands_out">Nothing stands out in the header or claims. Whether the signature is valid can only be checked with the key.</string>
+    <string name="payload_test_secret">Test a Signing Secret (%1$s)</string>
+    <string name="payload_secret_note">Checks on the device whether a known or default secret produced this signature.</string>
+    <string name="payload_secret">Secret</string>
+    <string name="payload_verify">Verify</string>
+    <string name="payload_signature_matches">Signature matches. Anyone who knows this secret can forge tokens.</string>
+    <string name="payload_signature_mismatch">Signature does not match this secret.</string>
+    <string name="payload_signature_copied">Signature hex copied to clipboard</string>
+    <string name="payload_status">Status: %1$s</string>
+    <string name="payload_no_expiration">No Expiration Set</string>
+    <string name="payload_alg">Alg: %1$s</string>
+    <string name="payload_token_type">Token Type: %1$s</string>
+    <string name="payload_standard_claims">Standard Claims</string>
+    <string name="payload_claim_issuer">Issuer (iss)</string>
+    <string name="payload_claim_subject">Subject (sub)</string>
+    <string name="payload_claim_audience">Audience (aud)</string>
+    <string name="payload_claim_issued_at">Issued At (iat)</string>
+    <string name="payload_claim_expires_at">Expires At (exp)</string>
+    <string name="payload_claim_not_before">Not Before (nbf)</string>
+    <string name="payload_claim_jwt_id">JWT ID (jti)</string>
+    <string name="payload_claim_key_id">Key ID (kid, header)</string>
+    <string name="payload_custom_claims">Custom Claims</string>
+    <string name="payload_header_title">Header (Algorithm &amp; Token Type)</string>
+    <string name="payload_payload_title">Payload (Data &amp; Claims)</string>
+    <string name="payload_signature">Signature</string>
+
+    <!-- Port scanner -->
+    <string name="port_scanner_title">Port Scanner</string>
+    <string name="port_scanner_report_copied">Report copied</string>
+    <string name="port_scanner_copy_report">Copy report</string>
+    <string name="port_scanner_information">Information</string>
+    <string name="port_scanner_passive_mode">Passive (stealth) mode is on, so scanning is disabled. Turn it off in Settings to scan.</string>
+    <string name="port_scanner_api_key_hint">Optional: add a free NIST NVD API key for more reliable CVE lookups (higher rate limits).</string>
+    <string name="port_scanner_dismiss">Dismiss</string>
+    <string name="port_scanner_settings">Settings</string>
+    <string name="port_scanner_target">Target IP or hostname</string>
+    <string name="port_scanner_clear_target">Clear target</string>
+    <string name="port_scanner_ports">Ports</string>
+    <string name="port_scanner_ports_and_ranges">Ports and ranges</string>
+    <string name="port_scanner_speed">Speed</string>
+    <string name="port_scanner_speed_gentle">Few parallel connections and long timeouts. Use on fragile devices, slow links or OT/ICS networks.</string>
+    <string name="port_scanner_speed_normal">Balanced for typical home and office LANs.</string>
+    <string name="port_scanner_speed_fast">Many parallel connections and short timeouts. May miss slow hosts and is noisy for IDS.</string>
+    <string name="port_scanner_udp_probes">UDP service probes</string>
+    <string name="port_scanner_udp_probes_note">After the TCP scan, sends one read-only request each to DNS, TFTP, NTP, NetBIOS, SNMP, IPMI, SSDP, mDNS and CoAP.</string>
+    <string name="port_scanner_stop_scan">Stop scan</string>
+    <string name="port_scanner_start_scan">Start scan</string>
+    <string name="port_scanner_no_open_ports">No open TCP ports found. The host may be offline, firewalled, or only running services on other ports.</string>
+    <string name="port_scanner_udp_services">UDP services</string>
+    <string name="port_scanner_udp_none">None of the probed UDP services answered. A silent UDP port may still be open or filtered.</string>
+    <string name="port_scanner_udp_some">Services that answered a probe. Silent UDP ports may still be open or filtered.</string>
+    <string name="port_scanner_warning_title">Network audit warning</string>
+    <string name="port_scanner_warning_body">Port scanning is easily detected by IDS/IPS. Aggressive scanning can crash fragile OT/ICS equipment such as PLCs, HMIs, medical devices and building controllers.\n\nOnly scan hosts you\'re authorized to test. %1$s.</string>
+    <string name="port_scanner_about_title">About port scanning</string>
+    <string name="port_scanner_how_it_works">How it works</string>
+    <string name="port_scanner_how_it_works_body">A TCP connect scan: RF-REAPR opens a normal connection to each port. If it connects, the port is open and the app reads the service greeting (or sends an HTTP HEAD request) to identify the software. Versions found in banners are checked against the local CVE database and the NIST NVD.</string>
+    <string name="port_scanner_port_sets">Port sets</string>
+    <string name="port_scanner_port_sets_body">• Common: ~170 ports used by remote access, databases, file sharing, IoT and industrial services.\n• 1–1024: the well-known port range.\n• All: every TCP port; slow.\n• Custom: lists and ranges, e.g. 22,80,8000-8100.</string>
+    <string name="port_scanner_risks">Risks</string>
+    <string name="port_scanner_risks_body">• Detection: scans are easily flagged by IDS/IPS.\n• Stability: aggressive scanning can crash fragile OT equipment. Use Gentle speed.\n• Policy: unauthorized scans may violate network policies or local law.</string>
+    <string name="port_scanner_status_scanning">Scanning %1$s…</string>
+    <string name="port_scanner_status_auditing">Checking banners for known CVEs…</string>
+    <string name="port_scanner_status_done">Scan complete: %1$s</string>
+    <string name="port_scanner_status_stopped">Scan stopped: %1$s</string>
+    <string name="port_scanner_status_failed">Scan failed</string>
+    <string name="port_scanner_stat_open">Open</string>
+    <string name="port_scanner_stat_scanned">Scanned</string>
+    <string name="port_scanner_stat_elapsed">Elapsed</string>
+    <string name="port_scanner_stat_eta">ETA</string>
+    <plurals name="port_scanner_exposed_services">
+        <item quantity="one">%1$d high-risk service exposed</item>
+        <item quantity="other">%1$d high-risk services exposed</item>
+    </plurals>
+    <plurals name="port_scanner_cve_matches">
+        <item quantity="one">%1$d CVE match</item>
+        <item quantity="other">%1$d CVE matches</item>
+    </plurals>
+    <plurals name="port_scanner_cve_tap">
+        <item quantity="one">%1$d CVE match. Tap for details.</item>
+        <item quantity="other">%1$d CVE matches. Tap for details.</item>
+    </plurals>
+    <plurals name="port_scanner_cve_potential_tap">
+        <item quantity="one">%1$d potential CVE match. Tap for details.</item>
+        <item quantity="other">%1$d potential CVE matches. Tap for details.</item>
+    </plurals>
+    <string name="port_scanner_open_in_browser">Open in browser</string>
+    <string name="port_scanner_port_title">Port %1$d · %2$s</string>
+    <string name="port_scanner_description">Description</string>
+    <string name="port_scanner_why_it_matters">Why it matters</string>
+    <string name="port_scanner_banner">Banner</string>
+    <string name="port_scanner_copy_banner">Copy banner</string>
+    <string name="port_scanner_vulnerabilities">Vulnerabilities</string>
+    <string name="port_scanner_potential">(potential)</string>
+    <string name="port_scanner_potential_note">* Potential matches are based on the product name without a confirmed version. Verify manually.</string>
+    <string name="port_scanner_desc_web">Web server. Open it in a browser to see what\'s being served.</string>
+    <string name="port_scanner_desc_generic">Port %1$d accepted a TCP connection. The exact service depends on the software listening here; check the banner if one was captured.</string>
+
+    <!-- Risk severity badge -->
+    <string name="severity_low">LOW</string>
+    <string name="severity_medium">MEDIUM</string>
+    <string name="severity_high">HIGH</string>
+    <string name="severity_critical">CRITICAL</string>
+</resources>

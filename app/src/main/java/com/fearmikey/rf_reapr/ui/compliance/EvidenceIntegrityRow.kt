@@ -21,9 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.Evidence
 import com.fearmikey.rf_reapr.domain.service.EvidenceHasher
 import com.fearmikey.rf_reapr.domain.service.EvidenceIntegrity
@@ -49,7 +51,7 @@ fun EvidenceIntegrityRow(
         else -> Icons.Default.Fingerprint to contentColor
     }
     Row(
-        modifier = modifier.clickable(enabled = evidence.sha256 != null, onClickLabel = "Copy SHA-256") {
+        modifier = modifier.clickable(enabled = evidence.sha256 != null, onClickLabel = stringResource(R.string.evidence_integrity_copy_sha)) {
             evidence.sha256?.let { clipboard.setText(AnnotatedString(it)) }
         },
         verticalAlignment = Alignment.CenterVertically,
@@ -63,7 +65,7 @@ fun EvidenceIntegrityRow(
             color = contentColor
         )
         Text(
-            integrity?.label ?: "Checking…",
+            integrity?.label ?: stringResource(R.string.evidence_integrity_checking),
             style = MaterialTheme.typography.labelSmall,
             color = if (integrity == EvidenceIntegrity.MODIFIED || integrity == EvidenceIntegrity.MISSING) MaterialTheme.colorScheme.error else contentColor
         )

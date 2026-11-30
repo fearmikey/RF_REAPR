@@ -1,0 +1,7 @@
+• Data protection: API keys encrypted with the device keystore; optional app lock, screenshot blocking and database encryption (SQLCipher). Android cloud backup is disabled
+• Optional strict scope: out-of-scope targets are refused
+• CVSS 3.1 / CWE on findings
+• Port Scanner: read-only UDP service probes
+• Audit Mode: gateway, Bluetooth tracker and cellular checks, HTML report
+• Scan Logs screen, grid menu layout, dark theme by default
+• Re-test findings and next-step shortcuts for hosts

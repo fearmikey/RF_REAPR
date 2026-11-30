@@ -1,7 +1,7 @@
 package com.fearmikey.rf_reapr.ui.network
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.service.CaptivePortalAnalyzer
 import com.fearmikey.rf_reapr.domain.service.PortalProbeResult
 import com.fearmikey.rf_reapr.domain.service.PortalStatus
@@ -37,16 +39,16 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Captive Portal Detector") },
+                title = { Text(stringResource(R.string.captive_portal_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -55,7 +57,7 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
         ) {
             item {
                 Text(
-                    "Checks whether this network intercepts traffic (hotel/airport sign-in pages, transparent proxies, TLS inspection) by fetching well-known check URLs from Google, Apple, Mozilla and Microsoft and comparing the exact responses.",
+                    stringResource(R.string.captive_portal_intro),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -68,12 +70,12 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
                             Icon(Icons.Default.Sensors, contentDescription = null)
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("Android's view: ${sys.transport}", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.captive_portal_android_view, sys.transport), style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     when {
-                                        sys.captivePortalFlag -> "Flagged as captive portal (sign-in required)"
-                                        sys.validated -> "Validated: internet access confirmed"
-                                        else -> "Not validated: no confirmed internet access"
+                                        sys.captivePortalFlag -> stringResource(R.string.captive_portal_flagged)
+                                        sys.validated -> stringResource(R.string.captive_portal_validated)
+                                        else -> stringResource(R.string.captive_portal_not_validated)
                                     },
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -92,9 +94,9 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
                     if (state.isTesting) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Testing ${CaptivePortalAnalyzer.PROBES.size} endpoints…")
+                        Text(stringResource(R.string.captive_portal_testing, CaptivePortalAnalyzer.PROBES.size))
                     } else {
-                        Text(if (state.verdict == null) "Run test" else "Run again")
+                        Text(stringResource(if (state.verdict == null) R.string.captive_portal_run_test else R.string.captive_portal_run_again))
                     }
                 }
             }
@@ -122,7 +124,7 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
                                 FilledTonalButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Open sign-in page")
+                                    Text(stringResource(R.string.captive_portal_open_sign_in))
                                 }
                                 Text(url, style = MaterialTheme.typography.labelSmall, maxLines = 2)
                             }
@@ -132,7 +134,7 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
             }
 
             if (state.results.isNotEmpty()) {
-                item { Text("Endpoint results", style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.captive_portal_endpoint_results), style = MaterialTheme.typography.titleMedium) }
                 items(state.results) { ProbeRow(it) }
             }
         }
@@ -143,11 +145,11 @@ fun CaptivePortalDetectorScreen(viewModel: CaptivePortalViewModel, onBack: () ->
 private fun ProbeRow(r: PortalProbeResult) {
     val verdict = CaptivePortalAnalyzer.verdictFor(r)
     val (label, color) = when (verdict) {
-        ProbeVerdict.OK -> "OK" to Color(0xFF4CAF50)
-        ProbeVerdict.REDIRECTED -> "Redirected" to Color(0xFFFF9800)
-        ProbeVerdict.MODIFIED -> "Modified" to Color(0xFFFF9800)
-        ProbeVerdict.TLS_INTERCEPTED -> "TLS intercepted" to MaterialTheme.colorScheme.error
-        ProbeVerdict.FAILED -> "Failed" to MaterialTheme.colorScheme.outline
+        ProbeVerdict.OK -> stringResource(R.string.action_ok) to Color(0xFF4CAF50)
+        ProbeVerdict.REDIRECTED -> stringResource(R.string.captive_portal_verdict_redirected) to Color(0xFFFF9800)
+        ProbeVerdict.MODIFIED -> stringResource(R.string.captive_portal_verdict_modified) to Color(0xFFFF9800)
+        ProbeVerdict.TLS_INTERCEPTED -> stringResource(R.string.captive_portal_verdict_tls) to MaterialTheme.colorScheme.error
+        ProbeVerdict.FAILED -> stringResource(R.string.captive_portal_verdict_failed) to MaterialTheme.colorScheme.outline
     }
     Card {
         Column(Modifier.padding(12.dp)) {
@@ -166,7 +168,7 @@ private fun ProbeRow(r: PortalProbeResult) {
                 Column {
                     Text(r.probe.url, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     val line = buildString {
-                        r.code?.let { append("HTTP $it (expected ${r.probe.expectedCode})") }
+                        r.code?.let { append(stringResource(R.string.captive_portal_http_line, it, r.probe.expectedCode)) }
                         r.error?.let { append(it) }
                         append(" · ${r.elapsedMs} ms")
                     }

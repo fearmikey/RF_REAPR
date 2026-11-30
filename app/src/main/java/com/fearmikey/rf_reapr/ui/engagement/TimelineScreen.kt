@@ -4,7 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -21,11 +21,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.EngagementRepository
 import com.fearmikey.rf_reapr.domain.service.TimelineBuilder
 import com.fearmikey.rf_reapr.domain.service.TimelineEvent
@@ -80,12 +83,13 @@ fun TimelineScreen(viewModel: TimelineViewModel, onBack: () -> Unit) {
     val kinds by viewModel.kinds.collectAsStateWithLifecycle()
     val projectName by viewModel.projectName.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
         if (uri != null) {
-            scope.launch { snackbar.showSnackbar(writeTextToUri(context, uri, viewModel.buildMarkdown()) ?: "Timeline exported") }
+            scope.launch { snackbar.showSnackbar(writeTextToUri(context, uri, viewModel.buildMarkdown()) ?: resources.getString(R.string.timeline_exported)) }
         }
     }
 
@@ -95,26 +99,26 @@ fun TimelineScreen(viewModel: TimelineViewModel, onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Activity timeline")
+                        Text(stringResource(R.string.timeline_title))
                         Text(
-                            projectName ?: "No active project (all activity)",
+                            projectName ?: stringResource(R.string.timeline_no_active_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = { exportLauncher.launch(exportFileName(projectName ?: "rf-reapr", "timeline", "md")) }) {
-                        Icon(Icons.Default.FileDownload, contentDescription = "Export timeline as Markdown")
+                        Icon(Icons.Default.FileDownload, contentDescription = stringResource(R.string.timeline_export_markdown))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -131,9 +135,9 @@ fun TimelineScreen(viewModel: TimelineViewModel, onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Timeline, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
-                        Text("Nothing recorded yet", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.timeline_empty_title), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Scans, tool runs, findings, audits and evidence captured under this project appear here in order.",
+                            stringResource(R.string.timeline_empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

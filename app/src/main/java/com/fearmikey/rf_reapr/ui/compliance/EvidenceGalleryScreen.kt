@@ -11,10 +11,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.fearmikey.rf_reapr.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,7 +137,7 @@ fun EvidenceGalleryScreen(
                     title = {
                         Column {
                             Text(
-                                text = currentFolder?.name ?: currentProject?.name ?: "Gallery",
+                                text = currentFolder?.name ?: currentProject?.name ?: stringResource(R.string.evidence_gallery_title),
                                 style = MaterialTheme.typography.titleLarge
                             )
                             if (currentProject != null && currentFolder != null) {
@@ -155,17 +157,17 @@ fun EvidenceGalleryScreen(
                                 onBack()
                             }
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
                     actions = {
                         IconButton(onClick = { isManualSelectionModeActive = true }) {
-                            Icon(Icons.Default.Checklist, contentDescription = "Select")
+                            Icon(Icons.Default.Checklist, contentDescription = stringResource(R.string.evidence_gallery_select))
                         }
 
                         if (currentProject != null && currentFolder == null) {
                             IconButton(onClick = { showProjectSettings = true }) {
-                                Icon(Icons.Default.Settings, contentDescription = "Project Settings")
+                                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.evidence_gallery_project_settings))
                             }
                         }
                     }
@@ -316,21 +318,21 @@ fun SelectionTopBar(
     onDelete: () -> Unit
 ) {
     TopAppBar(
-        title = { Text("$selectedCount selected") },
+        title = { Text(stringResource(R.string.evidence_gallery_selected_count, selectedCount)) },
         navigationIcon = {
             IconButton(onClick = onClearSelection) {
-                Icon(Icons.Default.Close, contentDescription = "Clear")
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear))
             }
         },
         actions = {
             IconButton(onClick = onMove, enabled = selectedCount > 0) {
-                Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = "Move")
+                Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = stringResource(R.string.evidence_gallery_move))
             }
             IconButton(onClick = onCopy, enabled = selectedCount > 0) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy))
             }
             IconButton(onClick = onDelete, enabled = selectedCount > 0) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete")
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete))
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -348,9 +350,9 @@ fun ProjectFolderGrid(
     onProjectClick: (EvidenceProject) -> Unit
 ) {
     if (projects.isEmpty()) {
-        EmptyState("No projects found. Create one to begin.", Icons.Default.FolderOpen)
+        EmptyState(stringResource(R.string.evidence_gallery_no_projects), Icons.Default.FolderOpen)
     } else {
-        LazyVerticalGrid(
+        ScrollbarLazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -382,7 +384,7 @@ fun SubFolderAndEvidenceGrid(
     onEvidenceClick: (Evidence) -> Unit,
     onEvidenceLongClick: (Evidence) -> Unit
 ) {
-    LazyVerticalGrid(
+    ScrollbarLazyVerticalGrid(
         columns = GridCells.Adaptive(120.dp),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -399,7 +401,7 @@ fun SubFolderAndEvidenceGrid(
 
         if (folders.isEmpty() && evidenceList.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                EmptyState("No sub-folders or photos found.", Icons.Default.FolderSpecial)
+                EmptyState(stringResource(R.string.evidence_gallery_empty_folder), Icons.Default.FolderSpecial)
             }
         } else {
             items(folders) { folder ->
@@ -439,21 +441,21 @@ fun ActionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ActionCard(
-            text = "Create Folder",
+            text = stringResource(R.string.evidence_gallery_create_folder),
             icon = Icons.Default.CreateNewFolder,
             color = MaterialTheme.colorScheme.secondaryContainer,
             modifier = Modifier.weight(1f),
             onClick = onCreateFolder
         )
         ActionCard(
-            text = "Take Images",
+            text = stringResource(R.string.evidence_gallery_take_images),
             icon = Icons.Default.AddAPhoto,
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.weight(1f),
             onClick = onTakeImages
         )
         ActionCard(
-            text = "Import Photos",
+            text = stringResource(R.string.evidence_gallery_import_photos),
             icon = Icons.Default.FileUpload,
             color = MaterialTheme.colorScheme.tertiaryContainer,
             modifier = Modifier.weight(1f),
@@ -609,7 +611,7 @@ fun GalleryItem(
                 ) {
                     Icon(
                         Icons.Default.Lock, 
-                        contentDescription = "Hidden Data", 
+                        contentDescription = stringResource(R.string.evidence_gallery_hidden_data), 
                         tint = Color.White, 
                         modifier = Modifier.size(14.dp)
                     )
@@ -683,7 +685,7 @@ fun EvidenceDetailDialog(
                         IconButton(onClick = { showStegoDialog = true }) {
                             Icon(
                                 imageVector = if (evidence.hasStego) Icons.Default.LockOpen else Icons.Default.VpnKey,
-                                contentDescription = "Steganography Vault",
+                                contentDescription = stringResource(R.string.evidence_gallery_stego_vault),
                                 tint = MaterialTheme.colorScheme.secondary
                             )
                         }
@@ -692,7 +694,7 @@ fun EvidenceDetailDialog(
                     if (evidence.latitude != null && evidence.longitude != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "GPS: ${String.format(Locale.US, "%.6f", evidence.latitude)}, ${String.format(Locale.US, "%.6f", evidence.longitude)}",
+                            text = stringResource(R.string.evidence_gallery_gps, String.format(Locale.US, "%.6f", evidence.latitude), String.format(Locale.US, "%.6f", evidence.longitude)),
                             color = Color.LightGray,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -716,7 +718,7 @@ fun EvidenceDetailDialog(
                     if (evidence.findingId != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Linked to a finding (manage links from the Findings screen)",
+                            text = stringResource(R.string.evidence_gallery_linked_finding),
                             color = Color.LightGray,
                             style = MaterialTheme.typography.labelSmall
                         )
@@ -734,7 +736,7 @@ fun EvidenceDetailDialog(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Move")
+                            Text(stringResource(R.string.evidence_gallery_move))
                         }
                         Button(
                             onClick = onCopy,
@@ -743,7 +745,7 @@ fun EvidenceDetailDialog(
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Copy")
+                            Text(stringResource(R.string.action_copy))
                         }
                     }
                 }
@@ -760,13 +762,13 @@ fun EvidenceDetailDialog(
                         onClick = onDismiss,
                         modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close), tint = Color.White)
                     }
                     IconButton(
                         onClick = onDelete,
                         modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape)
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White)
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = Color.White)
                     }
                 }
             }
@@ -795,6 +797,7 @@ fun StegoVaultDialog(
     var error by remember { mutableStateOf<String?>(null) }
     
     val coroutineScope = rememberCoroutineScope()
+    val decryptionFailedText = stringResource(R.string.evidence_gallery_decryption_failed)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -802,26 +805,26 @@ fun StegoVaultDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.VpnKey, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.width(8.dp))
-                Text(if (evidence.hasStego) "Decrypt Vault" else "Secure Vault")
+                Text(stringResource(if (evidence.hasStego) R.string.evidence_gallery_vault_decrypt_title else R.string.evidence_gallery_vault_secure_title))
             }
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (!evidence.hasStego) {
                     Text(
-                        "Hide a secret message inside this photo. The image will be converted to PNG to preserve data.",
+                        stringResource(R.string.evidence_gallery_vault_hide_help),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(16.dp))
                     OutlinedTextField(
                         value = secretMessage,
                         onValueChange = { secretMessage = it },
-                        label = { Text("Secret Message") },
+                        label = { Text(stringResource(R.string.evidence_gallery_secret_message)) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3
                     )
                 } else if (revealedMessage != null) {
-                    Text("Decrypted Message:", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.evidence_gallery_decrypted_message), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -841,7 +844,7 @@ fun StegoVaultDialog(
                     OutlinedTextField(
                         value = passphrase,
                         onValueChange = { passphrase = it },
-                        label = { Text("Passphrase") },
+                        label = { Text(stringResource(R.string.evidence_gallery_passphrase)) },
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         singleLine = true
@@ -872,7 +875,7 @@ fun StegoVaultDialog(
                                 if (result.isSuccess) {
                                     revealedMessage = result.getOrNull()
                                 } else {
-                                    error = result.exceptionOrNull()?.message ?: "Decryption failed"
+                                    error = result.exceptionOrNull()?.message ?: decryptionFailedText
                                 }
                             }
                         } else {
@@ -882,14 +885,14 @@ fun StegoVaultDialog(
                     },
                     enabled = passphrase.isNotBlank() && (evidence.hasStego || secretMessage.isNotBlank()) && !isRevealing
                 ) {
-                    Text(if (evidence.hasStego) "Decrypt" else "Encrypt & Hide")
+                    Text(stringResource(if (evidence.hasStego) R.string.evidence_gallery_decrypt else R.string.evidence_gallery_encrypt_hide))
                 }
             } else {
-                Button(onClick = onDismiss) { Text("Done") }
+                Button(onClick = onDismiss) { Text(stringResource(R.string.evidence_gallery_done)) }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -910,16 +913,16 @@ fun InternalTransferDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (type == TransferType.MOVE) "Move within $projectName" else "Copy within $projectName") },
+        title = { Text(stringResource(if (type == TransferType.MOVE) R.string.evidence_gallery_move_within else R.string.evidence_gallery_copy_within, projectName)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (isCreatingFolder) {
-                    Text("New Folder in $projectName", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.evidence_gallery_new_folder_in, projectName), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newFolderName,
                         onValueChange = { newFolderName = it },
-                        label = { Text("Folder Name") },
+                        label = { Text(stringResource(R.string.evidence_gallery_folder_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -929,23 +932,23 @@ fun InternalTransferDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Select Target Folder:", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.evidence_gallery_select_target), style = MaterialTheme.typography.labelMedium)
                         TextButton(
                             onClick = { isCreatingFolder = true },
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("New Folder", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.evidence_gallery_new_folder), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     
                     Spacer(Modifier.height(8.dp))
                     
-                    LazyColumn(modifier = Modifier.heightIn(max = 250.dp)) {
+                    ScrollbarLazyColumn(modifier = Modifier.heightIn(max = 250.dp)) {
                         item {
                             ListItem(
-                                headlineContent = { Text("Project Root (No Folder)") },
+                                headlineContent = { Text(stringResource(R.string.evidence_gallery_project_root)) },
                                 modifier = Modifier.clickable { 
                                     isRootSelected = true
                                     selectedFolder = null
@@ -980,14 +983,14 @@ fun InternalTransferDialog(
                     },
                     enabled = newFolderName.isNotBlank()
                 ) {
-                    Text("Create & Select")
+                    Text(stringResource(R.string.evidence_gallery_create_select))
                 }
             } else {
                 Button(
                     onClick = { onConfirm(selectedFolder) },
                     enabled = isRootSelected || selectedFolder != null
                 ) {
-                    Text(if (type == TransferType.MOVE) "Move" else "Copy")
+                    Text(stringResource(if (type == TransferType.MOVE) R.string.evidence_gallery_move else R.string.action_copy))
                 }
             }
         },
@@ -1002,7 +1005,7 @@ fun InternalTransferDialog(
                     }
                 }
             ) { 
-                Text(if (isCreatingFolder) "Back" else "Cancel") 
+                Text(stringResource(if (isCreatingFolder) R.string.action_back else R.string.action_cancel)) 
             }
         }
     )
@@ -1013,15 +1016,15 @@ fun CreationDialog(type: CreationType, onCreate: (String) -> Unit, onDismiss: ()
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (type == CreationType.PROJECT) "New Project" else "New Folder") },
+        title = { Text(stringResource(if (type == CreationType.PROJECT) R.string.evidence_gallery_new_project else R.string.evidence_gallery_new_folder)) },
         text = {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.evidence_gallery_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         },
         confirmButton = {
-            Button(onClick = { if (name.isNotBlank()) onCreate(name) }, enabled = name.isNotBlank()) { Text("Create") }
+            Button(onClick = { if (name.isNotBlank()) onCreate(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.evidence_gallery_create)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -1038,23 +1041,23 @@ fun ProjectSettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Project Watermark Settings") },
+        title = { Text(stringResource(R.string.evidence_gallery_watermark_title)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text("Enable or disable info baked into captures:", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.evidence_gallery_watermark_help), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(16.dp))
                 
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { showGps = !showGps }) {
                     Checkbox(checked = showGps, onCheckedChange = { showGps = it })
-                    Text("GPS Coordinates")
+                    Text(stringResource(R.string.evidence_gallery_gps_coordinates))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { showDate = !showDate }) {
                     Checkbox(checked = showDate, onCheckedChange = { showDate = it })
-                    Text("Date (YYYY-MM-DD)")
+                    Text(stringResource(R.string.evidence_gallery_date_format))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { showTimestamp = !showTimestamp }) {
                     Checkbox(checked = showTimestamp, onCheckedChange = { showTimestamp = it })
-                    Text("Timestamp (HH:MM:SS)")
+                    Text(stringResource(R.string.evidence_gallery_timestamp_format))
                 }
             }
         },
@@ -1063,11 +1066,11 @@ fun ProjectSettingsDialog(
                 onUpdate(showGps, showDate, showTimestamp)
                 onDismiss()
             }) {
-                Text("Save Settings")
+                Text(stringResource(R.string.evidence_gallery_save_settings))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }

@@ -91,6 +91,7 @@ class AppContainer(private val app: Application) {
         SurveyRepositoryImpl(app, database.surveyDao(), activeProjectStore, applicationScope, BuildConfig.VERSION_NAME)
     }
     val siteSurveyRepository by lazy { SiteSurveyRepositoryImpl(app, database.surveyDao(), activeProjectStore) }
+    val cellInfoReader by lazy { com.fearmikey.rf_reapr.data.telephony.CellInfoReader(app) }
     val hidRepository by lazy { LocalHidRepository(database.hidScriptDao()) }
     val hidAssetRepository by lazy { LocalHidAssetRepository(app, database.hidAssetDao()) }
     val usbDriveRepository by lazy { UsbDriveRepositoryImpl(app, database.usbDriveDao()) }
@@ -113,7 +114,8 @@ class AppContainer(private val app: Application) {
             app, applicationScope, settingsRepository, discoveryRepository, scanSessionRepository,
             portRepository, vulnerabilityRepository, tlsCipherScannerRepository, snmpRepository,
             upnpScannerRepository, dnsAuditorRepository, wifiRepository, captivePortalRepository,
-            findingRepository, logRepository, auditRunRepository
+            findingRepository, logRepository, auditRunRepository,
+            arpDetectorRepository, bleRepository, cellInfoReader
         )
     }
 

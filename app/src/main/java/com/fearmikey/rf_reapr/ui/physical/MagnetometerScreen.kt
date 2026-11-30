@@ -8,7 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -21,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.ui.components.MiniLineChart
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -68,18 +70,18 @@ fun MagnetometerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Magnetometer") },
+                title = { Text(stringResource(R.string.magnetometer_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = { viewModel.setSoundEnabled(!soundEnabled) }) {
                         Icon(
                             if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                            contentDescription = if (soundEnabled) "Mute detector sound" else "Enable detector sound"
+                            contentDescription = if (soundEnabled) stringResource(R.string.magnetometer_cd_mute) else stringResource(R.string.magnetometer_cd_enable_sound)
                         )
                     }
-                    IconButton(onClick = viewModel::resetPeak) { Icon(Icons.Default.Refresh, contentDescription = "Reset peak") }
+                    IconButton(onClick = viewModel::resetPeak) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.magnetometer_cd_reset_peak)) }
                 }
             )
         }
@@ -89,19 +91,19 @@ fun MagnetometerScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScrollWithScrollbar(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (!viewModel.isAvailable) {
-                Text("This phone has no magnetic field sensor.", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.magnetometer_no_sensor), color = MaterialTheme.colorScheme.error)
                 return@Column
             }
 
             if (accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW) {
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium) {
                     Text(
-                        "Sensor needs calibration: wave the phone in a figure-8 a few times, away from metal.",
+                        stringResource(R.string.magnetometer_needs_calibration),
                         modifier = Modifier.padding(12.dp),
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -109,7 +111,7 @@ fun MagnetometerScreen(
             }
 
             Text(
-                if (baseline != null) "Deviation from ambient" else "Field strength",
+                if (baseline != null) stringResource(R.string.magnetometer_deviation_from_ambient) else stringResource(R.string.magnetometer_field_strength),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.secondary
             )
@@ -124,11 +126,11 @@ fun MagnetometerScreen(
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Deviation over time", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.magnetometer_deviation_over_time), style = MaterialTheme.typography.labelLarge)
                     MiniLineChart(
                         values = history,
                         height = 100.dp,
-                        contentDescription = "Magnetic deviation history",
+                        contentDescription = stringResource(R.string.magnetometer_cd_history),
                         maxLabel = { String.format(Locale.US, "%.0f µT", it) }
                     )
                 }
@@ -140,9 +142,9 @@ fun MagnetometerScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        MetricItem("Total", "${"%.1f".format(data?.totalStrength ?: 0f)} μT", isHighlight = true)
-                        MetricItem("Peak", "${"%.1f".format(peak)} μT")
-                        MetricItem("Ambient", baseline?.let { "%.1f μT".format(it.totalStrength) } ?: "–")
+                        MetricItem(stringResource(R.string.magnetometer_total), "${"%.1f".format(data?.totalStrength ?: 0f)} μT", isHighlight = true)
+                        MetricItem(stringResource(R.string.magnetometer_peak), "${"%.1f".format(peak)} μT")
+                        MetricItem(stringResource(R.string.magnetometer_ambient), baseline?.let { "%.1f μT".format(it.totalStrength) } ?: "–")
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -155,17 +157,16 @@ fun MagnetometerScreen(
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = viewModel::calibrate, enabled = !calibrating, modifier = Modifier.weight(1f)) {
-                    Text(if (calibrating) "Hold still…" else if (baseline == null) "Calibrate ambient" else "Recalibrate")
+                    Text(if (calibrating) stringResource(R.string.magnetometer_hold_still) else if (baseline == null) stringResource(R.string.magnetometer_calibrate) else stringResource(R.string.magnetometer_recalibrate))
                 }
                 if (baseline != null) {
-                    OutlinedButton(onClick = viewModel::clearBaseline, modifier = Modifier.weight(1f)) { Text("Clear baseline") }
+                    OutlinedButton(onClick = viewModel::clearBaseline, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.magnetometer_clear_baseline)) }
                 }
             }
             if (calibrating) LinearProgressIndicator(Modifier.fillMaxWidth())
 
             Text(
-                "How to sweep: calibrate while holding the phone away from objects, then move it slowly (1–3 cm away) over walls, furniture or vents. " +
-                    "Hidden cameras, recorders, trackers, speakers and live wiring show up as local spikes. Keep your hand off the top of the phone, where the sensor usually sits.",
+                stringResource(R.string.magnetometer_how_to_sweep),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -213,10 +214,10 @@ fun MetricItem(label: String, value: String, isHighlight: Boolean = false) {
 @Composable
 fun DetectionStatus(status: FieldStatus) {
     val (text, color) = when (status) {
-        FieldStatus.HIGH -> "Strong source very close (magnet, speaker, motor)" to MaterialTheme.colorScheme.error
-        FieldStatus.SIGNIFICANT -> "Electronics or wiring nearby" to Color(0xFFFFA000)
-        FieldStatus.NORMAL -> "Slight disturbance" to MaterialTheme.colorScheme.primary
-        FieldStatus.WEAK -> "Ambient field only" to MaterialTheme.colorScheme.secondary
+        FieldStatus.HIGH -> stringResource(R.string.magnetometer_status_high) to MaterialTheme.colorScheme.error
+        FieldStatus.SIGNIFICANT -> stringResource(R.string.magnetometer_status_significant) to Color(0xFFFFA000)
+        FieldStatus.NORMAL -> stringResource(R.string.magnetometer_status_normal) to MaterialTheme.colorScheme.primary
+        FieldStatus.WEAK -> stringResource(R.string.magnetometer_status_weak) to MaterialTheme.colorScheme.secondary
     }
     Surface(
         color = color.copy(alpha = 0.1f),

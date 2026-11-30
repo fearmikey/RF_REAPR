@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.report
 
 import android.content.Intent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -15,6 +15,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.fearmikey.rf_reapr.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
@@ -30,12 +33,13 @@ fun ReportBuilderScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     var showProjectMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.error) {
         state.error?.let {
-            snackbar.showSnackbar("Couldn't generate the report: $it")
+            snackbar.showSnackbar(resources.getString(R.string.report_generate_failed, it))
             viewModel.clearResult()
         }
     }
@@ -52,7 +56,7 @@ fun ReportBuilderScreen(
                 setDataAndType(uri, if (uri.toString().endsWith(".pdf")) "application/pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, "Open Report"))
+            context.startActivity(Intent.createChooser(intent, resources.getString(R.string.report_open_chooser)))
             viewModel.clearResult()
         }
     }
@@ -61,16 +65,16 @@ fun ReportBuilderScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Report Builder") },
+                title = { Text(stringResource(R.string.report_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -79,7 +83,7 @@ fun ReportBuilderScreen(
         ) {
             item {
                 Text(
-                    "Report Details",
+                    stringResource(R.string.report_details),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 16.dp)
@@ -90,7 +94,7 @@ fun ReportBuilderScreen(
                 OutlinedTextField(
                     value = state.title,
                     onValueChange = { viewModel.updateTitle(it) },
-                    label = { Text("Report Title") },
+                    label = { Text(stringResource(R.string.report_report_title)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -99,7 +103,7 @@ fun ReportBuilderScreen(
                 OutlinedTextField(
                     value = state.auditorName,
                     onValueChange = { viewModel.updateAuditorName(it) },
-                    label = { Text("Auditor Name") },
+                    label = { Text(stringResource(R.string.report_auditor_name)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -108,23 +112,23 @@ fun ReportBuilderScreen(
                 OutlinedTextField(
                     value = state.executiveSummary,
                     onValueChange = { viewModel.updateSummary(it) },
-                    label = { Text("Executive Summary / Comments") },
+                    label = { Text(stringResource(R.string.report_executive_summary)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 4
                 )
             }
 
-            item { SectionHeader("Engagement", Icons.Default.Work) }
+            item { SectionHeader(stringResource(R.string.report_section_engagement), Icons.Default.Work) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box {
                         OutlinedButton(onClick = { showProjectMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(state.projectFilterName ?: "All data (no project filter)", modifier = Modifier.weight(1f))
+                            Text(state.projectFilterName ?: stringResource(R.string.report_all_data), modifier = Modifier.weight(1f))
                             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                         }
                         DropdownMenu(expanded = showProjectMenu, onDismissRequest = { showProjectMenu = false }) {
                             DropdownMenuItem(
-                                text = { Text("All data (no project filter)") },
+                                text = { Text(stringResource(R.string.report_all_data)) },
                                 onClick = { showProjectMenu = false; viewModel.setProjectFilter(null) }
                             )
                             state.availableProjects.forEach { project ->
@@ -136,45 +140,45 @@ fun ReportBuilderScreen(
                         }
                     }
                     Text(
-                        if (state.projectFilterId != null) "Scans, logs and findings below are limited to this project."
-                        else "Scans and logs from every project are listed. Findings are the ones recorded with no active project.",
+                        if (state.projectFilterId != null) stringResource(R.string.report_limited_to_project)
+                        else stringResource(R.string.report_all_projects_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            item { SectionHeader("Findings", Icons.Default.BugReport) }
+            item { SectionHeader(stringResource(R.string.label_findings), Icons.Default.BugReport) }
             item {
                 val counts = riskLevelSummary(state.reportFindings)
                 SelectionItem(
-                    title = "Include findings (${state.reportFindings.size})",
-                    subtitle = if (state.reportFindings.isEmpty()) "No findings to report for this selection" else counts,
+                    title = stringResource(R.string.report_include_findings, state.reportFindings.size),
+                    subtitle = if (state.reportFindings.isEmpty()) stringResource(R.string.report_no_findings) else counts,
                     isSelected = state.includeFindings,
                     onToggle = { viewModel.setIncludeFindings(!state.includeFindings) }
                 )
             }
             item {
                 SelectionItem(
-                    title = "Also list fixed and false-positive findings",
-                    subtitle = "${state.availableFindings.size - state.reportFindings.size} more when enabled; linked evidence and capture hashes are included either way",
+                    title = stringResource(R.string.report_include_resolved),
+                    subtitle = stringResource(R.string.report_include_resolved_more, state.availableFindings.size - state.reportFindings.size),
                     isSelected = state.includeResolvedFindings,
                     onToggle = { viewModel.setIncludeResolvedFindings(!state.includeResolvedFindings) }
                 )
             }
 
             // SECTIONS
-            item { SectionHeader("Network Scans", Icons.Default.Router) }
+            item { SectionHeader(stringResource(R.string.report_section_network_scans), Icons.Default.Router) }
             items(state.availableScans) { scan ->
                 SelectionItem(
-                    title = scan.networkName ?: "Unknown Network",
+                    title = scan.networkName ?: stringResource(R.string.report_unknown_network),
                     subtitle = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(scan.timestamp)),
                     isSelected = scan.id in state.selectedScanIds,
                     onToggle = { viewModel.toggleScan(scan.id) }
                 )
             }
 
-            item { SectionHeader("WiFi Spectrum Scans", Icons.Default.Wifi) }
+            item { SectionHeader(stringResource(R.string.report_section_wifi), Icons.Default.Wifi) }
             items(state.availableWifiScans) { scan ->
                 SelectionItem(
                     title = scan.summary,
@@ -184,7 +188,7 @@ fun ReportBuilderScreen(
                 )
             }
 
-            item { SectionHeader("Bluetooth Audit Scans", Icons.Default.Bluetooth) }
+            item { SectionHeader(stringResource(R.string.report_section_bluetooth), Icons.Default.Bluetooth) }
             items(state.availableBleScans) { scan ->
                 SelectionItem(
                     title = scan.summary,
@@ -194,7 +198,7 @@ fun ReportBuilderScreen(
                 )
             }
 
-            item { SectionHeader("iPerf Throughput Tests", Icons.Default.NetworkPing) }
+            item { SectionHeader(stringResource(R.string.report_section_iperf), Icons.Default.NetworkPing) }
             items(state.availableIperfTests) { test ->
                 SelectionItem(
                     title = test.summary,
@@ -204,7 +208,7 @@ fun ReportBuilderScreen(
                 )
             }
 
-            item { SectionHeader("SNMP Browser Results", Icons.Default.Router) }
+            item { SectionHeader(stringResource(R.string.report_section_snmp), Icons.Default.Router) }
             items(state.availableSnmpResults) { result ->
                 SelectionItem(
                     title = result.summary,
@@ -214,7 +218,7 @@ fun ReportBuilderScreen(
                 )
             }
 
-            item { SectionHeader("External Recon", Icons.Default.Language) }
+            item { SectionHeader(stringResource(R.string.report_section_external_recon), Icons.Default.Language) }
             items(state.availableExternalRecon) { result ->
                 SelectionItem(
                     title = result.summary,
@@ -224,7 +228,7 @@ fun ReportBuilderScreen(
                 )
             }
 
-            item { SectionHeader("Evidence Projects", Icons.Default.PhotoLibrary) }
+            item { SectionHeader(stringResource(R.string.report_section_evidence_projects), Icons.Default.PhotoLibrary) }
             items(state.availableProjects) { project ->
                 SelectionItem(
                     title = project.project.name,
@@ -234,17 +238,17 @@ fun ReportBuilderScreen(
                 )
             }
 
-            item { SectionHeader("Compliance Frameworks", Icons.AutoMirrored.Filled.Assignment) }
+            item { SectionHeader(stringResource(R.string.report_section_compliance), Icons.AutoMirrored.Filled.Assignment) }
             items(state.availableCompliance) { framework ->
                 SelectionItem(
                     title = framework.framework.title,
-                    subtitle = "Audit status for ${framework.framework.name}",
+                    subtitle = stringResource(R.string.report_audit_status_for, framework.framework.name),
                     isSelected = framework.framework.name in state.selectedComplianceIds,
                     onToggle = { viewModel.toggleCompliance(framework.framework.name) }
                 )
             }
 
-            item { SectionHeader("Event Logs", Icons.AutoMirrored.Filled.List) }
+            item { SectionHeader(stringResource(R.string.report_section_event_logs), Icons.AutoMirrored.Filled.List) }
             items(state.availableLogs) { log ->
                 SelectionItem(
                     title = "${log.type}: ${log.summary}",
@@ -266,7 +270,7 @@ fun ReportBuilderScreen(
                         enabled = !state.isGenerating
                     ) {
                         if (state.isGenerating) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                        else Text("Export PDF")
+                        else Text(stringResource(R.string.report_export_pdf))
                     }
                     Button(
                         onClick = { viewModel.generateReport(ReportFormat.DOCX) },
@@ -275,7 +279,7 @@ fun ReportBuilderScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                     ) {
                         if (state.isGenerating) CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                        else Text("Export Word")
+                        else Text(stringResource(R.string.report_export_word))
                     }
                 }
                 Spacer(modifier = Modifier.height(32.dp))

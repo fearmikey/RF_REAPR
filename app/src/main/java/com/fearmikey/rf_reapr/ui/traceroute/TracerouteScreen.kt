@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -84,16 +86,16 @@ fun TracerouteScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Visual Traceroute") },
+                title = { Text(stringResource(R.string.traceroute_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (hops.isNotEmpty()) {
                         IconButton(onClick = { result?.let { copy(it.toReport()) } }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.traceroute_copy_report))
                         }
                     }
                 }
@@ -109,7 +111,7 @@ fun TracerouteScreen(
             OutlinedTextField(
                 value = hostInput,
                 onValueChange = { hostInput = it },
-                label = { Text("Target Host / IP") },
+                label = { Text(stringResource(R.string.traceroute_target)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !isPassiveMode,
@@ -130,7 +132,7 @@ fun TracerouteScreen(
                 trailingIcon = {
                     if (isScanning) {
                         IconButton(onClick = { viewModel.stopTraceroute() }) {
-                            Icon(Icons.Default.Stop, contentDescription = "Stop", tint = Color.Red)
+                            Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.action_stop), tint = Color.Red)
                         }
                     } else {
                         IconButton(
@@ -140,12 +142,12 @@ fun TracerouteScreen(
                             },
                             enabled = hostInput.isNotBlank() && !isPassiveMode
                         ) {
-                            Icon(Icons.Default.Search, contentDescription = "Scan")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.traceroute_scan))
                         }
                     }
                 }
             )
-            com.fearmikey.rf_reapr.ui.components.ScopeWarning(hostInput)
+            com.fearmikey.rf_reapr.ui.components.ScopeWarning(hostInput, enforced = true)
 
             Row(
                 modifier = Modifier
@@ -158,7 +160,7 @@ fun TracerouteScreen(
                     SuggestionChip(onClick = { hostInput = target }, label = { Text(target) }, enabled = !isScanning)
                 }
                 VerticalDivider(modifier = Modifier.height(24.dp))
-                Text("Max hops", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.traceroute_max_hops), style = MaterialTheme.typography.labelMedium)
                 TracerouteMaxHopPresets.forEach { preset ->
                     FilterChip(
                         selected = maxHops == preset,
@@ -171,7 +173,7 @@ fun TracerouteScreen(
 
             if (isPassiveMode) {
                 Text(
-                    "Passive Mode (Stealth). Traceroute inhibited.",
+                    stringResource(R.string.traceroute_passive),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(vertical = 8.dp)
@@ -185,22 +187,27 @@ fun TracerouteScreen(
                     isScanning -> {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(
-                            text = "Tracing path to ${r.target}" + (r.targetIp?.takeIf { it != r.target }?.let { " ($it)" } ?: "") +
-                                "… hop ${hops.size} of max $maxHops",
+                            text = stringResource(
+                                R.string.traceroute_tracing,
+                                r.target,
+                                r.targetIp?.takeIf { it != r.target }?.let { " ($it)" } ?: "",
+                                hops.size,
+                                maxHops
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
                     r.isComplete -> SummaryBanner(reached = r.reachedDestination, hops = hops, target = r.target)
                     else -> Text(
-                        "Stopped after ${hops.size} hops",
+                        stringResource(R.string.traceroute_stopped, hops.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            LazyColumn(
+            ScrollbarLazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .scrollbar(listState),
@@ -239,15 +246,15 @@ private fun SummaryBanner(reached: Boolean, hops: List<TracerouteHop>, target: S
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(
-                    text = if (reached) "Reached $target in ${hops.size} hops" else "$target not reached",
+                    text = if (reached) stringResource(R.string.traceroute_reached, target, hops.size) else stringResource(R.string.traceroute_not_reached, target),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = buildString {
-                        finalHop?.avgMs?.let { append("End-to-end %.1f ms · ".format(it)) }
-                        append("$localHops local hop${if (localHops == 1) "" else "s"}")
-                        if (!reached) append(" · the target or a firewall may be dropping ICMP")
+                        finalHop?.avgMs?.let { append(stringResource(R.string.traceroute_end_to_end, "%.1f".format(it))).append(" · ") }
+                        append(pluralStringResource(R.plurals.traceroute_local_hops, localHops, localHops))
+                        if (!reached) append(" · ").append(stringResource(R.string.traceroute_icmp_hint))
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -341,7 +348,7 @@ fun HopItem(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = hop.ip ?: "* * *  (no reply)",
+                                text = hop.ip ?: stringResource(R.string.traceroute_no_reply),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontFamily = FontFamily.Monospace,
                                 color = if (hop.ip == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface
@@ -359,7 +366,7 @@ fun HopItem(
                                 color = color
                             )
                             hop.ip != null -> Text(
-                                "no direct reply",
+                                stringResource(R.string.traceroute_no_direct_reply),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -376,15 +383,15 @@ fun HopItem(
                     }
                     if (hop.ip != null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HopTag(if (hop.isPrivate) "LOCAL" else "PUBLIC", if (hop.isPrivate) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary)
-                            if (hop.isFinal) HopTag("DESTINATION", MaterialTheme.colorScheme.primary)
+                            HopTag(stringResource(if (hop.isPrivate) R.string.traceroute_tag_local else R.string.traceroute_tag_public), if (hop.isPrivate) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary)
+                            if (hop.isFinal) HopTag(stringResource(R.string.traceroute_tag_destination), MaterialTheme.colorScheme.primary)
                             val min = hop.minMs
                             val max = hop.maxMs
                             if (min != null && max != null && hop.rttSamples.size > 1) {
                                 HopTag("%.0f–%.0f ms".format(min, max), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             hop.lossPercent?.takeIf { it > 0f }?.let {
-                                HopTag("%.0f%% loss".format(it), MaterialTheme.colorScheme.error)
+                                HopTag(stringResource(R.string.traceroute_loss, "%.0f".format(it)), MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -393,7 +400,7 @@ fun HopItem(
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 hop.ip?.let { ip ->
                     DropdownMenuItem(
-                        text = { Text("Copy IP") },
+                        text = { Text(stringResource(R.string.traceroute_copy_ip)) },
                         leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
@@ -402,7 +409,7 @@ fun HopItem(
                     )
                     hop.hostname?.let { name ->
                         DropdownMenuItem(
-                            text = { Text("Copy hostname") },
+                            text = { Text(stringResource(R.string.traceroute_copy_hostname)) },
                             leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                             onClick = {
                                 menuExpanded = false
@@ -411,7 +418,7 @@ fun HopItem(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Ping this hop") },
+                        text = { Text(stringResource(R.string.traceroute_ping_hop)) },
                         leadingIcon = { Icon(Icons.Default.NetworkCheck, contentDescription = null) },
                         onClick = {
                             menuExpanded = false

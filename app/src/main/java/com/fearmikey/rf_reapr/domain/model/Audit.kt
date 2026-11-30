@@ -27,6 +27,21 @@ enum class AuditCheck(
         "Probes well-known check servers for captive portals, transparent proxies and TLS interception.",
         FindingTools.CAPTIVE_PORTAL, active = false
     ),
+    GATEWAY(
+        "Gateway integrity",
+        "Signs of ARP spoofing: another host claiming the gateway's address, or an unexpected first router hop.",
+        FindingTools.ARP, active = false
+    ),
+    BLUETOOTH(
+        "Bluetooth trackers",
+        "Listens for 15 seconds for AirTag, SmartTag, Tile and similar item trackers nearby. Nothing is sent.",
+        FindingTools.BLE, active = false
+    ),
+    CELLULAR(
+        "Cellular network",
+        "Reads the serving and neighbouring cells for 2G downgrades and fake-base-station indicators.",
+        FindingTools.CELLULAR, active = false
+    ),
     DNS(
         "DNS resolver security",
         "Compares the network's resolver with DNS-over-HTTPS: hijacking, NXDOMAIN rewriting, DNSSEC, rebinding.",
@@ -63,7 +78,7 @@ enum class AuditPreset(val label: String, val description: String, val checks: S
     QUICK_POSTURE(
         "Network posture",
         "Is this network safe to use? Wi-Fi, interception, DNS and the gateway.",
-        setOf(AuditCheck.WIFI, AuditCheck.CAPTIVE_PORTAL, AuditCheck.DNS, AuditCheck.UPNP)
+        setOf(AuditCheck.WIFI, AuditCheck.CAPTIVE_PORTAL, AuditCheck.GATEWAY, AuditCheck.DNS, AuditCheck.UPNP)
     ),
     LAN_ASSESSMENT(
         "LAN assessment",
@@ -71,7 +86,16 @@ enum class AuditPreset(val label: String, val description: String, val checks: S
         setOf(AuditCheck.DISCOVERY, AuditCheck.PORTS, AuditCheck.TLS, AuditCheck.SNMP, AuditCheck.UPNP)
     ),
     FULL("Full audit", "Every check, in one pass.", AuditCheck.entries.toSet()),
-    PASSIVE("Passive only", "Nothing is sent to other devices on the LAN.", setOf(AuditCheck.WIFI, AuditCheck.CAPTIVE_PORTAL));
+    SURROUNDINGS(
+        "RF surroundings",
+        "What is in the air around you: Wi-Fi, Bluetooth trackers and the cellular network.",
+        setOf(AuditCheck.WIFI, AuditCheck.BLUETOOTH, AuditCheck.CELLULAR)
+    ),
+    PASSIVE(
+        "Passive only",
+        "Nothing is sent to other devices on the LAN.",
+        setOf(AuditCheck.WIFI, AuditCheck.CAPTIVE_PORTAL, AuditCheck.GATEWAY, AuditCheck.BLUETOOTH, AuditCheck.CELLULAR)
+    );
 }
 
 enum class PortDepth(val label: String, val detail: String) {

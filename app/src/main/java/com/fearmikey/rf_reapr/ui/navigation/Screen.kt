@@ -104,6 +104,7 @@ sealed class Screen(val route: String) {
     }
 
     // Log Screens
+    data object ScanLogs : Screen("logs")
     data object WifiLogs : Screen("logs/wifi")
     data object BleLogs : Screen("logs/ble")
     data object PortLogs : Screen("logs/port")

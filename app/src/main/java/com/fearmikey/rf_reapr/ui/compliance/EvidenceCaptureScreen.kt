@@ -21,7 +21,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +54,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.fearmikey.rf_reapr.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,11 +109,11 @@ fun EvidenceCaptureScreen(
                 title = { 
                     Column {
                         Text(
-                            text = currentFolder?.name ?: "Capture Evidence",
+                            text = currentFolder?.name ?: stringResource(R.string.evidence_capture_title),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = currentProject?.name ?: "No Project",
+                            text = currentProject?.name ?: stringResource(R.string.evidence_capture_no_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -118,15 +121,15 @@ fun EvidenceCaptureScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showProjectSettings = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Project Settings")
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.evidence_capture_project_settings))
                     }
                     IconButton(onClick = { showFolderSelector = true }) {
-                        Icon(Icons.Default.CreateNewFolder, contentDescription = "Select Folder")
+                        Icon(Icons.Default.CreateNewFolder, contentDescription = stringResource(R.string.evidence_capture_select_folder))
                     }
                 }
             )
@@ -227,12 +230,12 @@ fun EvidenceCaptureScreen(
                 var newProjectName by remember { mutableStateOf("") }
                 AlertDialog(
                     onDismissRequest = onBack,
-                    title = { Text("Create First Project") },
+                    title = { Text(stringResource(R.string.evidence_capture_create_first_project)) },
                     text = {
                         OutlinedTextField(
                             value = newProjectName,
                             onValueChange = { newProjectName = it },
-                            label = { Text("Project Name") },
+                            label = { Text(stringResource(R.string.evidence_capture_project_name)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -241,10 +244,10 @@ fun EvidenceCaptureScreen(
                         Button(
                             onClick = { if (newProjectName.isNotBlank()) viewModel.createProject(newProjectName) },
                             enabled = newProjectName.isNotBlank()
-                        ) { Text("Create") }
+                        ) { Text(stringResource(R.string.evidence_capture_create)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = onBack) { Text("Cancel") }
+                        TextButton(onClick = onBack) { Text(stringResource(R.string.action_cancel)) }
                     }
                 )
             }
@@ -275,7 +278,7 @@ fun PermissionDeniedContent(
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "HARDWARE ACCESS BLOCKED",
+            text = stringResource(R.string.evidence_capture_access_blocked_title),
             color = Color.White,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -286,7 +289,7 @@ fun PermissionDeniedContent(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "Evidence capture requires direct access to the Camera and Location sensors for verifiable audit logging.\n\nPlease grant permissions to proceed.",
+            text = stringResource(R.string.evidence_capture_access_blocked_body),
             color = Color.Gray,
             fontSize = 14.sp,
             fontFamily = FontFamily.Monospace,
@@ -305,7 +308,7 @@ fun PermissionDeniedContent(
             shape = RoundedCornerShape(8.dp)
         ) {
             Text(
-                text = "GRANT ACCESS",
+                text = stringResource(R.string.evidence_capture_grant_access),
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
             )
@@ -325,18 +328,18 @@ fun ProjectSelectorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isCreating) "New Project" else "Select Project") },
+        title = { Text(stringResource(if (isCreating) R.string.evidence_capture_new_project else R.string.evidence_capture_select_project)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (isCreating) {
                     OutlinedTextField(
                         value = newProjectName,
                         onValueChange = { newProjectName = it },
-                        label = { Text("Project Name") },
+                        label = { Text(stringResource(R.string.evidence_capture_project_name)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                    ScrollbarLazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
                         items(projects) { project ->
                             ListItem(
                                 headlineContent = { Text(project.name) },
@@ -353,14 +356,14 @@ fun ProjectSelectorDialog(
                 Button(
                     onClick = { if (newProjectName.isNotBlank()) onCreateProject(newProjectName) },
                     enabled = newProjectName.isNotBlank()
-                ) { Text("Create") }
+                ) { Text(stringResource(R.string.evidence_capture_create)) }
             } else {
-                Button(onClick = { isCreating = true }) { Text("New Project") }
+                Button(onClick = { isCreating = true }) { Text(stringResource(R.string.evidence_capture_new_project)) }
             }
         },
         dismissButton = {
             TextButton(onClick = { if (isCreating) isCreating = false else onDismiss() }) {
-                Text(if (isCreating) "Cancel" else "Exit Camera")
+                Text(stringResource(if (isCreating) R.string.action_cancel else R.string.evidence_capture_exit_camera))
             }
         }
     )
@@ -376,6 +379,7 @@ fun CameraContent(
     onCameraError: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val evidenceList by viewModel.evidenceList.collectAsStateWithLifecycle()
     val isCapturing by viewModel.isCapturing.collectAsStateWithLifecycle()
@@ -474,7 +478,7 @@ fun CameraContent(
 
                     } catch (e: Exception) {
                         Log.e("EvidenceCapture", "Failed to bind camera use cases", e)
-                        onCameraError("Camera failed to start: ${e.message ?: "Unknown error"}")
+                        onCameraError(resources.getString(R.string.evidence_capture_camera_failed, e.message ?: resources.getString(R.string.evidence_capture_unknown_error)))
                     }
                 }, ContextCompat.getMainExecutor(ctx))
                 previewView
@@ -492,7 +496,7 @@ fun CameraContent(
                     ImageCapture.FLASH_MODE_AUTO -> Icons.Default.FlashAuto
                     else -> Icons.Default.FlashOff
                 },
-                contentDescription = "Flash Mode",
+                contentDescription = stringResource(R.string.evidence_capture_flash_mode),
                 tint = Color.White
             )
         }
@@ -579,7 +583,7 @@ fun CameraContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp),
-                placeholder = { Text("Add capture notes...", color = Color.White.copy(alpha = 0.6f)) },
+                placeholder = { Text(stringResource(R.string.evidence_capture_notes_placeholder), color = Color.White.copy(alpha = 0.6f)) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
@@ -608,7 +612,7 @@ fun CameraContent(
 
                                 override fun onError(exception: ImageCaptureException) {
                                     Log.e("EvidenceCapture", "Image capture failed", exception)
-                                    onCameraError("Capture failed: ${exception.message ?: "Unknown error"}")
+                                    onCameraError(resources.getString(R.string.evidence_capture_failed, exception.message ?: resources.getString(R.string.evidence_capture_unknown_error)))
                                 }
                             }
                         )
@@ -619,7 +623,7 @@ fun CameraContent(
                     if (isCapturing) {
                         CircularProgressIndicator(color = Color.White)
                     } else {
-                        Icon(Icons.Default.Camera, contentDescription = "Capture", tint = Color.White, modifier = Modifier.size(40.dp))
+                        Icon(Icons.Default.Camera, contentDescription = stringResource(R.string.evidence_capture_capture), tint = Color.White, modifier = Modifier.size(40.dp))
                     }
                 }
             }
@@ -665,7 +669,7 @@ fun EvidenceThumbnail(
             onClick = { onDelete(evidence) },
             modifier = Modifier.align(Alignment.TopEnd).size(24.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape)
         ) {
-            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = Color.White, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -676,15 +680,15 @@ fun FolderSelectorDialog(folders: List<EvidenceFolder>, onFolderSelected: (Evide
     var isCreating by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Project Folders") },
+        title = { Text(stringResource(R.string.evidence_capture_project_folders)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (isCreating) {
-                    OutlinedTextField(value = newFolderName, onValueChange = { newFolderName = it }, label = { Text("New Folder Name") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = newFolderName, onValueChange = { newFolderName = it }, label = { Text(stringResource(R.string.evidence_capture_new_folder_name)) }, modifier = Modifier.fillMaxWidth())
                 } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                    ScrollbarLazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
                         item {
-                            ListItem(headlineContent = { Text("Root (No Folder)") }, modifier = Modifier.clickable { onFolderSelected(null) }, leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) })
+                            ListItem(headlineContent = { Text(stringResource(R.string.evidence_capture_root)) }, modifier = Modifier.clickable { onFolderSelected(null) }, leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) })
                         }
                         items(folders) { folder ->
                             ListItem(headlineContent = { Text(folder.name) }, modifier = Modifier.clickable { onFolderSelected(folder) }, leadingContent = { Icon(Icons.Default.FolderSpecial, contentDescription = null) })
@@ -695,13 +699,13 @@ fun FolderSelectorDialog(folders: List<EvidenceFolder>, onFolderSelected: (Evide
         },
         confirmButton = {
             if (isCreating) {
-                Button(onClick = { if (newFolderName.isNotBlank()) onCreateFolder(newFolderName) }, enabled = newFolderName.isNotBlank()) { Text("Create") }
+                Button(onClick = { if (newFolderName.isNotBlank()) onCreateFolder(newFolderName) }, enabled = newFolderName.isNotBlank()) { Text(stringResource(R.string.evidence_capture_create)) }
             } else {
-                Button(onClick = { isCreating = true }) { Text("New Folder") }
+                Button(onClick = { isCreating = true }) { Text(stringResource(R.string.evidence_capture_new_folder)) }
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (isCreating) isCreating = false else onDismiss() }) { Text(if (isCreating) "Cancel" else "Close") }
+            TextButton(onClick = { if (isCreating) isCreating = false else onDismiss() }) { Text(stringResource(if (isCreating) R.string.action_cancel else R.string.action_close)) }
         }
     )
 }

@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.0] - 2026-11-30
+
+### Added
+- **Data protection**:
+    - API keys are encrypted at rest with an Android Keystore key (AES-256-GCM). Keys saved by earlier versions are encrypted in place on first start.
+    - **App lock** (optional): unlock with biometrics or the device screen lock.
+    - **Screenshot blocking** (optional): hides the app from screenshots, screen recording and the recents preview.
+    - **Database encryption** (optional): the local database can be encrypted with SQLCipher; the key is protected by the Android Keystore.
+- **Strict scope** (optional): tools refuse targets outside the active project's authorized scope instead of only warning.
+- **Finding classification**: optional CVSS 3.1 vector/score and CWE on findings, included in exports and reports.
+- **Port Scanner**: read-only probes for common UDP services (DNS, TFTP, NTP, NetBIOS, SNMP, IPMI, SSDP, mDNS, CoAP).
+- **Audit Mode**: new checks for gateway integrity, Bluetooth trackers and the cellular connection, plus a self-contained HTML report.
+- **Audit History**: recycle bin for deleted audit runs.
+- **Scan Logs** screen that collects the per-tool log views in one place.
+- **Cross-tool workflow**: an app-wide "new findings" notice with a shortcut to Findings, "Re-test with <tool>" on findings, next-step shortcuts for discovered hosts (Port Scanner and Audit Mode), and an open-findings summary and Passive Mode prompt on the main menu.
+- **Main Menu**: grid (tile) layout in addition to the list.
+- **Store listing**: icon, feature graphic and screenshots for F-Droid.
+
+### Changed
+- **Privacy**: Android Auto Backup and device-to-device transfer are disabled (`allowBackup="false"`, everything excluded), so the database, evidence and settings no longer leave the device that way. The in-app encrypted backup is the only export path.
+- **Defaults**: dark theme and the grid menu layout are the defaults for new installs; existing preferences are kept.
+- **Tool names**: "DHCP Monitor" is now "Network Monitor" and "Cloud Recon (Shodan)" is now "Shodan Recon". Favorites are stored by stable tool id and are migrated automatically.
+- **Localization groundwork**: all user-facing text moved into string resources (English only for now), with proper plural forms for counts.
+- **Network Discovery**: prefers the IPv4 gateway when the network reports several.
+- **Database**: schema v20 with non-destructive migrations (18 → 19 → 20).
+- **Permissions**: adds `USE_BIOMETRIC` for the optional app lock.
+- **Build**: adds `net.zetetic:sqlcipher-android` 4.17.0 (Maven Central); GitHub Actions CI workflow for unit tests and lint.
+- **Testing**: 295 unit tests; instrumented migration tests through v20 and a database encryption round-trip test.
+
+### Fixed
+- Clipped "Simplify View" switch in Settings.
+- Status bar icons were unreadable on the splash and permission screens in light mode.
+- Audit result row layout, the port scan time estimate, keyboard/Tab handling in the New project dialog and the accessibility label of the mode switch.
+
+### Removed
+- Unused template launcher bitmaps (`mipmap-*dpi/*.webp`); the adaptive vector icon is used everywhere.
+- The camera shortcut alias is disabled, so RF-REAPR no longer appears as a system camera app.
+
 ## [1.6.2] - 2026-11-25
 
 ### Fixed

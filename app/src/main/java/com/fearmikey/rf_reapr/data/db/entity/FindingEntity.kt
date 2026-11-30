@@ -33,5 +33,9 @@ data class FindingEntity(
     val firstSeen: Long,
     val lastSeen: Long,
     val occurrences: Int = 1,
-    val notes: String? = null
+    val notes: String? = null,
+    /** v20: canonical CVSS 3.1 base vector (the score is derived, never stored). */
+    val cvssVector: String? = null,
+    /** v20: CWE weakness id. */
+    val cwe: Int? = null
 )

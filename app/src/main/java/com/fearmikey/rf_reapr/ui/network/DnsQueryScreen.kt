@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.DnsResolver
 import com.fearmikey.rf_reapr.domain.service.DnsInput
 import com.fearmikey.rf_reapr.domain.service.DnsQueryResult
@@ -54,9 +56,10 @@ fun DnsQueryScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.dns_query_copied)
     val copy: (String) -> Unit = {
         clipboard.setText(AnnotatedString(it))
-        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
     }
     val runQuery: () -> Unit = {
         viewModel.query()
@@ -67,23 +70,23 @@ fun DnsQueryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("DNS Query Tool") },
+                title = { Text(stringResource(R.string.dns_query_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (results.isNotEmpty()) {
                         IconButton(onClick = { copy(viewModel.resultsAsText()) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy all results")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.dns_query_copy_all))
                         }
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -95,7 +98,7 @@ fun DnsQueryScreen(
                     OutlinedTextField(
                         value = domain,
                         onValueChange = viewModel::setDomain,
-                        label = { Text("Domain or IP (for reverse lookup)") },
+                        label = { Text(stringResource(R.string.dns_query_domain_label)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = domain.isNotBlank() && !domainValid,
@@ -109,7 +112,7 @@ fun DnsQueryScreen(
                         trailingIcon = {
                             if (domain.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.setDomain("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear")
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear))
                                 }
                             }
                         }
@@ -147,9 +150,9 @@ fun DnsQueryScreen(
                     }
                     Text(
                         text = if (resolver == DnsResolver.DEVICE) {
-                            "Uses this device's resolver (works for local hostnames; A/AAAA only)."
+                            stringResource(R.string.dns_query_resolver_device)
                         } else {
-                            "Sends the query to ${resolver.label} over HTTPS (DNS-over-HTTPS)."
+                            stringResource(R.string.dns_query_resolver_doh, resolver.label)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -164,7 +167,7 @@ fun DnsQueryScreen(
                         } else {
                             Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Query")
+                            Text(stringResource(R.string.dns_query_run))
                         }
                     }
                 }
@@ -196,7 +199,7 @@ private fun DnsResultCard(result: DnsQueryResult, onCopy: (String) -> Unit) {
                 )
                 if (result.authenticated) {
                     Spacer(Modifier.width(8.dp))
-                    Icon(Icons.Default.VerifiedUser, contentDescription = "DNSSEC validated", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.VerifiedUser, contentDescription = stringResource(R.string.dns_query_dnssec_validated), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                     Text(" DNSSEC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.weight(1f))
@@ -206,12 +209,12 @@ private fun DnsResultCard(result: DnsQueryResult, onCopy: (String) -> Unit) {
             result.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (result.answers.isEmpty() && result.error == null) {
                 Text(
-                    if (result.status == 3) "Domain does not exist" else "No records of this type",
+                    stringResource(if (result.status == 3) R.string.dns_query_nxdomain else R.string.dns_query_no_records),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 result.authority.firstOrNull()?.let {
-                    Text("Authority: ${it.data}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                    Text(stringResource(R.string.dns_query_authority, it.data), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                 }
             }
             SelectionContainer {
@@ -220,7 +223,7 @@ private fun DnsResultCard(result: DnsQueryResult, onCopy: (String) -> Unit) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(onClickLabel = "Copy record") { onCopy(record.data) },
+                                .clickable(onClickLabel = stringResource(R.string.dns_query_copy_record)) { onCopy(record.data) },
                             verticalAlignment = Alignment.Top
                         ) {
                             Text(
@@ -263,12 +266,12 @@ private fun EmailSecurityCard(report: EmailSecurityReport) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (healthy) Icons.Default.VerifiedUser else Icons.Default.Warning, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Email spoofing protection", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dns_query_email_protection), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
-            Text("SPF: ${report.spfAll ?: if (report.spfRecord == null) "missing" else "present"}", style = MaterialTheme.typography.bodySmall)
-            Text("DMARC: ${report.dmarcPolicy?.let { "p=$it" } ?: if (report.dmarcRecord == null) "missing" else "present"}", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.dns_query_spf, report.spfAll ?: stringResource(if (report.spfRecord == null) R.string.dns_query_missing else R.string.dns_query_present)), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.dns_query_dmarc, report.dmarcPolicy?.let { "p=$it" } ?: stringResource(if (report.dmarcRecord == null) R.string.dns_query_missing else R.string.dns_query_present)), style = MaterialTheme.typography.bodySmall)
             if (healthy) {
-                Text("SPF hard-fails and DMARC is enforced.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.dns_query_healthy), style = MaterialTheme.typography.bodySmall)
             } else {
                 report.findings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
             }

@@ -1,7 +1,7 @@
 package com.fearmikey.rf_reapr.ui.compliance
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -11,9 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.ComplianceFramework
 import com.fearmikey.rf_reapr.ui.theme.RF_REAPRTheme
 
@@ -39,16 +41,16 @@ private fun ComplianceChecklistsContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Compliance Frameworks") },
+                title = { Text(stringResource(R.string.checklists_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -57,7 +59,7 @@ private fun ComplianceChecklistsContent(
         ) {
             item {
                 Text(
-                    "Select a framework to begin auditing.",
+                    stringResource(R.string.checklists_select_framework),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )

@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for RF screens: Bluetooth, WPS, GATT, cellular, Wi-Fi, SDR, NFC, surveys, HID, USB, magnetometer -->
+<resources>
+    <!-- Bluetooth Proximity Finder -->
+    <string name="bluetooth_how_it_works_title">How it works</string>
+    <string name="bluetooth_info_passive_title">Passive mode (stealthy)</string>
+    <string name="bluetooth_info_passive_body">Only listens for advertisements. Nothing is transmitted, but many devices won\'t report a name.</string>
+    <string name="bluetooth_info_active_title">Active mode (discovery)</string>
+    <string name="bluetooth_info_active_body">Sends scan requests and runs Classic Bluetooth discovery for better names, but your phone becomes visible to monitoring tools.</string>
+    <string name="bluetooth_info_tracker_title">Tracker detection</string>
+    <string name="bluetooth_info_tracker_body">AirTags/Find My, Samsung SmartTag, Tile, Chipolo and Google Find My tags are flagged. A tracker that stays near you for 10+ minutes raises an alert.</string>
+    <string name="bluetooth_info_distance_title">Distance</string>
+    <string name="bluetooth_info_distance_body">Estimated from signal strength (and advertised TX power when available). Walls and bodies distort it, so watch the trend rather than the number.</string>
+    <string name="bluetooth_got_it">Got it</string>
+    <string name="bluetooth_title">Bluetooth Proximity Finder</string>
+    <string name="bluetooth_title_locating">Locating device</string>
+    <string name="bluetooth_cd_info">Info</string>
+    <string name="bluetooth_mode_active">Active discovery</string>
+    <string name="bluetooth_mode_passive">Passive (stealth)</string>
+    <plurals name="bluetooth_scanning_count">
+        <item quantity="one">Scanning · %1$d device</item>
+        <item quantity="other">Scanning · %1$d devices</item>
+    </plurals>
+    <string name="bluetooth_scan_paused">Scan paused</string>
+    <string name="bluetooth_cd_pause_scan">Pause scan</string>
+    <string name="bluetooth_cd_start_scan">Start scan</string>
+    <string name="bluetooth_tracker_following">Tracker may be following you</string>
+    <string name="bluetooth_follower_line">%1$s · %2$s · %3$d min</string>
+    <string name="bluetooth_locate_it">Locate it</string>
+    <string name="bluetooth_filter_hint">Filter by name, MAC or vendor</string>
+    <string name="bluetooth_cd_clear_filter">Clear filter</string>
+    <string name="bluetooth_trackers_count">Trackers (%1$d)</string>
+    <string name="bluetooth_trackers">Trackers</string>
+    <string name="bluetooth_scan_is_paused">Scan is paused.</string>
+    <string name="bluetooth_no_match">No devices match.</string>
+    <string name="bluetooth_searching_nearby">Searching for nearby devices…</string>
+    <string name="bluetooth_track_manual">Track a MAC address manually</string>
+    <string name="bluetooth_cd_track">Track</string>
+    <string name="bluetooth_unnamed_device">Unnamed device</string>
+    <string name="bluetooth_classic">Classic</string>
+    <string name="bluetooth_rotating">rotating</string>
+    <string name="bluetooth_now">now</string>
+    <string name="bluetooth_seconds_ago">%1$ds ago</string>
+    <string name="bluetooth_signal_lost">Signal lost for %1$ds. The device may be out of range, asleep, or has rotated its address.</string>
+    <string name="bluetooth_status_paused">Paused</string>
+    <string name="bluetooth_status_lost">LOST</string>
+    <string name="bluetooth_status_searching">Searching…</string>
+    <string name="bluetooth_status_very_hot">VERY HOT</string>
+    <string name="bluetooth_status_hot">HOT</string>
+    <string name="bluetooth_status_warm">WARM</string>
+    <string name="bluetooth_status_cold">COLD</string>
+    <string name="bluetooth_trend_closer">Getting closer</string>
+    <string name="bluetooth_trend_farther">Moving away</string>
+    <string name="bluetooth_trend_steady">Steady</string>
+    <string name="bluetooth_walk_hint">Walk slowly and turn around: your body blocks the signal, so the reading is strongest when you face the device.</string>
+    <string name="bluetooth_inspect_gatt">Inspect GATT services (connects to the device)</string>
+    <string name="bluetooth_pause">Pause</string>
+    <string name="bluetooth_resume">Resume</string>
+    <string name="bluetooth_change_target">Change target</string>
+    <string name="bluetooth_cd_disable_vibration">Disable vibration</string>
+    <string name="bluetooth_cd_enable_vibration">Enable vibration</string>
+
+    <!-- WPS PIN Calculator -->
+    <string name="wps_title">WPS PIN Calculator</string>
+    <string name="wps_disclaimer">For auditing routers you own or are authorized to test. Default WPS PINs are a known weakness; if any apply to your router, disable WPS. Guessing PINs on networks you don\'t control is illegal in most places.</string>
+    <string name="wps_bssid_label">Target BSSID (MAC Address)</string>
+    <string name="wps_vendor">Vendor: %1$s</string>
+    <string name="wps_invalid_mac">Invalid MAC Address format</string>
+    <string name="wps_candidate_pins">Candidate default PINs</string>
+    <string name="wps_cd_copy_pin">Copy PIN</string>
+    <string name="wps_enter_mac_hint">Enter a router\'s MAC address to calculate known vulnerable default WPS PINs.</string>
+
+    <!-- GATT Inspector -->
+    <string name="gatt_title">GATT Inspector</string>
+    <string name="gatt_cd_inspect_again">Inspect again</string>
+    <string name="gatt_connect_title">Connect to this device?</string>
+    <string name="gatt_connect_body">RF-REAPR will open a Bluetooth LE connection, list the device\'s services and characteristics, read its standard information values (name, model, firmware, battery) and disconnect. It never writes to the device, never subscribes to notifications and never starts pairing.</string>
+    <string name="gatt_connect_warning">Connecting is an active step the device\'s owner can notice. Only inspect devices you own or are authorized to test.</string>
+    <string name="gatt_active_project">Active project: %1$s. Bluetooth devices can\'t be matched against its network scope, so confirm this one is covered.</string>
+    <string name="gatt_connect_and_inspect">Connect and inspect</string>
+    <string name="gatt_permission_denied">The Nearby devices permission was denied, so RF-REAPR can\'t connect. Grant it in the app\'s system settings and try again.</string>
+    <string name="gatt_no_findings_bonded">This device is already paired with the phone, so what it exposes to strangers couldn\'t be assessed.</string>
+    <string name="gatt_no_findings_unpaired">Nothing notable is exposed to an unpaired connection. This only covers what the service list reveals.</string>
+    <string name="gatt_services_count">Services (%1$d)</string>
+    <string name="gatt_phase_connecting">Connecting…</string>
+    <string name="gatt_phase_discovering">Discovering services…</string>
+    <string name="gatt_phase_reading">Reading device information…</string>
+    <string name="gatt_phase_done">Inspection complete, disconnected</string>
+    <string name="gatt_phase_failed">Inspection failed</string>
+    <string name="gatt_summary">%1$d services · %2$d characteristics · %3$s</string>
+    <string name="gatt_paired">paired with this phone</string>
+    <string name="gatt_not_paired">not paired</string>
+    <string name="gatt_no_properties">no properties</string>
+
+    <!-- Cellular Tower Recon -->
+    <string name="cellular_title">Cellular Tower Recon</string>
+    <string name="cellular_permissions_needed">Location and phone-state permissions are needed to read cell towers.</string>
+    <string name="cellular_operator">Operator: %1$s</string>
+    <string name="cellular_unknown">unknown</string>
+    <string name="cellular_summary">%1$d cells · %2$d serving cells this session · refreshes every 5 s</string>
+    <string name="cellular_no_info">No cell information available.</string>
+    <string name="cellular_no_info_hint">Check that a SIM is inserted, location is on, and airplane mode is off.</string>
+    <string name="cellular_serving">SERVING</string>
+    <string name="cellular_neighbour">neighbour</string>
+    <string name="cellular_bandwidth_wide">%1$s MHz wide</string>
+    <string name="cellular_timing_advance">Timing advance ≈ %1$s m from tower</string>
+
+    <!-- Wi-Fi spectrum analyzer -->
+    <string name="wifi_title">WiFi Spectrum Analyzer</string>
+    <string name="wifi_start_scan">Start WiFi Scan</string>
+    <string name="wifi_import_scan_log">Import Scan Log (JSON)</string>
+    <string name="wifi_stop_scan">Stop Scan</string>
+    <string name="wifi_status_off">Wi-Fi is off. Turn it on (or enable Wi-Fi scanning in location settings).</string>
+    <string name="wifi_status_throttled">Android is throttling scans (4 per 2 min); showing cached results. Refreshes every 30 s.</string>
+    <plurals name="wifi_status_live">
+        <item quantity="one">Live: %1$d AP · refreshes every 30 s</item>
+        <item quantity="other">Live: %1$d APs · refreshes every 30 s</item>
+    </plurals>
+    <string name="wifi_status_scanning">Scanning for nearby access points…</string>
+    <string name="wifi_simplify_view">Simplify View</string>
+    <string name="wifi_simplify_view_desc">Group duplicate SSIDs &amp; limit labels to the strongest signals</string>
+    <string name="wifi_access_points_count">Access Points (%1$d)</string>
+    <string name="wifi_filter_hint">Filter by SSID, BSSID or vendor</string>
+    <string name="wifi_security_overview">Security overview</string>
+    <!-- %1$s and %2$s are the wifi_radio_count / wifi_network_count plurals. -->
+    <string name="wifi_radios_networks">%1$s · %2$s</string>
+    <string name="wifi_radios_networks_hidden">%1$s · %2$s · %3$d hidden</string>
+    <plurals name="wifi_radio_count">
+        <item quantity="one">%1$d radio</item>
+        <item quantity="other">%1$d radios</item>
+    </plurals>
+    <plurals name="wifi_network_count">
+        <item quantity="one">%1$d network</item>
+        <item quantity="other">%1$d networks</item>
+    </plurals>
+    <plurals name="wifi_evil_twin_aps">
+        <item quantity="one">%1$d possible evil-twin AP</item>
+        <item quantity="other">%1$d possible evil-twin APs</item>
+    </plurals>
+    <string name="wifi_weak_open">%1$d open</string>
+    <string name="wifi_weak_wps">%1$d with WPS</string>
+    <string name="wifi_no_weak">No open, WEP or WPS networks nearby</string>
+    <string name="wifi_weak_list">Weak: %1$s</string>
+    <string name="wifi_support_wpa3">%1$d support WPA3</string>
+    <string name="wifi_best_channel">Best %1$s channel: %2$s (%3$s)</string>
+    <string name="wifi_hidden_ssid">[Hidden SSID]</string>
+    <string name="wifi_bssid">BSSID: %1$s</string>
+    <string name="wifi_signal_freq">Signal: %1$s dBm | Freq: %2$s MHz</string>
+    <string name="wifi_signal_freq_channel">Signal: %1$s dBm | Freq: %2$s MHz | Ch: %3$s</string>
+    <string name="wifi_connected">Connected</string>
+    <string name="wifi_possible_evil_twin">POSSIBLE EVIL TWIN</string>
+    <string name="wifi_possible_evil_twin_reason">POSSIBLE EVIL TWIN: %1$s</string>
+    <string name="wifi_cd_show_on_graph">Show on graph</string>
+    <string name="wifi_cd_hide_from_graph">Hide from graph</string>
+    <string name="wifi_spectrum_24">2.4 GHz Spectrum</string>
+    <string name="wifi_spectrum_5">5 GHz Spectrum</string>
+    <string name="wifi_spectrum_6">6 GHz Spectrum</string>
+    <string name="wifi_graph_axes">Y-axis: Signal Strength (dBm) | X-axis: Channel Number</string>
+    <plurals name="wifi_labels_hidden">
+        <item quantity="one">%1$d label hidden to reduce clutter — curves are still shown, or turn off \"Simplify View\" to see all</item>
+        <item quantity="other">%1$d labels hidden to reduce clutter — curves are still shown, or turn off \"Simplify View\" to see all</item>
+    </plurals>
+
+    <!-- SDR controller -->
+    <string name="sdr_preset_fm_radio">FM radio</string>
+    <string name="sdr_preset_airband">Airband</string>
+    <string name="sdr_preset_2m_ham">2 m ham</string>
+    <string name="sdr_preset_marine_16">Marine 16</string>
+    <string name="sdr_preset_weather">Weather</string>
+    <string name="sdr_title">SDR Controller</string>
+    <string name="sdr_cd_disconnect">Disconnect</string>
+    <string name="sdr_connect_intro">Connect to an rtl_tcp server: the RTL-SDR driver app on this phone (USB OTG dongle), or a computer on your network running rtl_tcp -a 0.0.0.0.</string>
+    <string name="sdr_host">Host</string>
+    <string name="sdr_port">Port</string>
+    <string name="sdr_connecting">Connecting…</string>
+    <string name="sdr_connect">Connect to rtl_tcp</string>
+    <string name="sdr_launch_driver">Launch RTL-SDR driver app</string>
+    <string name="sdr_start_driver_hint">Start the driver first and leave it listening on the host/port above.</string>
+    <string name="sdr_frequency">Frequency</string>
+    <string name="sdr_tune">Tune</string>
+    <string name="sdr_tap_to_tune">Tap the spectrum to tune there.</string>
+    <string name="sdr_strongest_signal">Strongest signal</string>
+    <string name="sdr_gain_auto">Gain: Auto</string>
+    <string name="sdr_gain_db">Gain: %1$d dB</string>
+    <string name="sdr_sample_rate">Sample rate (MS/s)</string>
+    <string name="sdr_hide_advanced">Hide advanced</string>
+    <string name="sdr_advanced">Advanced</string>
+    <string name="sdr_frequency_correction">Frequency correction</string>
+    <string name="sdr_set">Set</string>
+    <string name="sdr_bias_t_power">Bias-T power</string>
+    <string name="sdr_bias_t_desc">Sends 4.5 V up the antenna cable for LNAs. Only enable with a dongle and antenna that support it.</string>
+
+    <!-- NFC scanner -->
+    <string name="nfc_title">NFC Scanner</string>
+    <string name="nfc_cd_copy_report">Copy report</string>
+    <string name="nfc_no_hardware">This device has no NFC hardware.</string>
+    <string name="nfc_turned_off">NFC is turned off</string>
+    <string name="nfc_open_settings">Open NFC settings</string>
+    <string name="nfc_ready_to_scan">Ready to scan</string>
+    <string name="nfc_hold_tag_hint">Hold a tag or card flat against the back of the phone and keep it still for a second.</string>
+    <string name="nfc_clear_and_scan">Clear and scan again</string>
+    <string name="nfc_this_session">This session (%1$d)</string>
+    <string name="nfc_cd_clear_history">Clear history</string>
+    <string name="nfc_uid">UID %1$s</string>
+    <string name="nfc_uid_random">UID %1$s (random per tap)</string>
+    <string name="nfc_technologies">Technologies: %1$s</string>
+    <string name="nfc_ndef_used">NDEF: %1$s of %2$s bytes used · %3$s</string>
+    <string name="nfc_writable">writable</string>
+    <string name="nfc_read_only">read-only</string>
+    <string name="nfc_records">Records</string>
+    <string name="nfc_ndef_empty">NDEF formatted but empty.</string>
+
+    <!-- Geotagged survey -->
+    <string name="geo_survey_session_gone">That session no longer exists</string>
+    <string name="geo_survey_location_required">Precise location permission is required to geotag observations</string>
+    <string name="geo_survey_exported">Exported %1$s</string>
+    <string name="geo_survey_title">Geotagged Survey</string>
+    <string name="geo_survey_no_active_project">No active project</string>
+    <string name="geo_survey_stop">Stop survey</string>
+    <string name="geo_survey_intro">Walk or drive a route while RF-REAPR passively logs what it hears, each tagged with the GPS position where it was strongest. Nothing is transmitted to the devices and nothing is uploaded: sessions stay on this device until you export a file.</string>
+    <string name="geo_survey_session_name">Session name (optional)</string>
+    <string name="geo_survey_cell_towers">Cell towers</string>
+    <string name="geo_survey_start">Start survey</string>
+    <string name="geo_survey_sessions">Sessions</string>
+    <string name="geo_survey_no_sessions">No survey sessions for this project yet.</string>
+    <string name="geo_survey_recording_suffix">recording</string>
+    <string name="geo_survey_cd_export">Export %1$s</string>
+    <string name="geo_survey_cd_delete">Delete %1$s</string>
+    <string name="geo_survey_delete_title">Delete \"%1$s\"?</string>
+    <string name="geo_survey_delete_body">All %1$d logged observations of this session are removed. Export it first if you need a copy.</string>
+    <string name="geo_survey_recording">Recording · %1$s</string>
+    <string name="geo_survey_waiting_fix">Waiting for a GPS fix. Observations are only logged once there is one; move somewhere with a view of the sky.</string>
+    <plurals name="geo_survey_skipped_batches">
+        <item quantity="one">%1$d scan batch skipped for lack of a GPS fix</item>
+        <item quantity="other">%1$d scan batches skipped for lack of a GPS fix</item>
+    </plurals>
+    <string name="geo_survey_keeps_running">Keeps running with the screen off. Android limits Wi-Fi scans to about one every 30 seconds.</string>
+
+    <!-- Wi-Fi site survey -->
+    <string name="site_survey_title">Wi-Fi Site Survey</string>
+    <string name="site_survey_intro">Load a floor plan (a photo of a fire-escape map works), then walk the site and tap where you are standing. Each tap records every visible access point\'s signal there, building a coverage map with dead zones.</string>
+    <string name="site_survey_new">New site survey</string>
+    <string name="site_survey_none_yet">No site surveys for this project yet</string>
+    <plurals name="site_survey_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
+    <string name="site_survey_blank_grid">blank grid</string>
+    <string name="site_survey_cd_delete">Delete %1$s</string>
+    <string name="site_survey_delete_title">Delete \"%1$s\"?</string>
+    <string name="site_survey_delete_body">The floor plan copy and all %1$d measured points are removed.</string>
+    <string name="site_survey_name_hint">Name (e.g. 2nd floor)</string>
+    <string name="site_survey_choose_plan">Choose floor plan image</string>
+    <string name="site_survey_plan_selected">Floor plan selected (change)</string>
+    <string name="site_survey_plan_note">The image is copied into the app\'s private storage. Without one, a blank grid is used.</string>
+    <string name="site_survey_create">Create</string>
+    <string name="site_survey_plan_description">Floor plan with %1$d measured points</string>
+    <string name="site_survey_plan_description_showing">Floor plan with %1$d measured points showing %2$s</string>
+    <string name="site_survey_hidden_network_plain">hidden network</string>
+    <string name="site_survey_hidden_network">(hidden network)</string>
+    <string name="site_survey_all_access_points">all access points</string>
+    <string name="site_survey_no_measurements">No measurements yet</string>
+    <string name="site_survey_all_aps">All APs</string>
+    <string name="site_survey_tap_first">Tap the plan where you are standing to take the first measurement.</string>
+    <string name="site_survey_tap_more">Tap to measure at a new spot. Tap an existing point to remove it.</string>
+    <string name="site_survey_coverage_summary">Coverage summary</string>
+    <string name="site_survey_coverage_line">%1$d%% of the measured area is at %2$d dBm or better (good for voice/video).</string>
+    <string name="site_survey_signal_range">Strongest %1$s dBm · weakest %2$s dBm · %3$d of %4$d points with no signal</string>
+    <plurals name="site_survey_dead_zones">
+        <item quantity="one">%1$d point weaker than %2$d dBm: likely dead zones.</item>
+        <item quantity="other">%1$d points weaker than %2$d dBm: likely dead zones.</item>
+    </plurals>
+    <string name="site_survey_uncoloured_note">Areas further than about a third of the plan from any measurement are left uncoloured rather than guessed.</string>
+    <string name="site_survey_undo_last">Undo last point</string>
+    <string name="site_survey_throttle_note">Android limits apps to 4 Wi-Fi scans every 2 minutes. For a faster survey, turn off \"Wi-Fi scan throttling\" in Developer options.</string>
+    <string name="site_survey_remove_title">Remove this measurement?</string>
+    <string name="site_survey_remove">Remove</string>
+
+    <!-- HID injector -->
+    <string name="hid_title">HID Injector</string>
+    <string name="hid_scripts">Scripts</string>
+    <string name="hid_open_assets">Assets</string>
+    <string name="hid_cd_flash_to_usb">Flash to USB</string>
+    <string name="hid_passive_mode">Passive Mode (Stealth). USB HID injection inhibited.</string>
+    <string name="hid_script_name">Script Name</string>
+    <string name="hid_script_builder">Script Builder</string>
+    <string name="hid_lint_commands">%1$d commands · ~%2$ss to run</string>
+    <plurals name="hid_lint_errors">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errors</item>
+    </plurals>
+    <plurals name="hid_lint_warnings">
+        <item quantity="one">%1$d warning</item>
+        <item quantity="other">%1$d warnings</item>
+    </plurals>
+    <string name="hid_lint_valid">looks valid</string>
+    <string name="hid_lint_line">Line %1$d: %2$s</string>
+    <string name="hid_operation_logs">Operation Logs</string>
+    <string name="hid_saved_scripts">Saved Scripts</string>
+    <string name="hid_no_scripts">No scripts saved yet.</string>
+    <string name="hid_cd_flash">Flash</string>
+
+    <!-- HID retrieved assets -->
+    <string name="hid_assets_title">Retrieved Assets</string>
+    <string name="hid_assets_empty">No assets retrieved yet.</string>
+    <string name="hid_assets_size">Size: %1$s bytes</string>
+
+    <!-- DuckyScript builder sheet -->
+    <string name="ducky_title">DuckyScript Builder</string>
+    <string name="ducky_subtitle">Tap a function below to append it to your script.</string>
+    <string name="ducky_custom_combo">Custom Key Combo</string>
+    <string name="ducky_key_hint">Key (e.g. a, F4, DELETE)</string>
+    <string name="ducky_cd_add_combo">Add key combo</string>
+    <string name="ducky_all">All</string>
+    <string name="ducky_done">Done</string>
+
+    <!-- USB drive dialog -->
+    <string name="usb_drive_title">USB Ducky Drives</string>
+    <string name="usb_drive_intro">Connect a USB flash drive via an OTG adapter to configure it as a ducky drive.</string>
+    <string name="usb_drive_none">No USB drives detected yet.</string>
+    <string name="usb_drive_use_picker">Use File Picker</string>
+    <string name="usb_drive_not_connected">Not connected</string>
+    <string name="usb_drive_ready">Ready to flash</string>
+    <string name="usb_drive_access_needed">Access needed</string>
+    <string name="usb_drive_cd_authorized">Authorized</string>
+    <string name="usb_drive_grant_access">Grant Access</string>
+    <string name="usb_drive_flash_script">Flash Script</string>
+    <string name="usb_drive_forget">Forget</string>
+
+    <!-- USB OTG auditor -->
+    <string name="usb_otg_title">USB OTG Auditor</string>
+    <string name="usb_otg_none">No USB devices connected</string>
+    <string name="usb_otg_intro">Plug a device in through an OTG adapter. The list updates automatically. Use this to check unknown USB sticks, cables and chargers for hidden keyboards or network adapters before trusting them on a computer.</string>
+    <string name="usb_otg_unknown_device">Unknown device</string>
+    <string name="usb_otg_manufacturer">Manufacturer: %1$s</string>
+    <string name="usb_otg_interfaces">Interfaces (%1$d)</string>
+    <string name="usb_otg_interface_detail">[%1$02X/%2$02X/%3$02X] · %4$d endpoints</string>
+
+    <!-- Magnetometer -->
+    <string name="magnetometer_title">Magnetometer</string>
+    <string name="magnetometer_cd_mute">Mute detector sound</string>
+    <string name="magnetometer_cd_enable_sound">Enable detector sound</string>
+    <string name="magnetometer_cd_reset_peak">Reset peak</string>
+    <string name="magnetometer_no_sensor">This phone has no magnetic field sensor.</string>
+    <string name="magnetometer_needs_calibration">Sensor needs calibration: wave the phone in a figure-8 a few times, away from metal.</string>
+    <string name="magnetometer_deviation_from_ambient">Deviation from ambient</string>
+    <string name="magnetometer_field_strength">Field strength</string>
+    <string name="magnetometer_deviation_over_time">Deviation over time</string>
+    <string name="magnetometer_cd_history">Magnetic deviation history</string>
+    <string name="magnetometer_total">Total</string>
+    <string name="magnetometer_peak">Peak</string>
+    <string name="magnetometer_ambient">Ambient</string>
+    <string name="magnetometer_hold_still">Hold still…</string>
+    <string name="magnetometer_calibrate">Calibrate ambient</string>
+    <string name="magnetometer_recalibrate">Recalibrate</string>
+    <string name="magnetometer_clear_baseline">Clear baseline</string>
+    <string name="magnetometer_how_to_sweep">How to sweep: calibrate while holding the phone away from objects, then move it slowly (1–3 cm away) over walls, furniture or vents. Hidden cameras, recorders, trackers, speakers and live wiring show up as local spikes. Keep your hand off the top of the phone, where the sensor usually sits.</string>
+    <string name="magnetometer_status_high">Strong source very close (magnet, speaker, motor)</string>
+    <string name="magnetometer_status_significant">Electronics or wiring nearby</string>
+    <string name="magnetometer_status_normal">Slight disturbance</string>
+    <string name="magnetometer_status_weak">Ambient field only</string>
+</resources>

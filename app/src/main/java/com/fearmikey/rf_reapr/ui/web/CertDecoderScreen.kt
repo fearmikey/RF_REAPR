@@ -1,7 +1,7 @@
 package com.fearmikey.rf_reapr.ui.web
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -12,9 +12,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.service.TlsAnalyzer
 import com.fearmikey.rf_reapr.ui.scanner.SeverityBadge
@@ -94,19 +96,19 @@ fun CertDecoderScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Certificate Decoder") },
+                title = { Text(stringResource(R.string.cert_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     IconButton(onClick = { clipboard.getText()?.text?.let { input = it } }) {
-                        Icon(Icons.Default.ContentPaste, contentDescription = "Paste")
+                        Icon(Icons.Default.ContentPaste, contentDescription = stringResource(R.string.cert_paste))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -117,7 +119,7 @@ fun CertDecoderScreen(onBack: () -> Unit) {
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text("Paste PEM certificate") },
+                    label = { Text(stringResource(R.string.cert_label_input)) },
                     placeholder = { Text("-----BEGIN CERTIFICATE-----\n…") },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
@@ -130,7 +132,7 @@ fun CertDecoderScreen(onBack: () -> Unit) {
                     Row {
                         Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Paste a Base64 PEM X.509 certificate to decode and audit it, fully offline. The body alone works too; the BEGIN/END lines are optional.")
+                        Text(stringResource(R.string.cert_hint))
                     }
                 }
                 d.error != null -> item { Text(d.error, color = MaterialTheme.colorScheme.error) }
@@ -139,7 +141,7 @@ fun CertDecoderScreen(onBack: () -> Unit) {
                         item {
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                                 Column(Modifier.padding(12.dp)) {
-                                    Text("Findings", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.label_findings), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                     d.issues.sortedByDescending { it.first.ordinal }.forEach { (sev, msg) ->
                                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                                             SeverityBadge(sev)
@@ -162,7 +164,7 @@ fun CertDecoderScreen(onBack: () -> Unit) {
                                 }
                                 if (d.sans.isNotEmpty()) {
                                     Column {
-                                        Text("Subject alternative names (${d.sans.size})", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(stringResource(R.string.cert_sans_title, d.sans.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                         d.sans.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
                                     }
                                 }

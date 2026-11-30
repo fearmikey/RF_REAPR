@@ -41,6 +41,9 @@ interface FindingDao {
     @Query("UPDATE findings SET notes = :notes WHERE id = :id")
     suspend fun updateNotes(id: Long, notes: String?)
 
+    @Query("UPDATE findings SET cvssVector = :cvssVector, cwe = :cwe WHERE id = :id")
+    suspend fun updateClassification(id: Long, cvssVector: String?, cwe: Int?)
+
     @Query("DELETE FROM findings WHERE id = :id")
     suspend fun delete(id: Long)
 

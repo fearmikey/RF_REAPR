@@ -6,7 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -21,12 +21,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.SurveyExportFormat
 import com.fearmikey.rf_reapr.domain.repository.SurveyOptions
 import com.fearmikey.rf_reapr.domain.repository.SurveyRepository
@@ -103,6 +107,9 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
     var pendingExport by remember { mutableStateOf<Pair<SurveySessionInfo, SurveyExportFormat>?>(null) }
     var exportMenuFor by remember { mutableStateOf<Long?>(null) }
     var confirmDelete by remember { mutableStateOf<SurveySessionInfo?>(null) }
+    val resources = LocalResources.current
+    val sessionGoneText = stringResource(R.string.geo_survey_session_gone)
+    val locationRequiredText = stringResource(R.string.geo_survey_location_required)
 
     LaunchedEffect(message) {
         message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() }
@@ -115,8 +122,8 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
             scope.launch {
                 val text = viewModel.export(pending.first, pending.second)
                 viewModel.showMessage(
-                    if (text == null) "That session no longer exists"
-                    else writeTextToUri(context, uri, text) ?: "Exported ${pending.second.label}"
+                    if (text == null) sessionGoneText
+                    else writeTextToUri(context, uri, text) ?: resources.getString(R.string.geo_survey_exported, pending.second.label)
                 )
             }
         }
@@ -124,7 +131,7 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted[Manifest.permission.ACCESS_FINE_LOCATION] == true) viewModel.start()
-        else viewModel.showMessage("Precise location permission is required to geotag observations")
+        else viewModel.showMessage(locationRequiredText)
     }
     val startSurvey: () -> Unit = {
         val needed = buildList {
@@ -144,21 +151,21 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Geotagged Survey")
+                        Text(stringResource(R.string.geo_survey_title))
                         Text(
-                            projectName ?: "No active project",
+                            projectName ?: stringResource(R.string.geo_survey_no_active_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -171,43 +178,41 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
                             OutlinedButton(onClick = viewModel::stop, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.Stop, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Stop survey")
+                                Text(stringResource(R.string.geo_survey_stop))
                             }
                         } else {
                             Text(
-                                "Walk or drive a route while RF-REAPR passively logs what it hears, each tagged with the GPS position " +
-                                    "where it was strongest. Nothing is transmitted to the devices and nothing is uploaded: sessions " +
-                                    "stay on this device until you export a file.",
+                                stringResource(R.string.geo_survey_intro),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             OutlinedTextField(
                                 value = options.name,
                                 onValueChange = { name -> viewModel.setOptions { it.copy(name = name) } },
-                                label = { Text("Session name (optional)") },
+                                label = { Text(stringResource(R.string.geo_survey_session_name)) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(selected = options.wifi, onClick = { viewModel.setOptions { it.copy(wifi = !it.wifi) } }, label = { Text("Wi-Fi") })
                                 FilterChip(selected = options.ble, onClick = { viewModel.setOptions { it.copy(ble = !it.ble) } }, label = { Text("Bluetooth LE") })
-                                FilterChip(selected = options.cell, onClick = { viewModel.setOptions { it.copy(cell = !it.cell) } }, label = { Text("Cell towers") })
+                                FilterChip(selected = options.cell, onClick = { viewModel.setOptions { it.copy(cell = !it.cell) } }, label = { Text(stringResource(R.string.geo_survey_cell_towers)) })
                             }
                             Button(onClick = startSurvey, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Start survey")
+                                Text(stringResource(R.string.geo_survey_start))
                             }
                         }
                     }
                 }
             }
 
-            item(key = "sessions_header") { Text("Sessions", style = MaterialTheme.typography.titleMedium) }
+            item(key = "sessions_header") { Text(stringResource(R.string.geo_survey_sessions), style = MaterialTheme.typography.titleMedium) }
             if (sessions.isEmpty()) {
                 item(key = "sessions_empty") {
                     Text(
-                        "No survey sessions for this project yet.",
+                        stringResource(R.string.geo_survey_no_sessions),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -222,7 +227,7 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
                             Text(
                                 SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(session.startedAt)) +
                                     when {
-                                        live -> " · recording"
+                                        live -> " · " + stringResource(R.string.geo_survey_recording_suffix)
                                         session.endedAt != null -> " · ${formatDuration(session.endedAt - session.startedAt)}"
                                         else -> ""
                                     },
@@ -236,7 +241,7 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
                         }
                         Box {
                             IconButton(onClick = { exportMenuFor = session.id }, enabled = session.total > 0) {
-                                Icon(Icons.Default.FileDownload, contentDescription = "Export ${session.name}")
+                                Icon(Icons.Default.FileDownload, contentDescription = stringResource(R.string.geo_survey_cd_export, session.name))
                             }
                             DropdownMenu(expanded = exportMenuFor == session.id, onDismissRequest = { exportMenuFor = null }) {
                                 SurveyExportFormat.entries.forEach { format ->
@@ -249,7 +254,7 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
                             }
                         }
                         IconButton(onClick = { confirmDelete = session }, enabled = !live) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete ${session.name}")
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.geo_survey_cd_delete, session.name))
                         }
                     }
                 }
@@ -260,10 +265,10 @@ fun GeoSurveyScreen(viewModel: GeoSurveyViewModel, onBack: () -> Unit) {
     confirmDelete?.let { session ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete \"${session.name}\"?") },
-            text = { Text("All ${session.total} logged observations of this session are removed. Export it first if you need a copy.") },
-            confirmButton = { TextButton(onClick = { viewModel.delete(session); confirmDelete = null }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } }
+            title = { Text(stringResource(R.string.geo_survey_delete_title, session.name)) },
+            text = { Text(stringResource(R.string.geo_survey_delete_body, session.total)) },
+            confirmButton = { TextButton(onClick = { viewModel.delete(session); confirmDelete = null }) { Text(stringResource(R.string.action_delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }
@@ -289,7 +294,7 @@ private fun LiveSurvey(state: SurveyState) {
         )
         Column {
             Text(
-                "Recording · ${formatDuration(now - (state.startedAt ?: now))}",
+                stringResource(R.string.geo_survey_recording, formatDuration(now - (state.startedAt ?: now))),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -298,7 +303,7 @@ private fun LiveSurvey(state: SurveyState) {
                     "%.5f, %.5f".format(Locale.US, fix.latitude, fix.longitude) +
                         (fix.accuracyM?.let { " · ±${it.toInt()} m" } ?: "")
                 } else {
-                    "Waiting for a GPS fix. Observations are only logged once there is one; move somewhere with a view of the sky."
+                    stringResource(R.string.geo_survey_waiting_fix)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -315,14 +320,14 @@ private fun LiveSurvey(state: SurveyState) {
     }
     if (state.skippedNoFix > 0) {
         Text(
-            "${state.skippedNoFix} scan batch${if (state.skippedNoFix == 1) "" else "es"} skipped for lack of a GPS fix",
+            pluralStringResource(R.plurals.geo_survey_skipped_batches, state.skippedNoFix, state.skippedNoFix),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
     state.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
     Text(
-        "Keeps running with the screen off. Android limits Wi-Fi scans to about one every 30 seconds.",
+        stringResource(R.string.geo_survey_keeps_running),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )

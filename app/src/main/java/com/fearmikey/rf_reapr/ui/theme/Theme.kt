@@ -7,7 +7,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +46,21 @@ private val TechLightColorScheme = lightColorScheme(
     onError = Color.White,
 )
 
+/** Number of composed screens that paint a dark background regardless of the app theme. */
+private val darkSystemBarRequests = mutableIntStateOf(0)
+
+/**
+ * Call from a screen that is always dark (splash, permission explanation) so the status bar
+ * icons stay light on it even when the app theme is light.
+ */
+@Composable
+fun DarkSystemBars() {
+    DisposableEffect(Unit) {
+        darkSystemBarRequests.intValue++
+        onDispose { darkSystemBarRequests.intValue-- }
+    }
+}
+
 @Composable
 fun RF_REAPRTheme(
     darkTheme: Boolean = true,
@@ -60,12 +77,13 @@ fun RF_REAPRTheme(
     }
     
     val view = LocalView.current
+    val lightStatusBars = !darkTheme && darkSystemBarRequests.intValue == 0
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             @Suppress("DEPRECATION")
             window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = lightStatusBars
         }
     }
 

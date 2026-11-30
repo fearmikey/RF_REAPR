@@ -1,12 +1,13 @@
 package com.fearmikey.rf_reapr.domain.repository
 
+import com.fearmikey.rf_reapr.domain.model.MenuLayout
 import com.fearmikey.rf_reapr.domain.model.ThemePreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 interface SettingsRepository {
     val themePreference: Flow<ThemePreference>
-        get() = flowOf(ThemePreference.SYSTEM)
+        get() = flowOf(ThemePreference.DARK)
     val vulnerabilityApiKey: Flow<String>
         get() = flowOf("")
     val hibpApiKey: Flow<String>
@@ -28,9 +29,32 @@ interface SettingsRepository {
     val appLaunchCount: Flow<Int>
         get() = flowOf(1)
 
-    /** Names of the tools pinned to the top of the main menu. */
+    /** Ids (ToolkitTool.id) of the tools pinned to the top of the main menu. */
     val favoriteTools: Flow<Set<String>>
         get() = flowOf(emptySet())
+
+    /** Main menu presentation (expanding list or category grid). */
+    val menuLayout: Flow<MenuLayout>
+        get() = flowOf(MenuLayout.GRID)
+
+    /** Active tools refuse targets outside the active project's scope instead of only warning. */
+    val isStrictScope: Flow<Boolean>
+        get() = flowOf(false)
+
+    /** Require the device credential or biometrics to open the app. */
+    val isAppLockEnabled: Flow<Boolean>
+        get() = flowOf(false)
+
+    /** Block screenshots and hide the app's content in the recent-apps overview. */
+    val isScreenshotProtectionEnabled: Flow<Boolean>
+        get() = flowOf(false)
+
+    /** Synchronous read for process start, before any flow can be collected. */
+    fun isAppLockEnabledNow(): Boolean = false
+
+    suspend fun setStrictScope(enabled: Boolean) {}
+    suspend fun setAppLockEnabled(enabled: Boolean) {}
+    suspend fun setScreenshotProtectionEnabled(enabled: Boolean) {}
 
     suspend fun setThemePreference(preference: ThemePreference) {}
     suspend fun setVulnerabilityApiKey(key: String) {}
@@ -43,7 +67,8 @@ interface SettingsRepository {
     suspend fun setSdrPort(port: Int) {}
     suspend fun incrementAppLaunchCount(): Int = 1
     suspend fun setSupportDialogNeverAsk(neverAsk: Boolean) {}
-    suspend fun setFavoriteTool(name: String, favorite: Boolean) {}
+    suspend fun setFavoriteTool(id: String, favorite: Boolean) {}
+    suspend fun setMenuLayout(layout: MenuLayout) {}
     suspend fun setSupportDialogLastShownLaunch(launchCount: Int) {}
     fun getSupportDialogLastShownLaunch(): Int = 0
 }

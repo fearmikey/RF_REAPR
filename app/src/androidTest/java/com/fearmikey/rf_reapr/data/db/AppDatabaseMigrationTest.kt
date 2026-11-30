@@ -134,6 +134,57 @@ class AppDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun migrate18To19_keepsAuditRunsLive() {
+        helper.createDatabase(testDb, 18).apply {
+            execSQL(
+                "INSERT INTO audit_runs (id, projectId, startedAt, finishedAt, networkLabel, grade, score, completed, checks, hostCount, findingsJson, reportMarkdown) " +
+                    "VALUES (3, 'p1', 1, 2, 'lab', 'B', 80, 1, 'WIFI', 4, '[]', '# r')"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(testDb, 19, true)
+
+        // Existing runs survive and are not in the Recycle Bin.
+        db.query("SELECT grade, reportMarkdown, deletedAt FROM audit_runs WHERE id = 3").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("B", c.getString(0))
+            assertEquals("# r", c.getString(1))
+            assertTrue(c.isNull(2))
+        }
+        db.close()
+    }
+
+    @Test
+    fun migrate19To20_keepsFindingsAndAddsClassification() {
+        helper.createDatabase(testDb, 19).apply {
+            execSQL(
+                "INSERT INTO findings (id, projectId, fingerprint, tool, target, severity, title, detail, remediation, status, firstSeen, lastSeen, occurrences, notes) " +
+                    "VALUES (7, 'p1', 'port scanner|10.0.0.5|telnet exposed (23/tcp)', 'Port Scanner', '10.0.0.5', 'HIGH', 'Telnet exposed (23/tcp)', 'd', 'fix', 'ACCEPTED', 3000, 4000, 2, 'known')"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(testDb, 20, true)
+
+        // Triage state survives; the new classification columns start out empty.
+        db.query("SELECT status, notes, occurrences, cvssVector, cwe FROM findings WHERE id = 7").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("ACCEPTED", c.getString(0))
+            assertEquals("known", c.getString(1))
+            assertEquals(2, c.getInt(2))
+            assertTrue(c.isNull(3))
+            assertTrue(c.isNull(4))
+        }
+        db.execSQL("UPDATE findings SET cvssVector = 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', cwe = 319 WHERE id = 7")
+        db.query("SELECT cwe FROM findings WHERE id = 7").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals(319, c.getInt(0))
+        }
+        db.close()
+    }
+
     /** Opens the migrated file with the real Room database to catch any entity/schema drift. */
     @Test
     fun migrateAll_opensWithRoom() {
@@ -153,6 +204,11 @@ class AppDatabaseMigrationTest {
                 assertTrue(room.surveyDao().observeSessions("").first().isEmpty())
                 assertTrue(room.surveyDao().observeSiteSurveys("").first().isEmpty())
                 assertTrue(room.evidenceDao().getUnhashedEvidence().isEmpty())
+                // v19 column
+                assertTrue(room.auditRunDao().observeDeleted().first().isEmpty())
+                // v20 columns
+                room.findingDao().updateClassification(1, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 319)
+                assertTrue(room.findingDao().getForProject("").isEmpty())
             }
         } finally {
             room.close()

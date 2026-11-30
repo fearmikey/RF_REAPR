@@ -6,7 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,8 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.HidPayload
 import com.fearmikey.rf_reapr.domain.model.UsbDriveInfo
 
@@ -90,23 +93,23 @@ fun HidInjectorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("HID Injector") },
+                title = { Text(stringResource(R.string.hid_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = { 
                         importLauncher.launch(arrayOf("text/plain", "application/octet-stream"))
                     }) {
-                        Icon(Icons.Default.FileUpload, contentDescription = "Import")
+                        Icon(Icons.Default.FileUpload, contentDescription = stringResource(R.string.action_import))
                     }
                     TextButton(onClick = { showScriptList = true }) {
-                        Text("Scripts", color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.hid_scripts), color = MaterialTheme.colorScheme.primary)
                     }
                     TextButton(onClick = onNavigateToAssets) {
-                        Text("Assets", color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.hid_open_assets), color = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(
                         onClick = { showUsbDriveDialog = true },
@@ -114,7 +117,7 @@ fun HidInjectorScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Usb,
-                            contentDescription = "Flash to USB",
+                            contentDescription = stringResource(R.string.hid_cd_flash_to_usb),
                             tint = if (isFlashing || isPassiveMode) Color.Gray else MaterialTheme.colorScheme.primary
                         )
                     }
@@ -135,7 +138,7 @@ fun HidInjectorScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 ) {
                     Text(
-                        "Passive Mode (Stealth). USB HID injection inhibited.",
+                        stringResource(R.string.hid_passive_mode),
                         modifier = Modifier.padding(8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
@@ -146,11 +149,11 @@ fun HidInjectorScreen(
             OutlinedTextField(
                 value = scriptName,
                 onValueChange = { viewModel.onNameChange(it) },
-                label = { Text("Script Name") },
+                label = { Text(stringResource(R.string.hid_script_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
                     IconButton(onClick = { viewModel.saveScript() }) {
-                        Icon(Icons.Default.Save, contentDescription = "Save")
+                        Icon(Icons.Default.Save, contentDescription = stringResource(R.string.action_save))
                     }
                 }
             )
@@ -170,7 +173,7 @@ fun HidInjectorScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Script Builder")
+                    Text(stringResource(R.string.hid_script_builder))
                 }
             }
 
@@ -196,17 +199,17 @@ fun HidInjectorScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     buildString {
-                        append("${lint.commandCount} commands · ~${lint.estimatedDurationMs / 1000.0}s to run")
-                        if (lint.errors > 0) append(" · ${lint.errors} error${if (lint.errors == 1) "" else "s"}")
-                        if (lint.warnings > 0) append(" · ${lint.warnings} warning${if (lint.warnings == 1) "" else "s"}")
-                        if (lint.errors == 0 && lint.warnings == 0) append(" · looks valid")
+                        append(stringResource(R.string.hid_lint_commands, lint.commandCount, lint.estimatedDurationMs / 1000.0))
+                        if (lint.errors > 0) append(" · " + pluralStringResource(R.plurals.hid_lint_errors, lint.errors, lint.errors))
+                        if (lint.warnings > 0) append(" · " + pluralStringResource(R.plurals.hid_lint_warnings, lint.warnings, lint.warnings))
+                        if (lint.errors == 0 && lint.warnings == 0) append(" · " + stringResource(R.string.hid_lint_valid))
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = color
                 )
                 lint.issues.take(5).forEach { issue ->
                     Text(
-                        "Line ${issue.line}: ${issue.message}",
+                        stringResource(R.string.hid_lint_line, issue.line, issue.message),
                         style = MaterialTheme.typography.bodySmall,
                         color = when (issue.level) {
                             com.fearmikey.rf_reapr.domain.service.LintLevel.ERROR -> MaterialTheme.colorScheme.error
@@ -219,7 +222,7 @@ fun HidInjectorScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text("Operation Logs", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.hid_operation_logs), style = MaterialTheme.typography.titleMedium)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,7 +230,7 @@ fun HidInjectorScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(8.dp)
             ) {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                ScrollbarLazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(logs) { log ->
                         Text(
                             log,
@@ -241,7 +244,7 @@ fun HidInjectorScreen(
                         onClick = { viewModel.clearLogs() },
                         modifier = Modifier.align(Alignment.TopEnd)
                     ) {
-                        Text("Clear")
+                        Text(stringResource(R.string.action_clear))
                     }
                 }
             }
@@ -256,20 +259,20 @@ fun HidInjectorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Saved Scripts")
+                        Text(stringResource(R.string.hid_saved_scripts))
                         IconButton(onClick = { 
                             importLauncher.launch(arrayOf("text/plain", "application/octet-stream"))
                             showScriptList = false
                         }) {
-                            Icon(Icons.Default.FileUpload, contentDescription = "Import")
+                            Icon(Icons.Default.FileUpload, contentDescription = stringResource(R.string.action_import))
                         }
                     }
                 },
                 text = {
                     if (scripts.isEmpty()) {
-                        Text("No scripts saved yet.")
+                        Text(stringResource(R.string.hid_no_scripts))
                     } else {
-                        LazyColumn {
+                        ScrollbarLazyColumn {
                             items(scripts) { script ->
                                 Row(
                                     modifier = Modifier
@@ -288,10 +291,10 @@ fun HidInjectorScreen(
                                             scriptToFlash = script
                                             flashSavedLauncher.launch("${script.name}.txt")
                                         }) {
-                                            Icon(Icons.Default.Usb, contentDescription = "Flash", tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Default.Usb, contentDescription = stringResource(R.string.hid_cd_flash), tint = MaterialTheme.colorScheme.primary)
                                         }
                                         IconButton(onClick = { viewModel.deleteScript(script) }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error)
                                         }
                                     }
                                 }
@@ -302,7 +305,7 @@ fun HidInjectorScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = { showScriptList = false }) {
-                        Text("Close")
+                        Text(stringResource(R.string.action_close))
                     }
                 }
             )

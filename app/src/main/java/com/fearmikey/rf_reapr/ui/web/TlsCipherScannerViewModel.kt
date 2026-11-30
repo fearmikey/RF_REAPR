@@ -8,6 +8,7 @@ import com.fearmikey.rf_reapr.domain.repository.SettingsRepository
 import com.fearmikey.rf_reapr.domain.repository.TlsCipherScannerRepository
 import com.fearmikey.rf_reapr.domain.repository.TlsCipherScannerRepository.TlsScanResult
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
+import com.fearmikey.rf_reapr.domain.service.ScopeGate
 import com.fearmikey.rf_reapr.domain.service.FindingAdapters
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,8 @@ class TlsCipherScannerViewModel(
     }
 
     fun startScan(url: String) {
-        if (url.isBlank() || isPassiveMode.value) return
+        // Strict scope: the ScopeWarning banner on the screen explains the refusal.
+        if (url.isBlank() || isPassiveMode.value || ScopeGate.isBlocked(url)) return
         
         val taskName = "TLS Audit ($url)"
         ActiveTaskMonitor.addTask(taskName)

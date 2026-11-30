@@ -2,10 +2,11 @@ package com.fearmikey.rf_reapr.ui.web
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -25,18 +26,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.CloudAssetScannerRepository.CloudAsset
 import com.fearmikey.rf_reapr.domain.service.BucketState
 import com.fearmikey.rf_reapr.domain.service.CloudProvider
 import com.fearmikey.rf_reapr.ui.components.ScopeWarning
 
-private enum class AssetFilter(val label: String) { ALL("All"), PUBLIC("Public"), PRIVATE("Private") }
+private enum class AssetFilter(@StringRes val labelRes: Int) {
+    ALL(R.string.cloud_assets_filter_all),
+    PUBLIC(R.string.cloud_assets_filter_public),
+    PRIVATE(R.string.cloud_assets_filter_private)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,10 +85,10 @@ fun CloudAssetScannerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cloud Asset Discovery") },
+                title = { Text(stringResource(R.string.cloud_assets_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -89,14 +96,14 @@ fun CloudAssetScannerScreen(
                         IconButton(onClick = {
                             copy("Results", assets.joinToString("\n") { "${it.state.label}\t${it.platform}\t${it.url}" })
                         }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy results")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.cloud_assets_cd_copy_results))
                         }
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -107,13 +114,13 @@ fun CloudAssetScannerScreen(
                 OutlinedTextField(
                     value = domain,
                     onValueChange = { domain = it },
-                    label = { Text("Target domain") },
+                    label = { Text(stringResource(R.string.cloud_assets_label_domain)) },
                     placeholder = { Text("example.com") },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isPassiveMode && !isScanning,
                     singleLine = true,
                     leadingIcon = { Icon(Icons.Default.Cloud, contentDescription = null) },
-                    supportingText = { Text("Bucket and database names are guessed from the organisation name.") },
+                    supportingText = { Text(stringResource(R.string.cloud_assets_domain_hint)) },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri, imeAction = ImeAction.Search, autoCorrectEnabled = false
                     ),
@@ -125,8 +132,8 @@ fun CloudAssetScannerScreen(
                 OutlinedTextField(
                     value = keywords,
                     onValueChange = { keywords = it },
-                    label = { Text("Extra keywords (optional)") },
-                    placeholder = { Text("product names, team names, …") },
+                    label = { Text(stringResource(R.string.cloud_assets_label_keywords)) },
+                    placeholder = { Text(stringResource(R.string.cloud_assets_keywords_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isPassiveMode && !isScanning,
                     singleLine = true,
@@ -150,7 +157,7 @@ fun CloudAssetScannerScreen(
             }
 
             if (isPassiveMode) {
-                item { OsintNotice("Passive Mode is on, so cloud discovery is disabled.", kind = NoticeKind.ERROR) }
+                item { OsintNotice(stringResource(R.string.cloud_assets_passive_disabled), kind = NoticeKind.ERROR) }
             }
 
             item {
@@ -158,7 +165,7 @@ fun CloudAssetScannerScreen(
                     OutlinedButton(onClick = { viewModel.stopScan() }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Stop, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Stop (${uiState.checked} / ${uiState.total})")
+                        Text(stringResource(R.string.cloud_assets_stop, uiState.checked, uiState.total))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { uiState.progress }, modifier = Modifier.fillMaxWidth())
@@ -166,7 +173,7 @@ fun CloudAssetScannerScreen(
                     Button(onClick = startScan, modifier = Modifier.fillMaxWidth(), enabled = canScan) {
                         Icon(Icons.Default.Search, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (planned > 0) "Scan ($planned requests)" else "Scan")
+                        Text(if (planned > 0) stringResource(R.string.cloud_assets_scan_requests, planned) else stringResource(R.string.cloud_assets_scan))
                     }
                 }
             }
@@ -176,14 +183,14 @@ fun CloudAssetScannerScreen(
             if (uiState.total > 0) {
                 item {
                     Text(
-                        text = "${assets.size} found, ${assets.count { it.isPublic }} public" +
-                            (if (uiState.isFinished && !isScanning && uiState.checked < uiState.total) " (stopped at ${uiState.checked} / ${uiState.total})" else ""),
+                        text = stringResource(R.string.cloud_assets_found, assets.size, assets.count { it.isPublic }) +
+                            (if (uiState.isFinished && !isScanning && uiState.checked < uiState.total) " " + stringResource(R.string.cloud_assets_stopped_at, uiState.checked, uiState.total) else ""),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     if (uiState.failedProbes > 0) {
                         Text(
-                            "${uiState.failedProbes} requests got no usable answer (timeouts or blocked).",
+                            stringResource(R.string.cloud_assets_failed_probes, uiState.failedProbes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -194,18 +201,17 @@ fun CloudAssetScannerScreen(
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             AssetFilter.entries.forEach { option ->
-                                FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option.label) })
+                                FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(stringResource(option.labelRes)) })
                             }
                         }
                     }
                 } else if (uiState.isFinished) {
-                    item { OsintNotice("No storage with a name derived from this domain was found on the selected providers.") }
+                    item { OsintNotice(stringResource(R.string.cloud_assets_none_found)) }
                 }
             } else if (!isScanning && uiState.error == null) {
                 item {
                     OsintNotice(
-                        "A match only means the name exists, not that it belongs to the target. Confirm ownership " +
-                            "before reporting, and don't download bucket contents without authorisation."
+                        stringResource(R.string.cloud_assets_disclaimer)
                     )
                 }
             }
@@ -218,6 +224,7 @@ fun CloudAssetScannerScreen(
 @Composable
 private fun CloudAssetCard(asset: CloudAsset, onCopy: () -> Unit) {
     val context = LocalContext.current
+    val noBrowserMessage = stringResource(R.string.cloud_assets_no_browser)
     val listable = asset.state == BucketState.PUBLIC_LISTING
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -252,23 +259,23 @@ private fun CloudAssetCard(asset: CloudAsset, onCopy: () -> Unit) {
                 )
                 if (asset.sampleKeys.isNotEmpty()) {
                     Text(
-                        "Contains: ${asset.sampleKeys.joinToString(", ")}",
+                        stringResource(R.string.cloud_assets_contains, asset.sampleKeys.joinToString(", ")),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace
                     )
                 }
             }
             IconButton(onClick = onCopy) {
-                Icon(Icons.Default.ContentCopy, contentDescription = "Copy URL")
+                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.cloud_assets_cd_copy_url))
             }
             IconButton(onClick = {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, asset.url.toUri()))
                 } catch (_: Exception) {
-                    Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, noBrowserMessage, Toast.LENGTH_SHORT).show()
                 }
             }) {
-                Icon(Icons.Default.OpenInBrowser, contentDescription = "Open in browser")
+                Icon(Icons.Default.OpenInBrowser, contentDescription = stringResource(R.string.cloud_assets_cd_open_browser))
             }
         }
     }

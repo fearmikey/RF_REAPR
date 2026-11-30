@@ -69,6 +69,10 @@ import com.fearmikey.rf_reapr.data.db.entity.UsbDriveEntity
         AutoMigration(from = 16, to = 17),
         // v18: evidence.sha256/findingId; audit_runs, known_devices, survey_* and site_survey_* tables.
         AutoMigration(from = 17, to = 18),
+        // v19: audit_runs.deletedAt (Recycle Bin for audit runs).
+        AutoMigration(from = 18, to = 19),
+        // v20: findings.cvssVector / findings.cwe (classification for exports).
+        AutoMigration(from = 19, to = 20),
     ]
 )
 @TypeConverters(RoomConverters::class)
@@ -93,7 +97,7 @@ abstract class AppDatabase : RoomDatabase() {
          * MUST ship with a migration (prefer AutoMigration) - user data is local-only, so a
          * destructive migration would silently wipe evidence, checklists and findings.
          */
-        const val VERSION = 18
+        const val VERSION = 20
         const val NAME = "reapr_database"
 
         /** Versions released before schemas were exported; these cannot be migrated. */
@@ -104,18 +108,20 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    NAME
-                )
+                INSTANCE ?: build(context.applicationContext).also { INSTANCE = it }
+            }
+        }
+
+        private fun build(appContext: Context): AppDatabase {
+            // Finish or roll back an encryption switch that was interrupted mid-way.
+            DatabaseEncryption.recover(appContext)
+            val builder = Room.databaseBuilder(appContext, AppDatabase::class.java, NAME)
                 // Only pre-v16 databases (no exported schema) are reset. Any other missing
                 // migration is a bug and must crash in testing rather than wipe user data.
                 .fallbackToDestructiveMigrationFrom(dropAllTables = true, *UNMIGRATABLE_LEGACY_VERSIONS)
-                .build()
-                INSTANCE = instance
-                instance
-            }
+            // Null unless the user turned on database encryption (SQLCipher).
+            DatabaseEncryption.openHelperFactory(appContext)?.let { builder.openHelperFactory(it) }
+            return builder.build()
         }
 
         /** Closes and forgets the singleton (used by backup restore before swapping files). */
@@ -124,6 +130,17 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE?.close()
                 INSTANCE = null
             }
+        }
+
+        /**
+         * Closes the database and runs [block] while holding the lock [getDatabase] needs,
+         * so nothing can reopen the file while it is being rewritten. The process must be
+         * restarted afterwards: repositories still hold DAOs of the closed instance.
+         */
+        fun <T> withDatabaseClosed(block: () -> T): T = synchronized(this) {
+            INSTANCE?.close()
+            INSTANCE = null
+            block()
         }
     }
 }

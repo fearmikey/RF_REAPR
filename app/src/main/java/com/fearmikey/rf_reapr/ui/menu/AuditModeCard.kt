@@ -20,9 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.AUDIT_TASK_NAME
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 
@@ -46,14 +48,14 @@ fun AuditModeCard(onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Audit Mode",
+                    stringResource(R.string.audit_card_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    if (running) status?.takeIf { it.startsWith(AUDIT_TASK_NAME) } ?: "Audit running…"
-                    else "Pick checks and run them as one graded audit of this network",
+                    if (running) status?.takeIf { it.startsWith(AUDIT_TASK_NAME) } ?: stringResource(R.string.audit_card_running)
+                    else stringResource(R.string.audit_card_description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )

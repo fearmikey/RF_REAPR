@@ -29,5 +29,7 @@ data class AuditRunEntity(
     val checks: String,
     val hostCount: Int,
     val findingsJson: String,
-    val reportMarkdown: String
+    val reportMarkdown: String,
+    /** When the run was moved to the Recycle Bin (added in DB v19); null = live. */
+    val deletedAt: Long? = null
 )

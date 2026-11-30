@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.web
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.InternetDbResponse
 import com.fearmikey.rf_reapr.domain.model.ShodanHostReport
 import com.fearmikey.rf_reapr.domain.model.ShodanMatch
@@ -76,10 +78,10 @@ fun ShodanScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cloud Recon (Shodan)") },
+                title = { Text(stringResource(R.string.shodan_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -91,17 +93,17 @@ fun ShodanScreen(
                 .padding(padding)
         ) {
             TabRow(selectedTabIndex = searchMode) {
-                ModeTab("Quick", "Free / No Key", Icons.Default.Bolt, searchMode == MODE_QUICK, locked = false) {
+                ModeTab(stringResource(R.string.shodan_mode_quick), stringResource(R.string.shodan_mode_quick_sub), Icons.Default.Bolt, searchMode == MODE_QUICK, locked = false) {
                     searchMode = MODE_QUICK
                     viewModel.reset()
                 }
-                ModeTab("Host", "Key / Deep", Icons.Default.Dns, searchMode == MODE_HOST, locked = isApiKeyMissing) {
+                ModeTab(stringResource(R.string.shodan_mode_host), stringResource(R.string.shodan_mode_host_sub), Icons.Default.Dns, searchMode == MODE_HOST, locked = isApiKeyMissing) {
                     if (isApiKeyMissing) onNavigateToApiKeys("shodan") else {
                         searchMode = MODE_HOST
                         viewModel.reset()
                     }
                 }
-                ModeTab("Search", "Key / Query", Icons.Default.Search, searchMode == MODE_SEARCH, locked = isApiKeyMissing) {
+                ModeTab(stringResource(R.string.action_search), stringResource(R.string.shodan_mode_search_sub), Icons.Default.Search, searchMode == MODE_SEARCH, locked = isApiKeyMissing) {
                     if (isApiKeyMissing) onNavigateToApiKeys("shodan") else {
                         searchMode = MODE_SEARCH
                         viewModel.reset()
@@ -118,11 +120,11 @@ fun ShodanScreen(
                         Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                         Spacer(modifier = Modifier.width(16.dp))
                         Text(
-                            text = "Shodan API key is missing. Configure it under Settings → API Keys.",
+                            text = stringResource(R.string.shodan_key_missing),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(onClick = { onNavigateToApiKeys("shodan") }) { Text("Set Key") }
+                        TextButton(onClick = { onNavigateToApiKeys("shodan") }) { Text(stringResource(R.string.shodan_set_key)) }
                     }
                 }
                 return@Column
@@ -136,9 +138,9 @@ fun ShodanScreen(
                         label = {
                             Text(
                                 when (searchMode) {
-                                    MODE_HOST -> "IP address or domain"
-                                    MODE_SEARCH -> "Search query (e.g. apache country:DE)"
-                                    else -> "IP address or domain"
+                                    MODE_HOST -> stringResource(R.string.shodan_label_host)
+                                    MODE_SEARCH -> stringResource(R.string.shodan_label_query)
+                                    else -> stringResource(R.string.shodan_label_host)
                                 }
                             )
                         },
@@ -153,7 +155,7 @@ fun ShodanScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = submit, enabled = query.isNotBlank() && !isLoading) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
+                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
                     }
                 }
                 if (searchMode == MODE_SEARCH) {
@@ -178,9 +180,9 @@ fun ShodanScreen(
                     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         Text(
                             when (searchMode) {
-                                MODE_HOST -> "Full Shodan record for a public host: services, banners, software versions and associated CVEs."
-                                MODE_SEARCH -> "Search Shodan's index. Filters need a paid plan, and each page of results uses a query credit."
-                                else -> "Free InternetDB summary of a public host: open ports, hostnames and known CVEs. Private addresses are never sent."
+                                MODE_HOST -> stringResource(R.string.shodan_idle_host)
+                                MODE_SEARCH -> stringResource(R.string.shodan_idle_search)
+                                else -> stringResource(R.string.shodan_idle_quick)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -274,9 +276,9 @@ private fun ExposureCard(exposure: InternetExposure) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CveSection(vulns: List<String>) {
-    SectionTitle("Associated CVEs (${vulns.size})", PhysicalRed)
+    SectionTitle(stringResource(R.string.shodan_cves_title, vulns.size), PhysicalRed)
     Text(
-        "Inferred by Shodan from banners and version strings. Verify before reporting.",
+        stringResource(R.string.shodan_cves_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -294,7 +296,7 @@ private fun CveSection(vulns: List<String>) {
         }
     }
     if (vulns.size > 60) {
-        Text("+${vulns.size - 60} more (included in the copied summary)", style = MaterialTheme.typography.labelSmall)
+        Text(stringResource(R.string.shodan_cves_more, vulns.size - 60), style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -302,7 +304,7 @@ private fun CveSection(vulns: List<String>) {
 fun InternetDbView(data: InternetDbResponse, recordedFindings: Int = 0) {
     val copy = rememberCopyAction()
     val exposures = remember(data) { ShodanAnalyzer.exposures(data.ports) }
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -316,13 +318,13 @@ fun InternetDbView(data: InternetDbResponse, recordedFindings: Int = 0) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(data.ip, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = WebGold)
                         Text(
-                            "InternetDB · ${data.ports.size} open ports · ${data.vulns.size} CVEs",
+                            stringResource(R.string.shodan_internetdb_summary, data.ports.size, data.vulns.size),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { copy("Report", ShodanAnalyzer.summary(data)) }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.shodan_cd_copy_report))
                     }
                 }
             }
@@ -330,35 +332,35 @@ fun InternetDbView(data: InternetDbResponse, recordedFindings: Int = 0) {
         if (recordedFindings > 0) item { FindingsRecordedNotice(recordedFindings) }
 
         if (data.ports.isEmpty() && data.vulns.isEmpty()) {
-            item { OsintNotice("Shodan has this address on record but lists no open ports or CVEs.") }
+            item { OsintNotice(stringResource(R.string.shodan_no_ports_or_cves)) }
         }
         if (data.hostnames.isNotEmpty()) {
             item {
-                SectionTitle("Hostnames")
+                SectionTitle(stringResource(R.string.shodan_section_hostnames))
                 Text(data.hostnames.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (data.ports.isNotEmpty()) {
             item {
-                SectionTitle("Open Ports")
+                SectionTitle(stringResource(R.string.shodan_section_open_ports))
                 Spacer(modifier = Modifier.height(6.dp))
                 PortChips(data.ports)
             }
         }
         if (exposures.isNotEmpty()) {
-            item { SectionTitle("Risky Exposure", PhysicalRed) }
+            item { SectionTitle(stringResource(R.string.shodan_section_risky), PhysicalRed) }
             items(exposures, key = { it.port }) { ExposureCard(it) }
         }
         if (data.vulns.isNotEmpty()) item { CveSection(data.vulns) }
         if (data.cpes.isNotEmpty()) {
             item {
-                SectionTitle("Software (CPE)")
+                SectionTitle(stringResource(R.string.shodan_section_software))
                 Text(data.cpes.joinToString("\n"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
         }
         if (data.tags.isNotEmpty()) {
             item {
-                SectionTitle("Tags")
+                SectionTitle(stringResource(R.string.shodan_section_tags))
                 Text(data.tags.joinToString(", "), style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -367,20 +369,20 @@ fun InternetDbView(data: InternetDbResponse, recordedFindings: Int = 0) {
 
 @Composable
 private fun SearchResultView(state: ShodanUiState.SearchSuccess, onLoadMore: () -> Unit, onOpenHost: (String) -> Unit) {
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
             Text(
-                text = "${state.total} matches · showing ${state.matches.size}",
+                text = stringResource(R.string.shodan_matches_summary, state.total, state.matches.size),
                 style = MaterialTheme.typography.titleMedium,
                 color = WebGold
             )
         }
         if (state.matches.isEmpty()) {
-            item { OsintNotice("No hosts match \"${state.query}\".") }
+            item { OsintNotice(stringResource(R.string.shodan_no_hosts_match, state.query)) }
         }
         items(state.matches) { match -> MatchCard(match, onOpenHost) }
         item {
@@ -391,7 +393,7 @@ private fun SearchResultView(state: ShodanUiState.SearchSuccess, onLoadMore: () 
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text("Load page ${state.page + 1} (uses a query credit)")
+                    Text(stringResource(R.string.shodan_load_page, state.page + 1))
                 }
             }
         }
@@ -459,7 +461,7 @@ private fun BannerBlock(text: String, maxLines: Int) {
 fun HostReportView(report: ShodanHostReport, recordedFindings: Int = 0) {
     val copy = rememberCopyAction()
     val exposures = remember(report) { ShodanAnalyzer.exposures(report.ports) }
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -480,14 +482,14 @@ fun HostReportView(report: ShodanHostReport, recordedFindings: Int = 0) {
                         val faded = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         listOfNotNull(
                             listOfNotNull(report.org, report.asn).joinToString(" · ").ifBlank { null },
-                            report.isp?.takeIf { it != report.org }?.let { "ISP: $it" },
+                            report.isp?.takeIf { it != report.org }?.let { stringResource(R.string.shodan_isp, it) },
                             listOfNotNull(report.city, report.country).joinToString(", ").ifBlank { null },
-                            report.os?.let { "OS: $it" },
-                            report.lastUpdate?.let { "Last seen by Shodan: ${it.take(10)}" }
+                            report.os?.let { stringResource(R.string.shodan_os, it) },
+                            report.lastUpdate?.let { stringResource(R.string.shodan_last_seen, it.take(10)) }
                         ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = faded) }
                     }
                     IconButton(onClick = { copy("Report", ShodanAnalyzer.summary(report)) }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy report", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.shodan_cd_copy_report), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             }
@@ -496,31 +498,31 @@ fun HostReportView(report: ShodanHostReport, recordedFindings: Int = 0) {
 
         if (report.hostnames.isNotEmpty() || report.domains.isNotEmpty()) {
             item {
-                SectionTitle("Hostnames")
+                SectionTitle(stringResource(R.string.shodan_section_hostnames))
                 Text((report.hostnames + report.domains).distinct().joinToString(", "), style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (report.tags.isNotEmpty()) {
             item {
-                SectionTitle("Tags")
+                SectionTitle(stringResource(R.string.shodan_section_tags))
                 Text(report.tags.joinToString(", "), style = MaterialTheme.typography.bodySmall)
             }
         }
         if (report.ports.isNotEmpty()) {
             item {
-                SectionTitle("Open Ports (${report.ports.size})")
+                SectionTitle(stringResource(R.string.shodan_section_open_ports_count, report.ports.size))
                 Spacer(modifier = Modifier.height(6.dp))
                 PortChips(report.ports)
             }
         }
         if (exposures.isNotEmpty()) {
-            item { SectionTitle("Risky Exposure", PhysicalRed) }
+            item { SectionTitle(stringResource(R.string.shodan_section_risky), PhysicalRed) }
             items(exposures, key = { "exposure-${it.port}" }) { ExposureCard(it) }
         }
         if (report.vulns.isNotEmpty()) item { CveSection(report.vulns) }
 
         if (report.services.isNotEmpty()) {
-            item { SectionTitle("Services (${report.services.size})") }
+            item { SectionTitle(stringResource(R.string.shodan_section_services, report.services.size)) }
             items(report.services) { service -> ServiceCard(service) }
         }
     }
@@ -555,13 +557,13 @@ private fun ServiceCard(service: ShodanService) {
             }
             if (service.vulns.isNotEmpty()) {
                 Text(
-                    "${service.vulns.size} CVEs: ${service.vulns.take(4).joinToString(", ")}${if (service.vulns.size > 4) ", …" else ""}",
+                    stringResource(R.string.shodan_service_cves, service.vulns.size, "${service.vulns.take(4).joinToString(", ")}${if (service.vulns.size > 4) ", …" else ""}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = PhysicalRed
                 )
             }
             service.timestamp?.let {
-                Text("Scanned ${it.take(10)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.shodan_scanned, it.take(10)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             service.banner?.takeIf { it.isNotBlank() }?.let { BannerBlock(it, maxLines = 10) }
         }

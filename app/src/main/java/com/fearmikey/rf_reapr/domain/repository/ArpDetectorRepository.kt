@@ -10,7 +10,28 @@ interface ArpDetectorRepository {
     fun startMonitoring()
     fun stopMonitoring()
     fun clearAlerts()
+
+    /**
+     * One-off integrity check of the current network (used by Audit Mode). Independent of
+     * the monitor: it has no earlier baseline, so it only reports what a single look can
+     * prove (a duplicated gateway MAC, an unexpected first hop).
+     *
+     * @param probeFirstHop send one TTL=1 ping to learn which router answers first. Leave
+     *   false in Passive Mode: the reply comes from a device on the LAN.
+     */
+    suspend fun checkNow(probeFirstHop: Boolean = true): GatewayCheck = GatewayCheck()
 }
+
+/** Result of [ArpDetectorRepository.checkNow]. */
+data class GatewayCheck(
+    /** False when the device has no active network to check. */
+    val onNetwork: Boolean = false,
+    val gatewayIp: String? = null,
+    val gatewayMac: String? = null,
+    val arpTableAvailable: Boolean = false,
+    val firstHop: String? = null,
+    val alerts: List<ArpAlert> = emptyList()
+)
 
 data class GatewayInfo(
     val ipAddress: String,

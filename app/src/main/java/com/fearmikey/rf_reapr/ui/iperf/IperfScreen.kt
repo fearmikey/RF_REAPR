@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.service.HostValidator
 import com.fearmikey.rf_reapr.domain.service.IperfResultParser
 import com.fearmikey.rf_reapr.domain.service.IperfSummary
@@ -54,25 +56,26 @@ fun IperfScreen(
     var showRaw by rememberSaveable { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val copiedMessage = stringResource(R.string.iperf_copied)
     val copy: (String) -> Unit = {
         clipboard.setText(AnnotatedString(it))
-        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
     }
     val hostValid = config.isServerMode || HostValidator.normalize(config.serverHost) != null
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("iPerf Tester") },
+                title = { Text(stringResource(R.string.iperf_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -86,13 +89,13 @@ fun IperfScreen(
                         onClick = { viewModel.updateConfig { it.copy(isServerMode = false) } },
                         enabled = !isRunning,
                         shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Client") }
+                    ) { Text(stringResource(R.string.iperf_client)) }
                     SegmentedButton(
                         selected = config.isServerMode,
                         onClick = { viewModel.updateConfig { it.copy(isServerMode = true) } },
                         enabled = !isRunning,
                         shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Server") }
+                    ) { Text(stringResource(R.string.iperf_server)) }
                 }
             }
 
@@ -102,7 +105,7 @@ fun IperfScreen(
                         OutlinedTextField(
                             value = config.serverHost,
                             onValueChange = { v -> viewModel.updateConfig { it.copy(serverHost = v) } },
-                            label = { Text("iperf3 server") },
+                            label = { Text(stringResource(R.string.iperf_server_label)) },
                             placeholder = { Text("192.168.1.10") },
                             modifier = Modifier.weight(1f),
                             singleLine = true,
@@ -122,20 +125,20 @@ fun IperfScreen(
                                 onClick = { viewModel.updateConfig { it.copy(reverse = false) } },
                                 enabled = !isRunning,
                                 shape = SegmentedButtonDefaults.itemShape(0, 2)
-                            ) { Text("Upload") }
+                            ) { Text(stringResource(R.string.iperf_upload)) }
                             SegmentedButton(
                                 selected = config.reverse,
                                 onClick = { viewModel.updateConfig { it.copy(reverse = true) } },
                                 enabled = !isRunning,
                                 shape = SegmentedButtonDefaults.itemShape(1, 2)
-                            ) { Text("Download (-R)") }
+                            ) { Text(stringResource(R.string.iperf_download_reverse)) }
                         }
-                        ChipRow("Protocol") {
+                        ChipRow(stringResource(R.string.iperf_protocol)) {
                             FilterChip(selected = !config.udp, onClick = { viewModel.updateConfig { it.copy(udp = false) } }, label = { Text("TCP") }, enabled = !isRunning)
                             FilterChip(selected = config.udp, onClick = { viewModel.updateConfig { it.copy(udp = true) } }, label = { Text("UDP") }, enabled = !isRunning)
                         }
                         if (config.udp) {
-                            ChipRow("Bitrate") {
+                            ChipRow(stringResource(R.string.iperf_bitrate)) {
                                 IperfUdpBitratePresets.forEach { mbps ->
                                     FilterChip(
                                         selected = config.udpBitrateMbps == mbps,
@@ -146,7 +149,7 @@ fun IperfScreen(
                                 }
                             }
                         }
-                        ChipRow("Duration") {
+                        ChipRow(stringResource(R.string.iperf_duration)) {
                             IperfDurationPresets.forEach { secs ->
                                 FilterChip(
                                     selected = config.durationSeconds == secs,
@@ -156,7 +159,7 @@ fun IperfScreen(
                                 )
                             }
                         }
-                        ChipRow("Streams") {
+                        ChipRow(stringResource(R.string.iperf_streams)) {
                             IperfStreamPresets.forEach { n ->
                                 FilterChip(
                                     selected = config.parallelStreams == n,
@@ -174,7 +177,7 @@ fun IperfScreen(
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "Runs one test, then stops. From another machine, connect with:",
+                                    stringResource(R.string.iperf_server_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -189,11 +192,11 @@ fun IperfScreen(
                                     modifier = Modifier.fillMaxWidth().clickable { copy(cmd) }
                                 ) {
                                     Text(cmd, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy command", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.iperf_copy_command), modifier = Modifier.size(16.dp))
                                 }
                             }
                             if (addresses.isEmpty()) {
-                                Text("No Wi-Fi/Ethernet IPv4 address found.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.iperf_no_address), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -214,9 +217,9 @@ fun IperfScreen(
                                 .fillMaxWidth(),
                             readOnly = true,
                             enabled = !isRunning,
-                            value = selectedInterface?.displayLabel ?: "Default route",
+                            value = selectedInterface?.displayLabel ?: stringResource(R.string.iperf_default_route),
                             onValueChange = {},
-                            label = { Text("Bind to interface") },
+                            label = { Text(stringResource(R.string.iperf_bind_interface)) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                         )
@@ -233,7 +236,7 @@ fun IperfScreen(
                         }
                     }
                     IconButton(onClick = viewModel::loadInterfaces, enabled = !isRunning) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh interfaces")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.iperf_refresh_interfaces))
                     }
                 }
             }
@@ -248,11 +251,11 @@ fun IperfScreen(
                         ) {
                             Icon(Icons.Default.Stop, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Stop")
+                            Text(stringResource(R.string.action_stop))
                         }
                         if (config.isServerMode) {
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            Text("Waiting for a client… ${elapsed}s", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.iperf_waiting_client, elapsed), style = MaterialTheme.typography.labelMedium)
                         } else {
                             // Native iperf3 only returns output at the end, so show time-based progress.
                             val total = config.durationSeconds + 2
@@ -261,8 +264,8 @@ fun IperfScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Text(
-                                if (elapsed <= config.durationSeconds) "Testing… ${elapsed}s / ${config.durationSeconds}s"
-                                else "Collecting results…",
+                                if (elapsed <= config.durationSeconds) stringResource(R.string.iperf_testing, elapsed, config.durationSeconds)
+                                else stringResource(R.string.iperf_collecting),
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
@@ -274,7 +277,7 @@ fun IperfScreen(
                         ) {
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(if (config.isServerMode) "Start server" else "Start test")
+                            Text(stringResource(if (config.isServerMode) R.string.iperf_start_server else R.string.iperf_start_test))
                         }
                     }
                 }
@@ -292,11 +295,11 @@ fun IperfScreen(
                     item(key = "chart") {
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp)) {
-                                Text("Throughput per interval (Mbit/s)", style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.iperf_throughput), style = MaterialTheme.typography.labelLarge)
                                 Spacer(Modifier.height(8.dp))
                                 MiniLineChart(
                                     values = summary.intervals.map { (it.bitsPerSecond / 1e6).toFloat() },
-                                    contentDescription = "Throughput chart",
+                                    contentDescription = stringResource(R.string.iperf_throughput_chart),
                                     maxLabel = { "%.0f Mbit/s".format(it) }
                                 )
                             }
@@ -308,12 +311,12 @@ fun IperfScreen(
             if (testOutput.isNotBlank()) {
                 item(key = "raw_header") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Raw iperf3 output", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.iperf_raw_output), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         IconButton(onClick = { copy(testOutput) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy raw output")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.iperf_copy_raw))
                         }
                         IconButton(onClick = { showRaw = !showRaw }) {
-                            Icon(if (showRaw) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = "Toggle raw output")
+                            Icon(if (showRaw) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = stringResource(R.string.iperf_toggle_raw))
                         }
                     }
                 }
@@ -351,7 +354,7 @@ private fun PortField(config: IperfConfig, isRunning: Boolean, viewModel: IperfV
             text = v.filter { it.isDigit() }.take(5)
             text.toIntOrNull()?.takeIf { it in 1..65535 }?.let { p -> viewModel.updateConfig { it.copy(port = p) } }
         },
-        label = { Text("Port") },
+        label = { Text(stringResource(R.string.iperf_port)) },
         modifier = Modifier.width(96.dp),
         singleLine = true,
         enabled = !isRunning,
@@ -375,7 +378,7 @@ private fun IperfResultCard(summary: IperfSummary, onCopy: () -> Unit) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${summary.protocol} ${if (summary.reverse) "download" else "upload"}" +
+                        text = stringResource(if (summary.reverse) R.string.iperf_result_download else R.string.iperf_result_upload, summary.protocol) +
                             (summary.remoteHost?.let { " · $it" } ?: ""),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -386,29 +389,29 @@ private fun IperfResultCard(summary: IperfSummary, onCopy: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                 }
-                IconButton(onClick = onCopy) { Icon(Icons.Default.ContentCopy, contentDescription = "Copy summary") }
+                IconButton(onClick = onCopy) { Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.iperf_copy_summary)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                summary.sentBps?.let { Metric("Sender", IperfResultParser.formatBitrate(it)) }
-                summary.receivedBps?.let { Metric("Receiver", IperfResultParser.formatBitrate(it)) }
+                summary.sentBps?.let { Metric(stringResource(R.string.iperf_sender), IperfResultParser.formatBitrate(it)) }
+                summary.receivedBps?.let { Metric(stringResource(R.string.iperf_receiver), IperfResultParser.formatBitrate(it)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                (summary.receivedBytes ?: summary.sentBytes)?.let { Metric("Transferred", IperfResultParser.formatBytes(it)) }
-                Metric("Streams", summary.numStreams.toString())
-                summary.retransmits?.let { Metric("Retransmits", it.toString(), highlight = it > 0) }
+                (summary.receivedBytes ?: summary.sentBytes)?.let { Metric(stringResource(R.string.iperf_transferred), IperfResultParser.formatBytes(it)) }
+                Metric(stringResource(R.string.iperf_streams), summary.numStreams.toString())
+                summary.retransmits?.let { Metric(stringResource(R.string.iperf_retransmits), it.toString(), highlight = it > 0) }
             }
             if (summary.isUdp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    summary.jitterMs?.let { Metric("Jitter", "%.2f ms".format(it)) }
-                    summary.lostPercent?.let { Metric("Loss", "%.2f%%".format(it), highlight = it > 0.0) }
+                    summary.jitterMs?.let { Metric(stringResource(R.string.iperf_jitter), "%.2f ms".format(it)) }
+                    summary.lostPercent?.let { Metric(stringResource(R.string.iperf_loss), "%.2f%%".format(it), highlight = it > 0.0) }
                 }
             }
             val cpuLocal = summary.cpuLocalPercent
             val cpuRemote = summary.cpuRemotePercent
             if (cpuLocal != null || cpuRemote != null) {
                 Text(
-                    text = "CPU: this device ${cpuLocal?.let { "%.0f%%".format(it) } ?: "-"} · remote ${cpuRemote?.let { "%.0f%%".format(it) } ?: "-"}" +
-                        if ((cpuLocal ?: 0.0) > 85.0) " (CPU-bound; results may understate the link)" else "",
+                    text = stringResource(R.string.iperf_cpu, cpuLocal?.let { "%.0f%%".format(it) } ?: "-", cpuRemote?.let { "%.0f%%".format(it) } ?: "-") +
+                        if ((cpuLocal ?: 0.0) > 85.0) " " + stringResource(R.string.iperf_cpu_bound) else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

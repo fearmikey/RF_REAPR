@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.dhcp
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,12 +13,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.KnownDeviceRepository
 import com.fearmikey.rf_reapr.domain.service.ActiveEngagement
 import com.fearmikey.rf_reapr.domain.service.DeviceIdentificationService
@@ -70,16 +72,16 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Known devices")
+                        Text(stringResource(R.string.known_devices_title))
                         Text(
-                            projectName ?: "No active project",
+                            projectName ?: stringResource(R.string.known_devices_no_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         },
@@ -87,20 +89,18 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
             ExtendedFloatingActionButton(
                 onClick = { showAdd = true },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Add by MAC") }
+                text = { Text(stringResource(R.string.known_devices_add_by_mac)) }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "intro") {
                 Text(
-                    "Devices listed here are expected on this project's network. Once the list has entries, the Network Monitor tags " +
-                        "every other device as not on the list and records it under Findings. Matching is by MAC address, so phones " +
-                        "using a private (randomized) address will show up as unknown again when it changes.",
+                    stringResource(R.string.known_devices_intro),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -110,9 +110,9 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
-                        Text("No known devices yet", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.known_devices_empty_title), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "In the Network Monitor, use \"Mark all listed devices as known\" after a sweep of a network you trust, or add devices one at a time.",
+                            stringResource(R.string.known_devices_empty_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -131,9 +131,9 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
                             )
                             Text(
                                 listOfNotNull(
-                                    device.lastIp?.takeIf { it.isNotBlank() }?.let { "IP when added: $it" },
-                                    "added ${SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(device.addedAt))}",
-                                    "randomized MAC".takeIf { MacAddressAnalyzer.parse(device.mac)?.isRandomized == true }
+                                    device.lastIp?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.known_devices_ip_when_added, it) },
+                                    stringResource(R.string.known_devices_added, SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(device.addedAt))),
+                                    stringResource(R.string.known_devices_randomized_mac).takeIf { MacAddressAnalyzer.parse(device.mac)?.isRandomized == true }
                                 ).joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -141,7 +141,7 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
                             device.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
                         IconButton(onClick = { viewModel.remove(device) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove ${device.label} from known devices")
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.known_devices_remove, device.label))
                         }
                     }
                 }
@@ -154,18 +154,18 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
         var notes by remember(device.id) { mutableStateOf(device.notes.orEmpty()) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("Edit known device") },
+            title = { Text(stringResource(R.string.known_devices_edit_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(device.mac, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Notes (owner, location…)") })
+                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text(stringResource(R.string.known_devices_name)) }, singleLine = true)
+                    OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text(stringResource(R.string.known_devices_notes)) })
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.update(device, label, notes); editing = null }) { Text("Save") }
+                TextButton(onClick = { viewModel.update(device, label, notes); editing = null }) { Text(stringResource(R.string.action_save)) }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 
@@ -175,18 +175,18 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text("Add known device") },
+            title = { Text(stringResource(R.string.known_devices_add_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = mac,
                         onValueChange = { mac = it; error = null },
-                        label = { Text("MAC address") },
+                        label = { Text(stringResource(R.string.known_devices_mac_address)) },
                         singleLine = true,
                         isError = error != null,
                         supportingText = error?.let { message -> { Text(message) } }
                     )
-                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Name (optional)") }, singleLine = true)
+                    OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text(stringResource(R.string.known_devices_name_optional)) }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -195,9 +195,9 @@ fun KnownDevicesScreen(viewModel: KnownDevicesViewModel, onBack: () -> Unit) {
                         error = viewModel.addManual(mac, label)
                         if (error == null) showAdd = false
                     }
-                }) { Text("Add") }
+                }) { Text(stringResource(R.string.action_add)) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }

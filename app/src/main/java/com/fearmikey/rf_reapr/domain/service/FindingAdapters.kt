@@ -1,5 +1,6 @@
 package com.fearmikey.rf_reapr.domain.service
 
+import com.fearmikey.rf_reapr.domain.model.BleDevice
 import com.fearmikey.rf_reapr.domain.model.FindingDraft
 import com.fearmikey.rf_reapr.domain.model.FindingTools
 import com.fearmikey.rf_reapr.domain.model.OpenPort
@@ -8,6 +9,7 @@ import com.fearmikey.rf_reapr.domain.model.WifiAccessPoint
 import com.fearmikey.rf_reapr.domain.repository.AlertSeverity
 import com.fearmikey.rf_reapr.domain.repository.ArpAlert
 import com.fearmikey.rf_reapr.domain.repository.TlsCipherScannerRepository.TlsScanResult
+import java.util.Locale
 
 /**
  * Converts each tool's native result types into [FindingDraft]s for the shared findings
@@ -30,6 +32,24 @@ object FindingAdapters {
             (device.product?.let { " $it" } ?: "")
         return findings.map { FindingDraft(FindingTools.USB, label, it.severity, it.title, it.detail) }
     }
+
+    /**
+     * Item trackers heard during a Bluetooth listen, one finding per tracker type (their
+     * addresses rotate, so per-device findings would never merge across runs). A tracker
+     * nearby is often benign, hence LOW: it is a prompt to look, not proof of tracking.
+     */
+    fun bleTrackers(trackers: List<BleDevice>): List<FindingDraft> =
+        trackers.filter { it.isTracker }.groupBy { it.category }.map { (category, devices) ->
+            FindingDraft(
+                FindingTools.BLE, "Bluetooth surroundings", RiskLevel.LOW,
+                "${category.label} nearby",
+                devices.sortedByDescending { it.rssi }.joinToString("\n") { d ->
+                    "${d.address} ${d.rssi} dBm (about ${"%.1f".format(Locale.US, d.estimatedDistance)} m)" +
+                        (d.categoryDetail?.let { " $it" } ?: "")
+                },
+                "If it isn't yours, locate it with Bluetooth Proximity Finder. A tracker that stays with you as you move may be tracking you."
+            )
+        }
 
     fun cellular(findings: List<CellFinding>): List<FindingDraft> =
         findings.map { FindingDraft(FindingTools.CELLULAR, "Cellular network", it.severity, it.title, it.detail) }
@@ -88,6 +108,17 @@ object FindingAdapters {
                 )
             }
         }
+    }
+
+    /** UDP services that answered a probe and are worth acting on (informational ones carry no risk). */
+    fun udpServices(host: String, services: List<UdpService>): List<FindingDraft> = services.mapNotNull { s ->
+        val risk = s.risk ?: return@mapNotNull null
+        FindingDraft(
+            FindingTools.PORT_SCANNER, host, risk,
+            "${s.service} exposed (${s.port}/udp)",
+            listOfNotNull(s.exposureNote, s.detail?.let { "Reply: ${it.take(200)}" }).joinToString("\n"),
+            s.remediation
+        )
     }
 
     /**

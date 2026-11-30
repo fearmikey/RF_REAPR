@@ -1,7 +1,7 @@
 package com.fearmikey.rf_reapr.ui.physical
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -10,9 +10,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.DuckyCategory
 import com.fearmikey.rf_reapr.domain.model.DuckyCommandCatalog
 import com.fearmikey.rf_reapr.domain.model.DuckyCommandSpec
@@ -63,10 +65,10 @@ fun DuckyScriptBuilderSheet(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
         ) {
-            Text("DuckyScript Builder", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ducky_title), style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Tap a function below to append it to your script.",
+                stringResource(R.string.ducky_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -75,7 +77,7 @@ fun DuckyScriptBuilderSheet(
             // ---- Custom key combo builder ----
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("Custom Key Combo", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ducky_custom_combo), style = MaterialTheme.typography.titleSmall)
                     Spacer(modifier = Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = comboGui, onClick = { comboGui = !comboGui }, label = { Text("GUI") })
@@ -88,13 +90,13 @@ fun DuckyScriptBuilderSheet(
                         OutlinedTextField(
                             value = comboKey,
                             onValueChange = { comboKey = it },
-                            label = { Text("Key (e.g. a, F4, DELETE)") },
+                            label = { Text(stringResource(R.string.ducky_key_hint)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         FilledIconButton(onClick = { addCombo() }) {
-                            Icon(Icons.Default.Add, contentDescription = "Add key combo")
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.ducky_cd_add_combo))
                         }
                     }
                 }
@@ -108,7 +110,7 @@ fun DuckyScriptBuilderSheet(
                     FilterChip(
                         selected = selectedCategory == null,
                         onClick = { selectedCategory = null },
-                        label = { Text("All") }
+                        label = { Text(stringResource(R.string.ducky_all)) }
                     )
                 }
                 items(DuckyCategory.entries) { category ->
@@ -129,7 +131,7 @@ fun DuckyScriptBuilderSheet(
                     .groupBy { it.category }
             }
 
-            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+            ScrollbarLazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                 grouped.forEach { (category, commands) ->
                     item(key = "header_${category.name}") {
                         Text(
@@ -163,7 +165,7 @@ fun DuckyScriptBuilderSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-                Text("Done")
+                Text(stringResource(R.string.ducky_done))
             }
         }
     }
@@ -199,10 +201,10 @@ fun DuckyScriptBuilderSheet(
                         }
                         pendingCommand = null
                     }
-                ) { Text("Add") }
+                ) { Text(stringResource(R.string.action_add)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingCommand = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingCommand = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }

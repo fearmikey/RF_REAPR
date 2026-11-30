@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -268,12 +270,13 @@ fun NetworkMapView(
     val riskCounts = remember(mappedGraph) {
         mappedGraph.nodes.groupingBy { it.node.riskLevel }.eachCount()
     }
+    val mapDescription = androidx.compose.ui.res.pluralStringResource(R.plurals.topology_map_description, mappedGraph.nodes.size, mappedGraph.nodes.size)
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { canvasSize = it }
-            .semantics { contentDescription = "Network topology map with ${mappedGraph.nodes.size} devices" }
+            .semantics { contentDescription = mapDescription }
             .pointerInput(Unit) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     viewportJob?.cancel()
@@ -483,13 +486,13 @@ fun NetworkMapView(
         ) {
             val center = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
             FilledTonalIconButton(onClick = { animateViewport(zoomedViewport(center, 1.5f)) }) {
-                Icon(Icons.Default.Add, contentDescription = "Zoom in")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.topology_zoom_in))
             }
             FilledTonalIconButton(onClick = { animateViewport(zoomedViewport(center, 1f / 1.5f)) }) {
-                Icon(Icons.Default.Remove, contentDescription = "Zoom out")
+                Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.topology_zoom_out))
             }
             FilledTonalIconButton(onClick = { fitViewport()?.let { animateViewport(it) } }) {
-                Icon(Icons.Default.FitScreen, contentDescription = "Fit map to screen")
+                Icon(Icons.Default.FitScreen, contentDescription = stringResource(R.string.topology_fit_map))
             }
         }
     }
@@ -551,7 +554,7 @@ private fun MapLegend(
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (expanded) "Hide legend" else "Show legend",
+                    contentDescription = if (expanded) stringResource(R.string.topology_legend_hide) else stringResource(R.string.topology_legend_show),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -561,26 +564,26 @@ private fun MapLegend(
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     RiskLevel.entries.reversed().forEach { level ->
-                        LegendRow(label = "${level.displayName()} risk (${riskCounts[level] ?: 0})") {
+                        LegendRow(label = stringResource(R.string.topology_legend_risk, level.displayName(), riskCounts[level] ?: 0)) {
                             LegendDot(level.color())
                         }
                     }
-                    LegendRow("Infrastructure") {
+                    LegendRow(stringResource(R.string.topology_legend_infrastructure)) {
                         Box(
                             Modifier
                                 .size(10.dp)
                                 .border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(2.dp))
                         )
                     }
-                    LegendRow("Endpoint") {
+                    LegendRow(stringResource(R.string.topology_legend_endpoint)) {
                         Box(Modifier.size(10.dp).border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape))
                     }
-                    LegendRow("SNMP responding") { LegendDot(SnmpColor) }
-                    LegendRow("My device") {
+                    LegendRow(stringResource(R.string.topology_legend_snmp)) { LegendDot(SnmpColor) }
+                    LegendRow(stringResource(R.string.topology_legend_my_device)) {
                         Box(Modifier.size(10.dp).border(2.dp, MyDeviceColor, CircleShape))
                     }
                     Text(
-                        text = "Badge = open ports · Double-tap to zoom",
+                        text = stringResource(R.string.topology_legend_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

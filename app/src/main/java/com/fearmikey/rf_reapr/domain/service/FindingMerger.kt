@@ -12,6 +12,9 @@ import com.fearmikey.rf_reapr.domain.model.FindingStatus
  * - A re-seen finding refreshes severity/detail, bumps lastSeen and occurrences.
  * - A finding previously marked FIXED that shows up again is a regression and is
  *   re-opened. ACCEPTED and FALSE_POSITIVE triage decisions are kept.
+ * - CVSS vector and CWE are set when the finding is first recorded (from the draft, else
+ *   the tool default in [CweCatalog]) and then belong to the auditor: a re-scan only fills
+ *   them in when they are still empty.
  */
 object FindingMerger {
 
@@ -66,7 +69,9 @@ object FindingMerger {
                     status = FindingStatus.OPEN,
                     firstSeen = now,
                     lastSeen = now,
-                    occurrences = 1
+                    occurrences = 1,
+                    cvssVector = CvssCalculator.parse(draft.cvssVector)?.vector,
+                    cwe = draft.cwe ?: CweCatalog.defaultFor(draft.tool.trim(), draft.title)
                 )
             } else {
                 val regression = prior.status == FindingStatus.FIXED
@@ -76,7 +81,9 @@ object FindingMerger {
                     remediation = draft.remediation?.trim()?.ifBlank { null } ?: prior.remediation,
                     status = if (regression) FindingStatus.OPEN else prior.status,
                     lastSeen = now,
-                    occurrences = prior.occurrences + 1
+                    occurrences = prior.occurrences + 1,
+                    cvssVector = prior.cvssVector ?: CvssCalculator.parse(draft.cvssVector)?.vector,
+                    cwe = prior.cwe ?: draft.cwe ?: CweCatalog.defaultFor(prior.tool, prior.title)
                 )
                 updates += updated
                 if (regression) reopened += updated

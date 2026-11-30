@@ -8,7 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Camera
@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
+import com.fearmikey.rf_reapr.R
 
 @Preview
 @Composable
@@ -72,13 +74,14 @@ fun PermissionExplanationScreen(
         // if essential permissions are denied.
         onPermissionsGranted()
     }
+    com.fearmikey.rf_reapr.ui.theme.DarkSystemBars()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF00050A))
             .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScrollWithScrollbar(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(48.dp))
@@ -93,7 +96,7 @@ fun PermissionExplanationScreen(
         Spacer(modifier = Modifier.height(24.dp))
         
         Text(
-            text = "ACCESS REQUIRED",
+            text = stringResource(R.string.permissions_title),
             color = Color.White,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
@@ -104,7 +107,7 @@ fun PermissionExplanationScreen(
         Spacer(modifier = Modifier.height(16.dp))
         
         Text(
-            text = "RF_REAPR needs specific system permissions to interface with radio hardware and map local networks.\n\nAll data collected remains on-device. No information is uploaded to external servers.",
+            text = stringResource(R.string.permissions_intro),
             color = Color.Gray,
             fontSize = 14.sp,
             fontFamily = FontFamily.Monospace,
@@ -116,24 +119,24 @@ fun PermissionExplanationScreen(
         
         PermissionItem(
             icon = Icons.Default.Bluetooth,
-            title = "Radio Interfaces",
-            description = "Required to scan for and audit BLE and WiFi devices in your vicinity."
+            title = stringResource(R.string.permissions_radio_title),
+            description = stringResource(R.string.permissions_radio_desc)
         )
         
         Spacer(modifier = Modifier.height(24.dp))
         
         PermissionItem(
             icon = Icons.Default.LocationOn,
-            title = "Geospatial Tagging",
-            description = "Used to map signals to physical coordinates and meet system requirements for radio scanning."
+            title = stringResource(R.string.permissions_location_title),
+            description = stringResource(R.string.permissions_location_desc)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         PermissionItem(
             icon = Icons.Default.Camera,
-            title = "Evidence Collection",
-            description = "Enables the capture of photographic evidence for compliance audits."
+            title = stringResource(R.string.permissions_camera_title),
+            description = stringResource(R.string.permissions_camera_desc)
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -141,8 +144,8 @@ fun PermissionExplanationScreen(
 
             PermissionItem(
                 icon = Icons.Default.Notifications,
-                title = "Background Alerts",
-                description = "Keeps you informed of scan results and background task status."
+                title = stringResource(R.string.permissions_notifications_title),
+                description = stringResource(R.string.permissions_notifications_desc)
             )
         }
         
@@ -161,7 +164,7 @@ fun PermissionExplanationScreen(
             shape = MaterialTheme.shapes.medium
         ) {
             Text(
-                text = "CONTINUE TO SYSTEM PROMPT",
+                text = stringResource(R.string.permissions_continue),
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
             )

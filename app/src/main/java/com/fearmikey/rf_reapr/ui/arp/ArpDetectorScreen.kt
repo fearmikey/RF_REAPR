@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.arp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,10 +17,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.AlertSeverity
 import com.fearmikey.rf_reapr.domain.repository.ArpAlert
 import java.text.SimpleDateFormat
@@ -46,24 +48,24 @@ fun ArpDetectorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("ARP Spoofing Detector") },
+                title = { Text(stringResource(R.string.arp_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, contentDescription = "How it works") }
+                    IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, contentDescription = stringResource(R.string.arp_how_it_works)) }
                     if (alerts.isNotEmpty()) {
                         IconButton(onClick = viewModel::clearAlerts) {
-                            Icon(Icons.Default.Delete, contentDescription = "Clear alerts")
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.arp_clear_alerts))
                         }
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -92,22 +94,22 @@ fun ArpDetectorScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     text = when {
-                                        critical -> "Possible man-in-the-middle"
-                                        warnings > 0 -> "Network changes detected"
-                                        isMonitoring -> "Monitoring: no threats seen"
-                                        else -> "Monitoring stopped"
+                                        critical -> stringResource(R.string.arp_status_critical)
+                                        warnings > 0 -> stringResource(R.string.arp_status_warnings)
+                                        isMonitoring -> stringResource(R.string.arp_status_monitoring)
+                                        else -> stringResource(R.string.arp_status_stopped)
                                     },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 gatewayInfo?.takeIf { it.checks > 0 }?.let {
-                                    Text("${it.checks} checks · every 5 s", style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(R.string.arp_checks_summary, it.checks), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                             if (isMonitoring) {
-                                FilledTonalIconButton(onClick = viewModel::stopMonitoring) { Icon(Icons.Default.Stop, contentDescription = "Stop monitoring") }
+                                FilledTonalIconButton(onClick = viewModel::stopMonitoring) { Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.arp_stop_monitoring)) }
                             } else {
-                                FilledTonalIconButton(onClick = viewModel::startMonitoring) { Icon(Icons.Default.PlayArrow, contentDescription = "Start monitoring") }
+                                FilledTonalIconButton(onClick = viewModel::startMonitoring) { Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.arp_start_monitoring)) }
                             }
                         }
                         if (isMonitoring && (gatewayInfo?.checks ?: 0) == 0) {
@@ -116,13 +118,13 @@ fun ArpDetectorScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
                         gatewayInfo?.let { info ->
-                            StatusRow("Network", info.ssid)
-                            info.bssid?.let { StatusRow("Access point", it) }
-                            StatusRow("Gateway IP", info.ipAddress.ifBlank { "—" })
-                            StatusRow("Gateway MAC", info.macAddress.ifBlank { "—" })
-                            StatusRow("First hop", info.firstHop ?: "measuring…")
+                            StatusRow(stringResource(R.string.arp_network), info.ssid)
+                            info.bssid?.let { StatusRow(stringResource(R.string.arp_access_point), it) }
+                            StatusRow(stringResource(R.string.arp_gateway_ip), info.ipAddress.ifBlank { "—" })
+                            StatusRow(stringResource(R.string.arp_gateway_mac), info.macAddress.ifBlank { "—" })
+                            StatusRow(stringResource(R.string.arp_first_hop), info.firstHop ?: stringResource(R.string.arp_measuring))
                             if (info.dnsServers.isNotEmpty()) StatusRow("DNS", info.dnsServers.joinToString())
-                            if (info.arpTableAvailable) StatusRow("ARP entries", info.neighborCount.toString())
+                            if (info.arpTableAvailable) StatusRow(stringResource(R.string.arp_entries), info.neighborCount.toString())
                         }
                     }
                 }
@@ -132,7 +134,7 @@ fun ArpDetectorScreen(
                 item {
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                         Text(
-                            "Android 10+ hides the ARP table from apps, so gateway MAC monitoring isn't possible on this device. The detector still watches the first hop (an extra local hop means traffic is being forwarded through another device), gateway and DNS changes, and access-point changes. Grant location permission to see the access point.",
+                            stringResource(R.string.arp_table_hidden_notice),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(12.dp)
                         )
@@ -141,13 +143,13 @@ fun ArpDetectorScreen(
             }
 
             item {
-                Text("Alerts (${alerts.size})", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.arp_alerts, alerts.size), style = MaterialTheme.typography.titleMedium)
             }
 
             if (alerts.isEmpty()) {
                 item {
                     Text(
-                        "No suspicious activity detected yet. Keep this running while you use the network; it keeps working in the background.",
+                        stringResource(R.string.arp_no_alerts),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -161,18 +163,14 @@ fun ArpDetectorScreen(
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
-            title = { Text("How detection works") },
+            title = { Text(stringResource(R.string.arp_info_title)) },
             text = {
                 Text(
-                    "• Gateway MAC change or a MAC shared by two IPs: the classic signs of ARP spoofing (needs a readable ARP table).\n" +
-                        "• Extra first hop: a TTL-1 probe toward 1.1.1.1 should expire at your gateway. If another local address answers, something is forwarding your traffic.\n" +
-                        "• Gateway or DNS servers changing on the same Wi-Fi can mean a rogue DHCP server.\n" +
-                        "• Access point (BSSID) changes on the same SSID can mean roaming, or an evil-twin AP.\n\n" +
-                        "Critical alerts post a notification even when the app is in the background.",
+                    stringResource(R.string.arp_info_body),
                     style = MaterialTheme.typography.bodySmall
                 )
             },
-            confirmButton = { TextButton(onClick = { showInfo = false }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.action_close)) } }
         )
     }
 }
@@ -221,8 +219,8 @@ fun AlertItem(alert: ArpAlert) {
                 Text(text = dateFormat.format(Date(alert.timestamp)), style = MaterialTheme.typography.labelSmall)
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Text("Before: ${alert.oldMac}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-            Text("Now: ${alert.newMac}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text(stringResource(R.string.arp_before, alert.oldMac), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            Text(stringResource(R.string.arp_now, alert.newMac), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
             AnimatedVisibility(expanded && alert.detail.isNotBlank()) {
                 Text(alert.detail, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             }

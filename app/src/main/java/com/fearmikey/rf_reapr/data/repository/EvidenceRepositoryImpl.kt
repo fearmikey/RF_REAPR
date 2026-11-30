@@ -292,6 +292,9 @@ class EvidenceRepositoryImpl(
         // Empty individual evidence
         val deletedEvidence = evidenceDao.getDeletedEvidence().first()
         deletedEvidence.forEach { purgeEvidence(it.toDomain()) }
+
+        // Individually deleted audit runs (runs of purged projects are already gone)
+        auditRunDao.purgeDeletedBefore(Long.MAX_VALUE)
     }
 
     override suspend fun purgeExpiredEvidence(thresholdMillis: Long) {
@@ -303,6 +306,8 @@ class EvidenceRepositoryImpl(
         
         val expiredEvidence = evidenceDao.getEvidenceDeletedBefore(thresholdMillis)
         expiredEvidence.forEach { purgeEvidence(it.toDomain()) }
+
+        auditRunDao.purgeDeletedBefore(thresholdMillis)
     }
 
     override suspend fun moveEvidence(evidenceId: String, targetProjectId: String?, targetFolderId: String?) {

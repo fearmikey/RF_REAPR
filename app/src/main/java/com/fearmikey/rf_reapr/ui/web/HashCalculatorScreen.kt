@@ -5,7 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +47,7 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val selectedFileLabel = stringResource(R.string.hash_selected_file)
 
     var input by remember { mutableStateOf("") }
     var expected by remember { mutableStateOf("") }
@@ -95,7 +98,7 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
             }
             if (result != null) {
                 input = ""
-                sourceLabel = uri.lastPathSegment?.substringAfterLast('/') ?: "selected file"
+                sourceLabel = uri.lastPathSegment?.substringAfterLast('/') ?: selectedFileLabel
                 hashes = result
             }
             hashingFile = false
@@ -107,9 +110,9 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Hash Calculator") },
+                title = { Text(stringResource(R.string.hash_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         }
@@ -119,13 +122,13 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .padding(padding)
                 .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScrollWithScrollbar(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                label = { Text("Input text") },
+                label = { Text(stringResource(R.string.hash_label_input)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
@@ -136,14 +139,14 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
                     Icon(Icons.Default.FileOpen, contentDescription = null)
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(sourceLabel?.let { "Hashed: $it (pick another)" } ?: "Hash a file instead")
+                Text(sourceLabel?.let { stringResource(R.string.hash_hashed_file, it) } ?: stringResource(R.string.hash_file_instead))
             }
 
             OutlinedTextField(
                 value = expected,
                 onValueChange = { expected = it },
-                label = { Text("Compare against a known hash (optional)") },
-                placeholder = { Text("Paste an expected checksum to verify") },
+                label = { Text(stringResource(R.string.hash_label_compare)) },
+                placeholder = { Text(stringResource(R.string.hash_placeholder_compare)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 isError = expected.isNotBlank() && hashes != null && !match,
@@ -153,10 +156,10 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF4CAF50), modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Match: ${hashes!!.all().first { it.second.equals(expected.trim(), true) }.first}", color = Color(0xFF4CAF50))
+                                Text(stringResource(R.string.hash_match, hashes!!.all().first { it.second.equals(expected.trim(), true) }.first), color = Color(0xFF4CAF50))
                             }
                         } else {
-                            Text("No match with any computed hash", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.hash_no_match), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -171,10 +174,10 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(algo, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                if (weak) Text("  (not for security)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (weak) Text("  " + stringResource(R.string.hash_not_for_security), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { clipboard.setText(AnnotatedString(value)) }) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy $algo", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.hash_cd_copy, algo), modifier = Modifier.size(18.dp))
                             }
                         }
                         SelectionContainer {
@@ -188,7 +191,7 @@ fun HashCalculatorScreen(onBack: () -> Unit) {
                     }
                 }
             } ?: Text(
-                "Type text or pick a file to compute CRC32, MD5, SHA-1, SHA-256 and SHA-512. Use the compare box to verify a download against its published checksum.",
+                stringResource(R.string.hash_idle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

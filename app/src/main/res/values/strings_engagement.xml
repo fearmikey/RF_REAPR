@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Evidence gallery/capture/projects, recycle bin, compliance checklists, reports, backup, engagement, timeline and findings screens. -->
+<resources>
+    <!-- Evidence gallery -->
+    <string name="evidence_gallery_title">Gallery</string>
+    <string name="evidence_gallery_select">Select</string>
+    <string name="evidence_gallery_project_settings">Project Settings</string>
+    <string name="evidence_gallery_selected_count">%1$d selected</string>
+    <string name="evidence_gallery_move">Move</string>
+    <string name="evidence_gallery_no_projects">No projects found. Create one to begin.</string>
+    <string name="evidence_gallery_empty_folder">No sub-folders or photos found.</string>
+    <string name="evidence_gallery_create_folder">Create Folder</string>
+    <string name="evidence_gallery_take_images">Take Images</string>
+    <string name="evidence_gallery_import_photos">Import Photos</string>
+    <string name="evidence_gallery_hidden_data">Hidden Data</string>
+    <string name="evidence_gallery_stego_vault">Steganography Vault</string>
+    <string name="evidence_gallery_gps">GPS: %1$s, %2$s</string>
+    <string name="evidence_gallery_linked_finding">Linked to a finding (manage links from the Findings screen)</string>
+    <string name="evidence_gallery_vault_decrypt_title">Decrypt Vault</string>
+    <string name="evidence_gallery_vault_secure_title">Secure Vault</string>
+    <string name="evidence_gallery_vault_hide_help">Hide a secret message inside this photo. The image will be converted to PNG to preserve data.</string>
+    <string name="evidence_gallery_secret_message">Secret Message</string>
+    <string name="evidence_gallery_decrypted_message">Decrypted Message:</string>
+    <string name="evidence_gallery_passphrase">Passphrase</string>
+    <string name="evidence_gallery_decryption_failed">Decryption failed</string>
+    <string name="evidence_gallery_decrypt">Decrypt</string>
+    <string name="evidence_gallery_encrypt_hide">Encrypt &amp; Hide</string>
+    <string name="evidence_gallery_done">Done</string>
+    <string name="evidence_gallery_move_within">Move within %1$s</string>
+    <string name="evidence_gallery_copy_within">Copy within %1$s</string>
+    <string name="evidence_gallery_new_folder_in">New Folder in %1$s</string>
+    <string name="evidence_gallery_folder_name">Folder Name</string>
+    <string name="evidence_gallery_select_target">Select Target Folder:</string>
+    <string name="evidence_gallery_new_folder">New Folder</string>
+    <string name="evidence_gallery_project_root">Project Root (No Folder)</string>
+    <string name="evidence_gallery_create_select">Create &amp; Select</string>
+    <string name="evidence_gallery_new_project">New Project</string>
+    <string name="evidence_gallery_name">Name</string>
+    <string name="evidence_gallery_create">Create</string>
+    <string name="evidence_gallery_watermark_title">Project Watermark Settings</string>
+    <string name="evidence_gallery_watermark_help">Enable or disable info baked into captures:</string>
+    <string name="evidence_gallery_gps_coordinates">GPS Coordinates</string>
+    <string name="evidence_gallery_date_format">Date (YYYY-MM-DD)</string>
+    <string name="evidence_gallery_timestamp_format">Timestamp (HH:MM:SS)</string>
+    <string name="evidence_gallery_save_settings">Save Settings</string>
+
+    <!-- Evidence capture -->
+    <string name="evidence_capture_title">Capture Evidence</string>
+    <string name="evidence_capture_no_project">No Project</string>
+    <string name="evidence_capture_project_settings">Project Settings</string>
+    <string name="evidence_capture_select_folder">Select Folder</string>
+    <string name="evidence_capture_create_first_project">Create First Project</string>
+    <string name="evidence_capture_project_name">Project Name</string>
+    <string name="evidence_capture_create">Create</string>
+    <string name="evidence_capture_access_blocked_title">HARDWARE ACCESS BLOCKED</string>
+    <string name="evidence_capture_access_blocked_body">Evidence capture requires direct access to the Camera and Location sensors for verifiable audit logging.\n\nPlease grant permissions to proceed.</string>
+    <string name="evidence_capture_grant_access">GRANT ACCESS</string>
+    <string name="evidence_capture_new_project">New Project</string>
+    <string name="evidence_capture_select_project">Select Project</string>
+    <string name="evidence_capture_exit_camera">Exit Camera</string>
+    <string name="evidence_capture_camera_failed">Camera failed to start: %1$s</string>
+    <string name="evidence_capture_unknown_error">Unknown error</string>
+    <string name="evidence_capture_flash_mode">Flash Mode</string>
+    <string name="evidence_capture_notes_placeholder">Add capture notes...</string>
+    <string name="evidence_capture_failed">Capture failed: %1$s</string>
+    <string name="evidence_capture_capture">Capture</string>
+    <string name="evidence_capture_project_folders">Project Folders</string>
+    <string name="evidence_capture_new_folder_name">New Folder Name</string>
+    <string name="evidence_capture_root">Root (No Folder)</string>
+    <string name="evidence_capture_new_folder">New Folder</string>
+
+    <!-- Evidence project selection -->
+    <string name="evidence_projects_title">Select a Project</string>
+    <string name="evidence_projects_recycle_bin">Recycle Bin</string>
+    <string name="evidence_projects_available">Available Projects</string>
+    <string name="evidence_projects_new_project">New Project</string>
+    <string name="evidence_projects_none">No projects found. Create one to begin.</string>
+    <string name="evidence_projects_subtitle">Physical Security Audit</string>
+    <string name="evidence_projects_delete_project">Delete Project</string>
+    <string name="evidence_projects_project_name">Project Name</string>
+    <string name="evidence_projects_create">Create</string>
+    <string name="evidence_projects_delete_title">Delete Project?</string>
+    <string name="evidence_projects_delete_body">\'%1$s\' and its folders and evidence will be moved to the Recycle Bin. You can restore it from there; purging it (or leaving it for 30 days) permanently deletes its evidence, findings and logs.</string>
+
+    <!-- Recycle bin -->
+    <string name="recycle_bin_title">Recycle Bin</string>
+    <string name="recycle_bin_auto_purge">Items are auto-purged after 30 days</string>
+    <string name="recycle_bin_empty_bin">Empty Bin</string>
+    <string name="recycle_bin_is_empty">Recycle Bin is empty</string>
+    <string name="recycle_bin_purge_title">Delete permanently?</string>
+    <string name="recycle_bin_purge_body">%1$s This can\'t be undone.</string>
+    <string name="recycle_bin_deleted_projects">Deleted Projects</string>
+    <string name="recycle_bin_purge_project">Project \"%1$s\" is removed with all of its photos, folders, findings, logs, audit history, known devices and surveys.</string>
+    <string name="recycle_bin_deleted_audit_runs">Deleted Audit Runs</string>
+    <string name="recycle_bin_audit_name">Audit · %1$s</string>
+    <string name="recycle_bin_audit_grade">Grade %1$s</string>
+    <plurals name="recycle_bin_audit_findings">
+        <item quantity="one">%d finding</item>
+        <item quantity="other">%d findings</item>
+    </plurals>
+    <string name="recycle_bin_audit_no_project">no project</string>
+    <string name="recycle_bin_audit_project_in_bin">%1$s (also in the bin; restore it to see this run)</string>
+    <string name="recycle_bin_audit_project_fallback">project</string>
+    <string name="recycle_bin_purge_audit_run">The audit run from %1$s is removed with its stored report and comparison data. Findings it recorded stay in the Findings list.</string>
+    <string name="recycle_bin_deleted_folders">Deleted Folders</string>
+    <string name="recycle_bin_purge_folder">Folder \"%1$s\" and the photos in it are removed.</string>
+    <string name="recycle_bin_deleted_photos">Deleted Photos</string>
+    <string name="recycle_bin_purge_photo">This photo is removed.</string>
+    <string name="recycle_bin_empty_title">Empty Recycle Bin?</string>
+    <string name="recycle_bin_empty_body">All items will be permanently deleted from your device. This cannot be undone.</string>
+    <string name="recycle_bin_purges_in">Purges in %1$s days</string>
+    <string name="recycle_bin_purge">Purge</string>
+
+    <!-- Compliance frameworks list -->
+    <string name="checklists_title">Compliance Frameworks</string>
+    <string name="checklists_select_framework">Select a framework to begin auditing.</string>
+
+    <!-- Audit checklist -->
+    <string name="audit_checklist_export_title">Export Audit Report</string>
+    <string name="audit_checklist_export_body">Choose a format for the %1$s audit report.</string>
+    <string name="audit_checklist_pdf_report">PDF Report</string>
+    <string name="audit_checklist_text_file">Text File</string>
+    <string name="audit_checklist_title">%1$s Audit Checklist</string>
+    <string name="audit_checklist_status_compliant">Compliant</string>
+    <string name="audit_checklist_status_non_compliant">Non-Compliant</string>
+    <string name="audit_checklist_status_not_audited">Not Audited</string>
+    <plurals name="audit_checklist_gap">
+        <item quantity="one">%d open finding suggest a gap here</item>
+        <item quantity="other">%d open findings suggest a gap here</item>
+    </plurals>
+    <plurals name="audit_checklist_gap_tap">
+        <item quantity="one">%d open finding suggest a gap here (tap to view)</item>
+        <item quantity="other">%d open findings suggest a gap here (tap to view)</item>
+    </plurals>
+    <string name="audit_checklist_finding_line">[%1$s] %2$s — %3$s</string>
+    <string name="audit_checklist_more_findings">…and %1$d more in Findings</string>
+    <string name="audit_checklist_mark_non_compliant">Mark non-compliant and note these findings</string>
+    <string name="audit_checklist_notes_label">Auditor Notes / Evidence</string>
+
+    <!-- Evidence integrity row -->
+    <string name="evidence_integrity_copy_sha">Copy SHA-256</string>
+    <string name="evidence_integrity_checking">Checking…</string>
+
+    <!-- Report builder -->
+    <string name="report_generate_failed">Couldn\'t generate the report: %1$s</string>
+    <string name="report_open_chooser">Open Report</string>
+    <string name="report_title">Report Builder</string>
+    <string name="report_details">Report Details</string>
+    <string name="report_report_title">Report Title</string>
+    <string name="report_auditor_name">Auditor Name</string>
+    <string name="report_executive_summary">Executive Summary / Comments</string>
+    <string name="report_section_engagement">Engagement</string>
+    <string name="report_all_data">All data (no project filter)</string>
+    <string name="report_limited_to_project">Scans, logs and findings below are limited to this project.</string>
+    <string name="report_all_projects_note">Scans and logs from every project are listed. Findings are the ones recorded with no active project.</string>
+    <string name="report_include_findings">Include findings (%1$d)</string>
+    <string name="report_no_findings">No findings to report for this selection</string>
+    <string name="report_include_resolved">Also list fixed and false-positive findings</string>
+    <string name="report_include_resolved_more">%1$d more when enabled; linked evidence and capture hashes are included either way</string>
+    <string name="report_section_network_scans">Network Scans</string>
+    <string name="report_unknown_network">Unknown Network</string>
+    <string name="report_section_wifi">WiFi Spectrum Scans</string>
+    <string name="report_section_bluetooth">Bluetooth Audit Scans</string>
+    <string name="report_section_iperf">iPerf Throughput Tests</string>
+    <string name="report_section_snmp">SNMP Browser Results</string>
+    <string name="report_section_external_recon">External Recon</string>
+    <string name="report_section_evidence_projects">Evidence Projects</string>
+    <string name="report_section_compliance">Compliance Frameworks</string>
+    <string name="report_audit_status_for">Audit status for %1$s</string>
+    <string name="report_section_event_logs">Event Logs</string>
+    <string name="report_export_pdf">Export PDF</string>
+    <string name="report_export_word">Export Word</string>
+
+    <!-- Backup -->
+    <string name="backup_title">Backup &amp; restore</string>
+    <string name="backup_included_title">What\'s included</string>
+    <string name="backup_included_body">Projects, scope, findings, evidence photos and notes, audit checklists, scan history, tool logs, PCAP captures, HID assets and Wake-on-LAN targets.\n\nNot included: app settings and API keys (re-enter them after restoring).\n\nThe file is encrypted with AES-256-GCM using a key derived from your password (PBKDF2, 310,000 rounds). Nothing is uploaded anywhere: you choose where the file goes.</string>
+    <string name="backup_create_title">Create backup</string>
+    <string name="backup_password">Backup password</string>
+    <string name="backup_password_min_length">At least %1$d characters</string>
+    <string name="backup_confirm_password">Confirm password</string>
+    <string name="backup_passwords_mismatch">Passwords don\'t match</string>
+    <string name="backup_save_encrypted">Save encrypted backup</string>
+    <string name="backup_restore_help">Replaces the current database with the backup\'s (files with the same name are overwritten). The app restarts afterwards.</string>
+    <string name="backup_choose_file">Choose backup file…</string>
+    <string name="backup_restore_complete">Restore complete</string>
+    <string name="backup_restart_message">RF-REAPR will now restart to load the restored data.</string>
+    <string name="backup_restart">Restart</string>
+    <string name="backup_hide_password">Hide password</string>
+    <string name="backup_show_password">Show password</string>
+    <string name="backup_dismiss">Dismiss</string>
+    <string name="backup_replace_title">Replace current data?</string>
+    <string name="backup_replace_body">Everything currently in the app\'s database will be replaced by the backup. Make a backup of the current data first if you might need it.</string>
+
+    <!-- Engagement -->
+    <string name="engagement_exported">Exported %1$s</string>
+    <string name="engagement_title">Engagement</string>
+    <string name="engagement_recycle_bin">Recycle Bin</string>
+    <string name="engagement_active_project">Active project</string>
+    <string name="engagement_none_unassigned">None (unassigned)</string>
+    <string name="engagement_project_help">While a project is active, network scans, tool logs and findings are tagged with it, and tools warn when a target is outside its scope.</string>
+    <string name="engagement_new_project">New project</string>
+    <string name="engagement_authorized_scope">Authorized scope</string>
+    <string name="engagement_scope_cant_parse">Can\'t parse: %1$s</string>
+    <string name="engagement_scope_none">No scope defined, so targets aren\'t checked.</string>
+    <plurals name="engagement_scope_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="engagement_scope_help">One entry per line. Examples:\n10.0.0.0/24 · 192.168.1.20-40 · 172.16.5.9\nexample.com (incl. subdomains) · *.corp.example.com\n!10.0.0.1 excludes a host · # starts a comment</string>
+    <string name="engagement_save_scope">Save scope</string>
+    <string name="engagement_discard">Discard</string>
+    <string name="engagement_unassigned_work">Unassigned work</string>
+    <string name="engagement_summary">Summary</string>
+    <string name="engagement_stats">Open findings by severity · %1$d total · %2$d network scans · %3$d tool logs</string>
+    <string name="engagement_stats_with_evidence">Open findings by severity · %1$d total · %2$d network scans · %3$d tool logs · %4$d evidence items</string>
+    <string name="engagement_no_active_project">No project is active: showing findings recorded without a project and all scans on this device.</string>
+    <string name="engagement_review_findings">Review findings</string>
+    <string name="engagement_workspace">Project workspace</string>
+    <string name="engagement_link_timeline">Activity timeline</string>
+    <string name="engagement_link_timeline_desc">Everything recorded, in the order it happened</string>
+    <string name="engagement_link_audit_history">Audit history</string>
+    <string name="engagement_link_audit_history_desc">Past Audit Mode runs and what changed between them</string>
+    <string name="engagement_link_known_devices">Known devices</string>
+    <string name="engagement_link_known_devices_desc">Devices expected on this network; anything else is flagged</string>
+    <string name="engagement_link_report">Build PDF / Word report</string>
+    <string name="engagement_link_report_desc">Findings, evidence and scans for this project</string>
+    <string name="engagement_importing_nmap">Importing Nmap scan…</string>
+    <string name="engagement_import_nmap">Import Nmap XML</string>
+    <string name="engagement_import_nmap_desc">Add hosts, ports and exposures from an nmap -oX file</string>
+    <string name="engagement_export_help">Saved to a location you choose. Markdown is a ready-to-share report; JSON/CSV import into other tools.</string>
+    <string name="engagement_compare_scans">Compare network scans</string>
+    <string name="engagement_compare_hint">Run Network Discovery at least twice to see which hosts appeared or disappeared.</string>
+    <string name="engagement_compare_hint_project">Run Network Discovery at least twice in this project to see which hosts appeared or disappeared.</string>
+    <string name="engagement_baseline">Baseline</string>
+    <string name="engagement_compare_with">Compare with</string>
+    <string name="engagement_diff_summary">%1$d new · %2$d gone · %3$d unchanged</string>
+    <string name="engagement_protect_data">Protect your data</string>
+    <string name="engagement_protect_data_body">Everything in RF-REAPR lives only on this phone. Make a password-encrypted backup so losing the device doesn\'t lose the engagement.</string>
+    <string name="engagement_backup_restore">Encrypted backup &amp; restore</string>
+    <string name="engagement_delete_title">Delete project?</string>
+    <string name="engagement_delete_body">\"%1$s\" moves to the Recycle Bin and no project will be active. You can restore it from there with everything intact; purging it (or leaving it for 30 days) permanently deletes its evidence, findings, logs, audit history, known devices and surveys.</string>
+    <string name="engagement_project">Project</string>
+    <string name="engagement_session_label">%1$s · %2$s · %3$d hosts</string>
+    <string name="engagement_session_network_fallback">network</string>
+    <string name="engagement_name">Name</string>
+    <string name="engagement_client_description">Client / description</string>
+    <string name="engagement_scope_optional">Authorized scope (optional)</string>
+    <string name="engagement_create">Create</string>
+
+    <!-- Timeline -->
+    <string name="timeline_exported">Timeline exported</string>
+    <string name="timeline_title">Activity timeline</string>
+    <string name="timeline_no_active_project">No active project (all activity)</string>
+    <string name="timeline_export_markdown">Export timeline as Markdown</string>
+    <string name="timeline_empty_title">Nothing recorded yet</string>
+    <string name="timeline_empty_body">Scans, tool runs, findings, audits and evidence captured under this project appear here in order.</string>
+
+    <!-- Findings -->
+    <string name="findings_exported">Exported %1$s</string>
+    <string name="findings_no_active_project">No active project</string>
+    <string name="findings_clear_all">Clear all findings</string>
+    <string name="findings_add_finding">Add finding</string>
+    <string name="findings_search_placeholder">Search title, target, tool…</string>
+    <string name="findings_showing">Showing %1$d of %2$d</string>
+    <string name="findings_empty_none">No findings yet</string>
+    <string name="findings_empty_filtered">No findings match the filters</string>
+    <string name="findings_empty_hint">Port Scanner, TLS, DNS, UPnP, SNMP, ARP, NFC, USB and Cellular tools record findings here automatically.</string>
+    <string name="findings_select_hint">Select a finding to see its details</string>
+    <string name="findings_clear_title">Clear all findings?</string>
+    <string name="findings_clear_body_project">This permanently deletes all %1$d findings in \"%2$s\", including triage status and notes. Export them first if you need a record.</string>
+    <string name="findings_clear_body_no_project">This permanently deletes all %1$d findings in the no-project list, including triage status and notes. Export them first if you need a record.</string>
+    <string name="findings_cleared">Findings cleared</string>
+    <string name="findings_delete_all">Delete all</string>
+    <string name="findings_row_meta">%1$s · %2$s · seen %3$d× · last %4$s</string>
+    <string name="findings_detail_meta">%1$s · first %2$s · last %3$s · %4$d×</string>
+    <string name="findings_related_controls">Related compliance controls</string>
+    <string name="findings_evidence_count">Evidence (%1$d)</string>
+    <string name="findings_evidence_photo">Evidence photo</string>
+    <string name="findings_detach_evidence">Detach from this finding</string>
+    <string name="findings_attach_evidence">Attach evidence</string>
+    <string name="findings_auditor_notes">Auditor notes</string>
+    <string name="findings_save_notes">Save notes</string>
+    <string name="findings_no_other_evidence">There is no other evidence in this project. Capture or import photos from Evidence Capture first.</string>
+    <string name="findings_already_linked">Already linked to another finding</string>
+    <string name="findings_delete_title">Delete finding?</string>
+    <string name="findings_delete_body">If a tool reports it again it will come back as a new finding. To hide it but keep a record, mark it False positive or Risk accepted instead.</string>
+    <string name="findings_classification">Classification</string>
+    <string name="findings_cvss_vector">CVSS 3.1 vector</string>
+    <string name="findings_cvss_score">Base score %1$s (%2$s)</string>
+    <string name="findings_cvss_invalid">Not a complete CVSS 3.x base vector</string>
+    <string name="findings_cvss_optional">Optional. Base metrics only.</string>
+    <string name="findings_cwe">CWE</string>
+    <string name="findings_cwe_invalid">Enter the CWE number, for example 319</string>
+    <string name="findings_cwe_optional">Optional weakness id</string>
+    <string name="findings_save_classification">Save classification</string>
+    <string name="findings_field_title">Title</string>
+    <string name="findings_field_target">Target (host, room, asset…)</string>
+    <string name="findings_field_details">Details / evidence</string>
+    <string name="findings_field_remediation">Remediation (optional)</string>
+</resources>

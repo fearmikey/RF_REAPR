@@ -14,8 +14,11 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.WifiAccessPoint
 import com.fearmikey.rf_reapr.ui.wifi.WifiFingerprintViewModel.FrequencyRange
 
@@ -132,9 +135,9 @@ fun WifiChannelGraph(
     ) {
         Text(
             text = when(range) {
-                FrequencyRange.FREQ_2_4GHZ -> "2.4 GHz Spectrum"
-                FrequencyRange.FREQ_5GHZ -> "5 GHz Spectrum"
-                FrequencyRange.FREQ_6GHZ -> "6 GHz Spectrum"
+                FrequencyRange.FREQ_2_4GHZ -> stringResource(R.string.wifi_spectrum_24)
+                FrequencyRange.FREQ_5GHZ -> stringResource(R.string.wifi_spectrum_5)
+                FrequencyRange.FREQ_6GHZ -> stringResource(R.string.wifi_spectrum_6)
             },
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
@@ -320,14 +323,14 @@ fun WifiChannelGraph(
         
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Y-axis: Signal Strength (dBm) | X-axis: Channel Number",
+            text = stringResource(R.string.wifi_graph_axes),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         if (hiddenLabelCount > 0) {
             Text(
-                text = "$hiddenLabelCount label${if (hiddenLabelCount == 1) "" else "s"} hidden to reduce clutter — curves are still shown, or turn off \"Simplify View\" to see all",
+                text = pluralStringResource(R.plurals.wifi_labels_hidden, hiddenLabelCount, hiddenLabelCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = onSurfaceColor.copy(alpha = 0.6f),
                 modifier = Modifier.fillMaxWidth(),

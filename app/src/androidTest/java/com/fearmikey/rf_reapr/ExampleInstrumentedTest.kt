@@ -19,6 +19,8 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.fearmikey.rf_reapr", appContext.packageName)
+        // Instrumented tests run against the debug build, which has the ".debug" id suffix.
+        assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
+        assertTrue(appContext.packageName.startsWith("com.fearmikey.rf_reapr"))
     }
 }

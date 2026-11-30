@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.dns
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.fearmikey.rf_reapr.R
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -43,32 +45,33 @@ fun DnsAuditorScreen(
     val clipboard = LocalClipboardManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val reportCopiedMsg = stringResource(R.string.dns_audit_report_copied)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("DNS Security Auditor") },
+                title = { Text(stringResource(R.string.dns_audit_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (result != null && !isLoading) {
                         IconButton(onClick = {
                             clipboard.setText(AnnotatedString(viewModel.reportText()))
-                            scope.launch { snackbar.showSnackbar("Report copied") }
-                        }) { Icon(Icons.Default.ContentCopy, contentDescription = "Copy report") }
+                            scope.launch { snackbar.showSnackbar(reportCopiedMsg) }
+                        }) { Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.dns_audit_copy_report)) }
                         IconButton(onClick = viewModel::runAudit, enabled = !isPassiveMode) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Run again")
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.dns_audit_run_again))
                         }
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -79,7 +82,7 @@ fun DnsAuditorScreen(
                 item {
                     Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
                         Text(
-                            "Passive (stealth) mode is on, so DNS auditing is disabled.",
+                            stringResource(R.string.dns_audit_passive_mode),
                             modifier = Modifier.padding(12.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -95,9 +98,9 @@ fun DnsAuditorScreen(
                         Column(Modifier.padding(16.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator()
                             Spacer(Modifier.height(12.dp))
-                            Text("Running DNS tests…")
+                            Text(stringResource(R.string.dns_audit_running))
                             Text(
-                                "Comparing your resolver with DNS-over-HTTPS and checking hijacking, DNSSEC and rebinding.",
+                                stringResource(R.string.dns_audit_running_detail),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -107,22 +110,16 @@ fun DnsAuditorScreen(
                 r == null -> item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("What this checks", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.dns_audit_what_checks), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "• Answer integrity: names with fixed worldwide addresses (one.one.one.one, dns.google) must resolve correctly.\n" +
-                                    "• NXDOMAIN hijacking: made-up names must return \"not found\".\n" +
-                                    "• DNSSEC: a domain with broken signatures should be rejected.\n" +
-                                    "• Rebinding protection: public names pointing at private IPs.\n" +
-                                    "• Encrypted DNS (Private DNS) status.\n" +
-                                    "• Cross-check of popular domains with Cloudflare/Google DNS-over-HTTPS.\n\n" +
-                                    "Contacts Cloudflare and Google DoH, and resolves nip.io and dnssec-failed.org test names.",
+                                stringResource(R.string.dns_audit_what_checks_body),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                             Button(onClick = viewModel::runAudit, enabled = !isPassiveMode, modifier = Modifier.fillMaxWidth()) {
                                 Icon(Icons.Default.LockPerson, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Start DNS audit")
+                                Text(stringResource(R.string.dns_audit_start))
                             }
                         }
                     }
@@ -139,10 +136,10 @@ fun DnsAuditorScreen(
 @Composable
 private fun VerdictCard(overall: CheckStatus, checks: List<DnsCheck>, durationMs: Long) {
     val (title, body) = when (overall) {
-        CheckStatus.PASS -> "DNS looks healthy" to "No signs of tampering were found."
-        CheckStatus.WARN -> "DNS needs attention" to "Some checks found weaknesses or filtering. See below."
-        CheckStatus.FAIL -> "DNS tampering detected" to "At least one answer was modified. Avoid sensitive logins on this network until it's resolved."
-        else -> "Audit inconclusive" to "Not enough tests completed to reach a verdict."
+        CheckStatus.PASS -> stringResource(R.string.dns_audit_verdict_pass_title) to stringResource(R.string.dns_audit_verdict_pass_body)
+        CheckStatus.WARN -> stringResource(R.string.dns_audit_verdict_warn_title) to stringResource(R.string.dns_audit_verdict_warn_body)
+        CheckStatus.FAIL -> stringResource(R.string.dns_audit_verdict_fail_title) to stringResource(R.string.dns_audit_verdict_fail_body)
+        else -> stringResource(R.string.dns_audit_verdict_inconclusive_title) to stringResource(R.string.dns_audit_verdict_inconclusive_body)
     }
     val container = when (overall) {
         CheckStatus.FAIL -> MaterialTheme.colorScheme.errorContainer

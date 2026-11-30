@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.mdns
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -22,11 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.repository.UpnpDevice
 import com.fearmikey.rf_reapr.domain.service.UpnpFinding
@@ -45,23 +47,24 @@ fun UpnpAuditorScreen(
     val clipboard = LocalClipboardManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val reportCopiedMsg = stringResource(R.string.upnp_report_copied)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("UPnP / NAT-PMP Auditor") },
+                title = { Text(stringResource(R.string.upnp_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (result?.isComplete == true) {
                         IconButton(onClick = {
                             clipboard.setText(AnnotatedString(viewModel.reportText()))
-                            scope.launch { snackbar.showSnackbar("Report copied") }
-                        }) { Icon(Icons.Default.ContentCopy, contentDescription = "Copy report") }
+                            scope.launch { snackbar.showSnackbar(reportCopiedMsg) }
+                        }) { Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.upnp_copy_report)) }
                     }
                     IconButton(
                         onClick = { if (isScanning) viewModel.stopScan() else viewModel.startScan() },
@@ -69,14 +72,14 @@ fun UpnpAuditorScreen(
                     ) {
                         Icon(
                             if (isScanning) Icons.Default.Stop else Icons.Default.Refresh,
-                            contentDescription = if (isScanning) "Stop" else "Run audit"
+                            contentDescription = if (isScanning) stringResource(R.string.action_stop) else stringResource(R.string.upnp_run_audit)
                         )
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -87,7 +90,7 @@ fun UpnpAuditorScreen(
                 item {
                     Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
                         Text(
-                            "Passive (stealth) mode is on, so UPnP auditing is disabled.",
+                            stringResource(R.string.upnp_passive_mode),
                             modifier = Modifier.padding(12.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -101,63 +104,60 @@ fun UpnpAuditorScreen(
                 item {
                     Card {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("What this checks", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.upnp_what_checks), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "• Finds UPnP devices with SSDP and reads their descriptions (model, firmware server string, services).\n" +
-                                    "• Asks the router's UPnP IGD service for its WAN IP and lists every port mapping apps have opened.\n" +
-                                    "• Checks whether the gateway answers NAT-PMP.\n\n" +
-                                    "Read-only: nothing is added to or removed from the router.",
+                                stringResource(R.string.upnp_what_checks_body),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Button(onClick = viewModel::startScan, enabled = !isPassiveMode, modifier = Modifier.fillMaxWidth()) {
-                                Text("Run audit")
+                                Text(stringResource(R.string.upnp_run_audit))
                             }
                         }
                     }
                 }
-                return@LazyColumn
+                return@ScrollbarLazyColumn
             }
 
             item {
                 Card {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (r.isComplete) "Audit complete" else r.phase, style = MaterialTheme.typography.titleMedium)
+                        Text(if (r.isComplete) stringResource(R.string.upnp_audit_complete) else r.phase, style = MaterialTheme.typography.titleMedium)
                         if (!r.isComplete) LinearProgressIndicator(Modifier.fillMaxWidth())
                         r.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            SummaryStat("Devices", r.devices.size.toString())
-                            SummaryStat("Gateways", r.devices.count { it.isInternetGateway }.toString())
-                            SummaryStat("Mappings", r.devices.sumOf { it.portMappings.size }.toString())
+                            SummaryStat(stringResource(R.string.upnp_devices), r.devices.size.toString())
+                            SummaryStat(stringResource(R.string.upnp_gateways), r.devices.count { it.isInternetGateway }.toString())
+                            SummaryStat(stringResource(R.string.upnp_mappings), r.devices.sumOf { it.portMappings.size }.toString())
                             SummaryStat(
                                 "NAT-PMP",
                                 when {
                                     !r.isComplete -> "…"
-                                    r.natPmp?.resultCode == 0 -> "On"
-                                    else -> "Off"
+                                    r.natPmp?.resultCode == 0 -> stringResource(R.string.upnp_on)
+                                    else -> stringResource(R.string.upnp_off)
                                 }
                             )
                         }
                         r.gatewayIp?.let {
-                            Text("Default gateway: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.upnp_default_gateway_ip, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
 
             if (r.isComplete && r.findings.isNotEmpty()) {
-                item { Text("Findings", style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.label_findings), style = MaterialTheme.typography.titleMedium) }
                 items(r.findings) { FindingCard(it) }
             }
 
             if (r.devices.isNotEmpty()) {
-                item { Text("Devices", style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.upnp_devices), style = MaterialTheme.typography.titleMedium) }
                 items(r.devices, key = { it.location + it.ipAddress }) { device ->
                     UpnpDeviceItem(device, isGateway = device.ipAddress == r.gatewayIp)
                 }
             } else if (r.isComplete && r.error == null) {
                 item {
                     Text(
-                        "No UPnP devices answered. Either UPnP is disabled everywhere on this network (good) or this Wi-Fi blocks multicast between clients.",
+                        stringResource(R.string.upnp_no_devices),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -198,6 +198,8 @@ private fun FindingCard(finding: UpnpFinding) {
 fun UpnpDeviceItem(device: UpnpDevice, isGateway: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    val defaultGatewayLabel = stringResource(R.string.upnp_default_gateway)
+    val disabledLabel = stringResource(R.string.upnp_mapping_disabled)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.clickable { expanded = !expanded }) {
             ListItem(
@@ -206,7 +208,7 @@ fun UpnpDeviceItem(device: UpnpDevice, isGateway: Boolean = false) {
                     Text(
                         buildString {
                             append(device.ipAddress)
-                            if (isGateway) append(" · default gateway")
+                            if (isGateway) append(" · $defaultGatewayLabel")
                             if (device.manufacturer != "Unknown") append(" · ${device.manufacturer}")
                             if (device.modelName != "Unknown") append(" ${device.modelName}")
                             device.deviceClass?.let { append("\n$it") }
@@ -217,41 +219,41 @@ fun UpnpDeviceItem(device: UpnpDevice, isGateway: Boolean = false) {
                     Icon(if (device.isInternetGateway) Icons.Default.Router else Icons.Default.Devices, contentDescription = null)
                 },
                 trailingContent = {
-                    Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) "Collapse" else "Expand")
+                    Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = if (expanded) stringResource(R.string.upnp_collapse) else stringResource(R.string.upnp_expand))
                 }
             )
             AnimatedVisibility(expanded) {
                 SelectionContainer {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         device.descriptionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                        Detail("Server", device.server)
-                        Detail("Model number", device.modelNumber)
-                        Detail("Serial", device.serialNumber)
-                        Detail("External IP", device.externalIp)
-                        Detail("Description", device.location)
+                        Detail(stringResource(R.string.upnp_server), device.server)
+                        Detail(stringResource(R.string.upnp_model_number), device.modelNumber)
+                        Detail(stringResource(R.string.upnp_serial), device.serialNumber)
+                        Detail(stringResource(R.string.upnp_external_ip), device.externalIp)
+                        Detail(stringResource(R.string.upnp_description), device.location)
                         if (device.portMappings.isNotEmpty()) {
-                            Text("Port mappings", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.upnp_port_mappings), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
                             device.portMappings.forEach { m ->
                                 Text(
                                     "${m.protocol} ${m.externalPort} → ${m.internalClient}:${m.internalPort}" +
                                         (if (m.description.isNotBlank()) "  \"${m.description}\"" else "") +
-                                        (if (!m.enabled) "  (disabled)" else ""),
+                                        (if (!m.enabled) "  $disabledLabel" else ""),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontFamily = FontFamily.Monospace
                                 )
                             }
                         } else if (device.mappingsReadable == true) {
-                            Text("No port mappings currently open.", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.upnp_no_port_mappings), style = MaterialTheme.typography.bodySmall)
                         }
                         if (device.services.isNotEmpty()) {
-                            Text("Services", style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.upnp_services), style = MaterialTheme.typography.labelLarge)
                             Text(device.services.joinToString { it.shortName }, style = MaterialTheme.typography.bodySmall)
                         }
                         device.presentationUrl?.let { url ->
                             TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Open admin page")
+                                Text(stringResource(R.string.upnp_open_admin_page))
                             }
                         }
                     }

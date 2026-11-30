@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.PingRepository.PingStatus
 import com.fearmikey.rf_reapr.domain.service.HostValidator
 import com.fearmikey.rf_reapr.domain.service.PingOutputParser
@@ -70,16 +72,16 @@ fun PingScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ping Tool") },
+                title = { Text(stringResource(R.string.ping_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -91,13 +93,13 @@ fun PingScreen(
                     OutlinedTextField(
                         value = host,
                         onValueChange = viewModel::setHost,
-                        label = { Text("Target host or IP") },
+                        label = { Text(stringResource(R.string.ping_target)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         enabled = !isRunning && !isPassiveMode,
                         isError = host.isNotBlank() && !hostValid,
                         supportingText = if (host.isNotBlank() && !hostValid) {
-                            { Text("Not a valid hostname or IP address") }
+                            { Text(stringResource(R.string.ping_invalid_host)) }
                         } else null,
                         textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
                         keyboardOptions = KeyboardOptions(
@@ -109,23 +111,23 @@ fun PingScreen(
                         trailingIcon = {
                             if (isRunning) {
                                 IconButton(onClick = viewModel::cancelPing) {
-                                    Icon(Icons.Default.Stop, contentDescription = "Stop ping", tint = Color.Red)
+                                    Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.ping_stop), tint = Color.Red)
                                 }
                             } else {
                                 IconButton(onClick = start, enabled = hostValid && !isPassiveMode) {
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Run ping")
+                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.ping_run))
                                 }
                             }
                         }
                     )
-                    com.fearmikey.rf_reapr.ui.components.ScopeWarning(host)
+                    com.fearmikey.rf_reapr.ui.components.ScopeWarning(host, enforced = true)
                     // Quick targets
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         val targets = listOfNotNull(
-                            gatewayIp?.let { "Gateway" to it },
+                            gatewayIp?.let { stringResource(R.string.ping_gateway) to it },
                             "Cloudflare" to "1.1.1.1",
                             "Google DNS" to "8.8.8.8",
                             "google.com" to "google.com"
@@ -144,7 +146,7 @@ fun PingScreen(
             if (isPassiveMode) {
                 item(key = "passive") {
                     Text(
-                        "Passive Mode (Stealth). Pinging inhibited.",
+                        stringResource(R.string.ping_passive),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -155,28 +157,28 @@ fun PingScreen(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Count: ${options.count ?: "∞"} · Interval: ${options.intervalSec}s · Size: ${options.packetSize} B" +
+                            text = stringResource(R.string.ping_options_summary, options.count ?: "∞", options.intervalSec, options.packetSize) +
                                 if (options.dontFragment) " · DF" else "",
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { showOptions = !showOptions }) {
-                            Text(if (showOptions) "Hide options" else "Options")
+                            Text(stringResource(if (showOptions) R.string.ping_hide_options else R.string.ping_options))
                         }
                     }
                     AnimatedVisibility(visible = showOptions) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            OptionRow("Count") {
+                            OptionRow(stringResource(R.string.ping_count)) {
                                 PingCountPresets.forEach { count ->
                                     FilterChip(
                                         selected = options.count == count,
                                         onClick = { viewModel.updateOptions { it.copy(count = count) } },
-                                        label = { Text(count?.toString() ?: "Continuous") },
+                                        label = { Text(count?.toString() ?: stringResource(R.string.ping_continuous)) },
                                         enabled = !isRunning
                                     )
                                 }
                             }
-                            OptionRow("Interval") {
+                            OptionRow(stringResource(R.string.ping_interval)) {
                                 PingIntervalPresets.forEach { interval ->
                                     FilterChip(
                                         selected = options.intervalSec == interval,
@@ -186,7 +188,7 @@ fun PingScreen(
                                     )
                                 }
                             }
-                            OptionRow("Payload") {
+                            OptionRow(stringResource(R.string.ping_payload)) {
                                 PingSizePresets.forEach { size ->
                                     FilterChip(
                                         selected = options.packetSize == size,
@@ -198,9 +200,9 @@ fun PingScreen(
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Don't fragment (MTU probe)", style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.ping_dont_fragment), style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        "With 1472 B payload, replies confirm a 1500-byte path MTU.",
+                                        stringResource(R.string.ping_mtu_hint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -226,15 +228,15 @@ fun PingScreen(
                     item(key = "chart") {
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp)) {
-                                Text("Round-trip time (ms)", style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.ping_rtt), style = MaterialTheme.typography.labelLarge)
                                 Spacer(Modifier.height(8.dp))
                                 MiniLineChart(
                                     values = PingOutputParser.rttSeries(replies, lastSeq),
-                                    contentDescription = "Round-trip time chart",
+                                    contentDescription = stringResource(R.string.ping_rtt_chart),
                                     maxLabel = { "%.0f ms".format(it) }
                                 )
                                 Text(
-                                    "Red dots mark lost or failed packets",
+                                    stringResource(R.string.ping_red_dots),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -253,14 +255,14 @@ fun PingScreen(
             if (pingLines.isNotEmpty()) {
                 item(key = "console_header") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Raw output (${pingLines.size} lines)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.ping_raw_output, pingLines.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         IconButton(onClick = { showConsole = !showConsole }) {
                             Icon(
                                 if (showConsole) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = if (showConsole) "Hide raw output" else "Show raw output"
+                                contentDescription = stringResource(if (showConsole) R.string.ping_hide_raw else R.string.ping_show_raw)
                             )
                         }
-                        TextButton(onClick = viewModel::reset, enabled = !isRunning) { Text("Clear") }
+                        TextButton(onClick = viewModel::reset, enabled = !isRunning) { Text(stringResource(R.string.action_clear)) }
                     }
                 }
                 if (showConsole) {
@@ -292,7 +294,7 @@ private fun PingStatsCard(stats: PingStats, isRunning: Boolean) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Average", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.ping_average), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = stats.avgMs?.let { "%.1f ms".format(it) } ?: "-",
                         style = MaterialTheme.typography.headlineMedium,
@@ -300,26 +302,26 @@ private fun PingStatsCard(stats: PingStats, isRunning: Boolean) {
                     )
                 }
                 Text(
-                    text = if (isRunning && stats.transmitted < 3) "Measuring…" else quality.label,
+                    text = if (isRunning && stats.transmitted < 3) stringResource(R.string.ping_measuring) else quality.label,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = qualityColor
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Metric("Min", stats.minMs?.let { "%.1f".format(it) } ?: "-")
-                Metric("Max", stats.maxMs?.let { "%.1f".format(it) } ?: "-")
-                Metric("Jitter", stats.jitterMs?.let { "%.1f".format(it) } ?: "-")
+                Metric(stringResource(R.string.ping_min), stats.minMs?.let { "%.1f".format(it) } ?: "-")
+                Metric(stringResource(R.string.ping_max), stats.maxMs?.let { "%.1f".format(it) } ?: "-")
+                Metric(stringResource(R.string.ping_jitter), stats.jitterMs?.let { "%.1f".format(it) } ?: "-")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Metric("Sent", stats.transmitted.toString())
-                Metric("Received", stats.received.toString())
+                Metric(stringResource(R.string.ping_sent), stats.transmitted.toString())
+                Metric(stringResource(R.string.ping_received), stats.received.toString())
                 Metric(
-                    "Loss",
+                    stringResource(R.string.ping_loss),
                     "%.0f%%".format(stats.lossPercent),
                     color = if (stats.lossPercent > 0f) MaterialTheme.colorScheme.error else null
                 )
-                if (stats.errors > 0) Metric("Errors", stats.errors.toString(), MaterialTheme.colorScheme.error)
+                if (stats.errors > 0) Metric(stringResource(R.string.ping_errors), stats.errors.toString(), MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -346,7 +348,7 @@ private fun PingConsole(lines: List<String>) {
             .background(Color.Black, shape = MaterialTheme.shapes.medium)
             .padding(8.dp)
     ) {
-        LazyColumn(state = listState) {
+        ScrollbarLazyColumn(state = listState) {
             items(lines) { line ->
                 Text(
                     text = line,

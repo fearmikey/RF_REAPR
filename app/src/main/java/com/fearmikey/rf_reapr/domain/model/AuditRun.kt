@@ -25,5 +25,7 @@ data class AuditRun(
     val checks: Set<AuditCheck>,
     val hostCount: Int,
     val findings: List<AuditRunFinding>,
-    val reportMarkdown: String
+    val reportMarkdown: String,
+    /** When the run was moved to the Recycle Bin; null = live. */
+    val deletedAt: Long? = null
 )

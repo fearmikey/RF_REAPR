@@ -3,14 +3,15 @@ package com.fearmikey.rf_reapr.ui.scanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Info
@@ -31,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,9 +46,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.OpenPort
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.service.PortCatalog
+import com.fearmikey.rf_reapr.domain.service.UdpService
 import com.fearmikey.rf_reapr.ui.theme.WebGold
 import kotlinx.coroutines.launch
 
@@ -56,15 +61,19 @@ fun PortScannerScreen(
     initialIp: String? = null,
     onBack: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    /** Opens a follow-up tool for the scanned host (TLS audit, website, SNMP, ...). */
+    onNavigate: (String) -> Unit = {},
     onUpdateTopology: (Map<String, List<OpenPort>>, String?) -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val clipboard = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val reportCopiedMessage = stringResource(R.string.port_scanner_report_copied)
 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val foundPorts by viewModel.foundPorts.collectAsStateWithLifecycle()
+    val udpServices by viewModel.udpServices.collectAsStateWithLifecycle()
     val isPassiveMode by viewModel.isPassiveMode.collectAsStateWithLifecycle()
     val isApiKeySet by viewModel.isApiKeySet.collectAsStateWithLifecycle()
 
@@ -90,30 +99,30 @@ fun PortScannerScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text("TCP Port Scanner") },
+                title = { Text(stringResource(R.string.port_scanner_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (foundPorts.isNotEmpty() && !state.isBusy) {
                         IconButton(onClick = {
                             clipboard.setText(AnnotatedString(viewModel.reportText()))
-                            scope.launch { snackbarHostState.showSnackbar("Report copied") }
+                            scope.launch { snackbarHostState.showSnackbar(reportCopiedMessage) }
                         }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.port_scanner_copy_report))
                         }
                     }
                     IconButton(onClick = { showInfoDialog = true }) {
-                        Icon(Icons.Default.Info, contentDescription = "Information")
+                        Icon(Icons.Default.Info, contentDescription = stringResource(R.string.port_scanner_information))
                     }
                 }
             )
         }
     ) { padding ->
         val listState = rememberLazyListState()
-        LazyColumn(
+        ScrollbarLazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
@@ -126,7 +135,7 @@ fun PortScannerScreen(
                 item {
                     Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
                         Text(
-                            "Passive (stealth) mode is on, so scanning is disabled. Turn it off in Settings to scan.",
+                            stringResource(R.string.port_scanner_passive_mode),
                             modifier = Modifier.padding(12.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -140,12 +149,12 @@ fun PortScannerScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                         Column(Modifier.padding(12.dp)) {
                             Text(
-                                "Optional: add a free NIST NVD API key for more reliable CVE lookups (higher rate limits).",
+                                stringResource(R.string.port_scanner_api_key_hint),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TextButton(onClick = { apiKeyHintDismissed = true }) { Text("Dismiss") }
-                                TextButton(onClick = onNavigateToSettings) { Text("Settings") }
+                                TextButton(onClick = { apiKeyHintDismissed = true }) { Text(stringResource(R.string.port_scanner_dismiss)) }
+                                TextButton(onClick = onNavigateToSettings) { Text(stringResource(R.string.port_scanner_settings)) }
                             }
                         }
                     }
@@ -156,7 +165,7 @@ fun PortScannerScreen(
                 OutlinedTextField(
                     value = state.target,
                     onValueChange = viewModel::updateTarget,
-                    label = { Text("Target IP or hostname") },
+                    label = { Text(stringResource(R.string.port_scanner_target)) },
                     placeholder = { Text("192.168.1.1") },
                     singleLine = true,
                     enabled = !state.isBusy,
@@ -176,16 +185,16 @@ fun PortScannerScreen(
                     trailingIcon = {
                         if (state.target.isNotEmpty() && !state.isBusy) {
                             IconButton(onClick = { viewModel.updateTarget("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear target")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.port_scanner_clear_target))
                             }
                         }
                     }
                 )
-                com.fearmikey.rf_reapr.ui.components.ScopeWarning(state.target)
+                com.fearmikey.rf_reapr.ui.components.ScopeWarning(state.target, enforced = true)
             }
 
             item {
-                Text("Ports", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.port_scanner_ports), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PortPreset.entries.forEach { preset ->
                         FilterChip(
@@ -200,7 +209,7 @@ fun PortScannerScreen(
                     OutlinedTextField(
                         value = state.customSpec,
                         onValueChange = viewModel::updateCustomSpec,
-                        label = { Text("Ports and ranges") },
+                        label = { Text(stringResource(R.string.port_scanner_ports_and_ranges)) },
                         placeholder = { Text("22,80,443,8000-8100") },
                         singleLine = true,
                         enabled = !state.isBusy,
@@ -209,7 +218,7 @@ fun PortScannerScreen(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Speed", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.port_scanner_speed), style = MaterialTheme.typography.labelLarge)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ScanSpeed.entries.forEachIndexed { index, speed ->
                         SegmentedButton(
@@ -222,10 +231,25 @@ fun PortScannerScreen(
                 }
                 Text(
                     when (state.speed) {
-                        ScanSpeed.GENTLE -> "Few parallel connections and long timeouts. Use on fragile devices, slow links or OT/ICS networks."
-                        ScanSpeed.NORMAL -> "Balanced for typical home and office LANs."
-                        ScanSpeed.FAST -> "Many parallel connections and short timeouts. May miss slow hosts and is noisy for IDS."
+                        ScanSpeed.GENTLE -> stringResource(R.string.port_scanner_speed_gentle)
+                        ScanSpeed.NORMAL -> stringResource(R.string.port_scanner_speed_normal)
+                        ScanSpeed.FAST -> stringResource(R.string.port_scanner_speed_fast)
                     },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                FilterChip(
+                    selected = state.includeUdp,
+                    onClick = { viewModel.updateIncludeUdp(!state.includeUdp) },
+                    enabled = !state.isBusy,
+                    label = { Text(stringResource(R.string.port_scanner_udp_probes)) },
+                    leadingIcon = if (state.includeUdp) {
+                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else null
+                )
+                Text(
+                    stringResource(R.string.port_scanner_udp_probes_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -236,7 +260,7 @@ fun PortScannerScreen(
                     OutlinedButton(onClick = viewModel::stopScan, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.Stop, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Stop scan")
+                        Text(stringResource(R.string.port_scanner_stop_scan))
                     }
                 } else {
                     Button(
@@ -249,7 +273,7 @@ fun PortScannerScreen(
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Start scan")
+                        Text(stringResource(R.string.port_scanner_start_scan))
                     }
                 }
             }
@@ -258,10 +282,28 @@ fun PortScannerScreen(
                 item { ScanStatusCard(state, foundPorts) }
             }
 
+            val scanFinished = state.phase == ScanPhase.DONE || state.phase == ScanPhase.STOPPED
+            if (scanFinished && state.scannedTarget.isNotBlank() && (foundPorts.isNotEmpty() || udpServices.isNotEmpty())) {
+                item(key = "next_steps") {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.next_steps_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            com.fearmikey.rf_reapr.ui.components.HostNextSteps(
+                                host = state.scannedTarget,
+                                openPorts = foundPorts,
+                                onNavigate = onNavigate,
+                                showPortScan = false,
+                                hasSnmp = udpServices.any { it.port == 161 }
+                            )
+                        }
+                    }
+                }
+            }
+
             if (foundPorts.isEmpty() && state.phase == ScanPhase.DONE) {
                 item {
                     Text(
-                        "No open TCP ports found. The host may be offline, firewalled, or only running services on other ports.",
+                        stringResource(R.string.port_scanner_no_open_ports),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 16.dp)
@@ -277,6 +319,26 @@ fun PortScannerScreen(
                     onClick = { selectedPortDetails = port }
                 )
             }
+
+            if (state.includeUdp && (state.phase == ScanPhase.DONE || udpServices.isNotEmpty())) {
+                item(key = "udp_header") {
+                    Column(Modifier.padding(top = 8.dp)) {
+                        Text(stringResource(R.string.port_scanner_udp_services), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (udpServices.isEmpty()) {
+                                stringResource(R.string.port_scanner_udp_none)
+                            } else {
+                                stringResource(R.string.port_scanner_udp_some)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(items = udpServices, key = { "udp_${it.port}" }, contentType = { "udp" }) { service ->
+                    UdpServiceCard(service)
+                }
+            }
         }
     }
 
@@ -284,22 +346,18 @@ fun PortScannerScreen(
         AlertDialog(
             onDismissRequest = { showWarningDialog = false },
             icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Network audit warning") },
+            title = { Text(stringResource(R.string.port_scanner_warning_title)) },
             text = {
-                Text(
-                    "Port scanning is easily detected by IDS/IPS. Aggressive scanning can crash fragile " +
-                        "OT/ICS equipment such as PLCs, HMIs, medical devices and building controllers.\n\n" +
-                        "Only scan hosts you're authorized to test. ${viewModel.estimateLabel()}."
-                )
+                Text(stringResource(R.string.port_scanner_warning_body, viewModel.estimateLabel()))
             },
             confirmButton = {
                 Button(onClick = {
                     showWarningDialog = false
                     viewModel.startScan()
-                }) { Text("Start scan", maxLines = 1) }
+                }) { Text(stringResource(R.string.port_scanner_start_scan), maxLines = 1) }
             },
             dismissButton = {
-                TextButton(onClick = { showWarningDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showWarningDialog = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -307,34 +365,29 @@ fun PortScannerScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            title = { Text("About port scanning") },
+            title = { Text(stringResource(R.string.port_scanner_about_title)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text("How it works", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.verticalScrollWithScrollbar(rememberScrollState())) {
+                    Text(stringResource(R.string.port_scanner_how_it_works), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "A TCP connect scan: RF-REAPR opens a normal connection to each port. If it connects, the port is open and the app reads the service greeting (or sends an HTTP HEAD request) to identify the software. Versions found in banners are checked against the local CVE database and the NIST NVD.",
+                        stringResource(R.string.port_scanner_how_it_works_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Port sets", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.port_scanner_port_sets), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "• Common: ~170 ports used by remote access, databases, file sharing, IoT and industrial services.\n" +
-                            "• 1–1024: the well-known port range.\n" +
-                            "• All: every TCP port; slow.\n" +
-                            "• Custom: lists and ranges, e.g. 22,80,8000-8100.",
+                        stringResource(R.string.port_scanner_port_sets_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Risks", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.port_scanner_risks), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     Text(
-                        "• Detection: scans are easily flagged by IDS/IPS.\n" +
-                            "• Stability: aggressive scanning can crash fragile OT equipment. Use Gentle speed.\n" +
-                            "• Policy: unauthorized scans may violate network policies or local law.",
+                        stringResource(R.string.port_scanner_risks_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text(stringResource(R.string.action_close)) } }
         )
     }
 
@@ -350,11 +403,11 @@ private fun ScanStatusCard(state: PortScanUiState, ports: List<OpenPort>) {
     Card {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val title = when (state.phase) {
-                ScanPhase.SCANNING -> "Scanning ${state.scannedTarget}…"
-                ScanPhase.AUDITING -> "Checking banners for known CVEs…"
-                ScanPhase.DONE -> "Scan complete: ${state.scannedTarget}"
-                ScanPhase.STOPPED -> "Scan stopped: ${state.scannedTarget}"
-                ScanPhase.ERROR -> "Scan failed"
+                ScanPhase.SCANNING -> stringResource(R.string.port_scanner_status_scanning, state.scannedTarget)
+                ScanPhase.AUDITING -> stringResource(R.string.port_scanner_status_auditing)
+                ScanPhase.DONE -> stringResource(R.string.port_scanner_status_done, state.scannedTarget)
+                ScanPhase.STOPPED -> stringResource(R.string.port_scanner_status_stopped, state.scannedTarget)
+                ScanPhase.ERROR -> stringResource(R.string.port_scanner_status_failed)
                 ScanPhase.IDLE -> ""
             }
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -367,17 +420,19 @@ private fun ScanStatusCard(state: PortScanUiState, ports: List<OpenPort>) {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Stat("Open", ports.size.toString())
-                Stat("Scanned", "${(state.progress * state.portsTotal).toInt()}/${state.portsTotal}")
-                Stat("Elapsed", formatDuration(state.elapsedMs))
-                Stat("ETA", state.eta ?: "–")
+                Stat(stringResource(R.string.port_scanner_stat_open), ports.size.toString())
+                Stat(stringResource(R.string.port_scanner_stat_scanned), "${(state.progress * state.portsTotal).toInt()}/${state.portsTotal}")
+                Stat(stringResource(R.string.port_scanner_stat_elapsed), formatDuration(state.elapsedMs))
+                Stat(stringResource(R.string.port_scanner_stat_eta), state.eta ?: "–")
             }
             if (exposed > 0 || vulnCount > 0) {
+                val exposedText = pluralStringResource(R.plurals.port_scanner_exposed_services, exposed, exposed)
+                val cveText = pluralStringResource(R.plurals.port_scanner_cve_matches, vulnCount, vulnCount)
                 Text(
                     buildString {
-                        if (exposed > 0) append("$exposed high-risk service${if (exposed == 1) "" else "s"} exposed")
+                        if (exposed > 0) append(exposedText)
                         if (exposed > 0 && vulnCount > 0) append(" · ")
-                        if (vulnCount > 0) append("$vulnCount CVE match${if (vulnCount == 1) "" else "es"}")
+                        if (vulnCount > 0) append(cveText)
                     },
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelMedium,
@@ -475,7 +530,7 @@ fun AuditResultCard(
                 }
                 if (url != null) {
                     IconButton(onClick = { uriHandler.openUri(url) }) {
-                        Icon(Icons.Default.Language, contentDescription = "Open in browser", tint = WebGold)
+                        Icon(Icons.Default.Language, contentDescription = stringResource(R.string.port_scanner_open_in_browser), tint = WebGold)
                     }
                 }
             }
@@ -503,11 +558,58 @@ fun AuditResultCard(
             if (hasVulns) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "${vulns.size} ${if (allUnconfirmed) "potential " else ""}CVE match${if (vulns.size == 1) "" else "es"}. Tap for details.",
+                    text = if (allUnconfirmed) {
+                        pluralStringResource(R.plurals.port_scanner_cve_potential_tap, vulns.size, vulns.size)
+                    } else {
+                        pluralStringResource(R.plurals.port_scanner_cve_tap, vulns.size, vulns.size)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
+            }
+        }
+    }
+}
+
+/** A UDP service that answered its probe, with what the reply revealed. */
+@Composable
+fun UdpServiceCard(service: UdpService) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${service.port}/udp",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(service.service, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                service.risk?.takeIf { it >= RiskLevel.MEDIUM }?.let { SeverityBadge(it) }
+            }
+            service.detail?.let { detail ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.4f), MaterialTheme.shapes.extraSmall)
+                        .padding(8.dp)
+                )
+            }
+            service.exposureNote?.let { note ->
+                Spacer(Modifier.height(4.dp))
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -524,18 +626,19 @@ fun PortDetailsDialog(
     val url = PortCatalog.webUrl(ipAddress, port.port, port.serviceName, port.banner)
     val info = PortCatalog.info(port.port)
     val description = info?.description ?: getServiceDescription(port.port, port.serviceName)
+    val potentialSuffix = stringResource(R.string.port_scanner_potential)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Port ${port.port} · ${port.serviceName}") },
+        title = { Text(stringResource(R.string.port_scanner_port_title, port.port, port.serviceName)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Description", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Column(modifier = Modifier.verticalScrollWithScrollbar(rememberScrollState())) {
+                Text(stringResource(R.string.port_scanner_description), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(text = description, style = MaterialTheme.typography.bodyMedium)
 
                 info?.exposureNote?.let { note ->
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Why it matters", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.port_scanner_why_it_matters), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
                     Text(note, style = MaterialTheme.typography.bodyMedium)
                     info.exposureRisk?.let { SeverityBadge(it) }
                 }
@@ -544,13 +647,13 @@ fun PortDetailsDialog(
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Banner",
+                            stringResource(R.string.port_scanner_banner),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { clipboard.setText(AnnotatedString(banner)) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy banner", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.port_scanner_copy_banner), modifier = Modifier.size(18.dp))
                         }
                     }
                     Text(text = banner, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
@@ -558,7 +661,7 @@ fun PortDetailsDialog(
 
                 if (port.vulnerabilities.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Vulnerabilities", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.port_scanner_vulnerabilities), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
                     port.vulnerabilities.sortedByDescending { it.severity.ordinal }.forEach { vuln ->
                         val annotatedLink = buildAnnotatedString {
                             withStyle(
@@ -568,7 +671,7 @@ fun PortDetailsDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                             ) { append(vuln.cveId) }
-                            if (!vuln.isConfirmed) append(" (potential)")
+                            if (!vuln.isConfirmed) append(" $potentialSuffix")
                             append(": ${vuln.description}")
                         }
                         Spacer(Modifier.height(6.dp))
@@ -587,7 +690,7 @@ fun PortDetailsDialog(
                     if (port.vulnerabilities.any { !it.isConfirmed }) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "* Potential matches are based on the product name without a confirmed version. Verify manually.",
+                            text = stringResource(R.string.port_scanner_potential_note),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -597,18 +700,19 @@ fun PortDetailsDialog(
         },
         confirmButton = {
             if (url != null) {
-                Button(onClick = { uriHandler.openUri(url) }) { Text("Open in browser") }
+                Button(onClick = { uriHandler.openUri(url) }) { Text(stringResource(R.string.port_scanner_open_in_browser)) }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         }
     )
 }
 
+@Composable
 private fun getServiceDescription(port: Int, serviceName: String): String = when {
-    serviceName.contains("http", ignoreCase = true) -> "Web server. Open it in a browser to see what's being served."
-    else -> "Port $port accepted a TCP connection. The exact service depends on the software listening here; check the banner if one was captured."
+    serviceName.contains("http", ignoreCase = true) -> stringResource(R.string.port_scanner_desc_web)
+    else -> stringResource(R.string.port_scanner_desc_generic, port)
 }
 
 @Composable
@@ -625,7 +729,12 @@ fun SeverityBadge(severity: RiskLevel) {
             .background(color = color.copy(alpha = 0.2f), shape = MaterialTheme.shapes.small)
     ) {
         Text(
-            text = severity.name,
+            text = when (severity) {
+                RiskLevel.LOW -> stringResource(R.string.severity_low)
+                RiskLevel.MEDIUM -> stringResource(R.string.severity_medium)
+                RiskLevel.HIGH -> stringResource(R.string.severity_high)
+                RiskLevel.CRITICAL -> stringResource(R.string.severity_critical)
+            },
             color = color,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

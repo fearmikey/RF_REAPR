@@ -4,7 +4,7 @@ import android.content.Context
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -15,9 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.service.UsbAuditAnalyzer
 import com.fearmikey.rf_reapr.domain.service.UsbDeviceInfo
@@ -68,14 +70,14 @@ fun UsbOtgAuditorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("USB OTG Auditor") },
+                title = { Text(stringResource(R.string.usb_otg_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -87,9 +89,9 @@ fun UsbOtgAuditorScreen(
                     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Usb, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(16.dp))
-                        Text("No USB devices connected", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.usb_otg_none), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Plug a device in through an OTG adapter. The list updates automatically. Use this to check unknown USB sticks, cables and chargers for hidden keyboards or network adapters before trusting them on a computer.",
+                            stringResource(R.string.usb_otg_intro),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -118,11 +120,11 @@ fun UsbDeviceCard(device: UsbDeviceInfo) {
                         tint = if (worst != null && worst >= RiskLevel.MEDIUM) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(device.product ?: "Unknown device", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(device.product ?: stringResource(R.string.usb_otg_unknown_device), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     worst?.let { SeverityBadge(it) }
                 }
                 Text(
-                    "Manufacturer: ${device.manufacturer ?: UsbAuditAnalyzer.vendorName(device.vendorId) ?: "Unknown"}",
+                    stringResource(R.string.usb_otg_manufacturer, device.manufacturer ?: UsbAuditAnalyzer.vendorName(device.vendorId) ?: stringResource(R.string.label_unknown)),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
@@ -145,11 +147,11 @@ fun UsbDeviceCard(device: UsbDeviceInfo) {
                 }
 
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                Text("Interfaces (${device.interfaces.size})", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.usb_otg_interfaces, device.interfaces.size), style = MaterialTheme.typography.labelMedium)
                 device.interfaces.forEachIndexed { i, intf ->
                     Text(
                         "#$i ${UsbAuditAnalyzer.className(intf.interfaceClass, intf.subclass, intf.protocol)}  " +
-                            "[%02X/%02X/%02X] · %d endpoints".format(intf.interfaceClass, intf.subclass, intf.protocol, intf.endpointCount),
+                            stringResource(R.string.usb_otg_interface_detail, intf.interfaceClass, intf.subclass, intf.protocol, intf.endpointCount),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace
                     )

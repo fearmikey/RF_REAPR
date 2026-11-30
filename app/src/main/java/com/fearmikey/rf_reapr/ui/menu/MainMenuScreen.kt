@@ -1,71 +1,55 @@
 package com.fearmikey.rf_reapr.ui.menu
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Assignment
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
+import com.fearmikey.rf_reapr.domain.model.MenuLayout
+import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.ui.navigation.Screen
 import androidx.compose.ui.tooling.preview.Preview
 import com.fearmikey.rf_reapr.ui.settings.SettingsViewModel
 import com.fearmikey.rf_reapr.ui.theme.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class ToolCategory(val title: String, val icon: ImageVector, val tint: Color) {
-    NETWORK_AUDIT("Network Auditing", Icons.Default.Security, NetworkGreen),
-    NETWORK_RECON("Network Discovery", Icons.Default.Router, NetworkGreen),
-    NETWORK_DIAG("Network Diagnostics", Icons.Default.Build, NetworkGreen),
-    MONITORING("Intrusion Detection", Icons.Default.Visibility, NetworkGreen),
-    WIRELESS_PHYSICAL("Wireless & Physical", Icons.Default.Wifi, WifiOrange),
-    WEB("Web & Infrastructure", Icons.Default.Language, WebGold),
-    COMPLIANCE("Reporting & Logs", Icons.AutoMirrored.Filled.Assignment, ComplianceGold)
-}
-
-data class ToolkitTool(
-    val name: String,
-    val description: String,
-    val icon: ImageVector,
-    val route: String,
-    val category: ToolCategory,
-    val tint: Color? = null,
-    val isAggressive: Boolean = false,
-    val requiresApiKey: Boolean = false,
-    /** Extra search terms that aren't in the name or description (synonyms, jargon). */
-    val keywords: String = ""
-) {
-    fun matches(query: String): Boolean =
-        name.contains(query, ignoreCase = true) || description.contains(query, ignoreCase = true) ||
-            keywords.contains(query, ignoreCase = true) || category.title.contains(query, ignoreCase = true)
-}
+/** Expand/collapse duration of list-layout category cards; the auto-scroll waits for it. */
+private const val CATEGORY_ANIM_MS = 250
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainMenuScreen(
     settingsViewModel: SettingsViewModel? = null,
+    /** Open findings of the active project by severity; null hides the summary. */
+    openFindings: Map<RiskLevel, Int>? = null,
     onNavigate: (String) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
@@ -73,12 +57,14 @@ fun MainMenuScreen(
     val appLaunchCount by settingsViewModel?.appLaunchCount?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(0) }
     val supportDialogNeverAsk by settingsViewModel?.supportDialogNeverAsk?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
     val favorites by settingsViewModel?.favoriteTools?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(emptySet<String>()) }
-    val onToggleFavorite: (ToolkitTool) -> Unit = { tool -> settingsViewModel?.toggleFavoriteTool(tool.name) }
+    val menuLayout by settingsViewModel?.menuLayout?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(MenuLayout.GRID) }
+    val onToggleFavorite: (ToolkitTool) -> Unit = { tool -> settingsViewModel?.toggleFavoriteTool(tool.id) }
 
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val highlightAlpha = remember { Animatable(0f) }
     var showActiveWarning by remember { mutableStateOf(false) }
+    // A tool Passive Mode blocks was tapped: explain why and offer to switch.
+    var inhibitedTool by remember { mutableStateOf<ToolkitTool?>(null) }
     var showSupportDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(appLaunchCount, supportDialogNeverAsk) {
@@ -90,535 +76,69 @@ fun MainMenuScreen(
         }
     }
 
-    val allTools = remember {
-        listOf(
-            ToolkitTool(
-                "Port Scanner",
-                "Identify open TCP ports and services.",
-                Icons.Default.Search,
-                Screen.PortScanner.route,
-                ToolCategory.NETWORK_AUDIT,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Network Discovery",
-                "Map connected devices and automatically audit services.",
-                Icons.AutoMirrored.Filled.List,
-                Screen.TopologyMap.route,
-                ToolCategory.NETWORK_RECON,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "DHCP Monitor",
-                "Detect rogue devices and new hardware.",
-                Icons.Default.NotificationsActive,
-                Screen.DhcpMonitor.route,
-                ToolCategory.NETWORK_RECON,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Ping Tool",
-                "Send ICMP echo requests to a host or IP.",
-                Icons.Default.NetworkCheck,
-                Screen.PingTool.route,
-                ToolCategory.NETWORK_DIAG,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Service Discovery",
-                "Discover mDNS/Bonjour services on the network.",
-                Icons.Default.SettingsRemote,
-                Screen.ServiceDiscovery.route,
-                ToolCategory.NETWORK_RECON,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "UPnP/NAT-PMP Auditor",
-                "Audit router port mapping vulnerabilities.",
-                Icons.Default.Router,
-                Screen.UpnpAuditor.route,
-                ToolCategory.NETWORK_AUDIT,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "DNS Security Auditor",
-                "Detect DNS hijacking and security leaks.",
-                Icons.Default.LockPerson,
-                Screen.DnsAuditor.route,
-                ToolCategory.NETWORK_AUDIT,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Visual Traceroute",
-                "Map the path packets take to a destination.",
-                Icons.Default.Route,
-                Screen.Traceroute.route,
-                ToolCategory.NETWORK_DIAG,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "iPerf Tester",
-                "Measure network throughput using iPerf3.",
-                Icons.Default.NetworkPing,
-                Screen.IperfTester.route,
-                ToolCategory.NETWORK_DIAG,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Packet Capture",
-                "Capture network traffic to a PCAP file.",
-                Icons.Default.Waves,
-                Screen.PacketCapture.route,
-                ToolCategory.NETWORK_DIAG,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Subnet Calculator",
-                "Calculate CIDR network boundaries and host ranges.",
-                Icons.Default.Calculate,
-                Screen.SubnetCalculator.route,
-                ToolCategory.NETWORK_DIAG
-            ),
-            ToolkitTool(
-                "MAC OUI Lookup",
-                "Look up device manufacturers by MAC address offline.",
-                Icons.Default.Memory,
-                Screen.MacLookup.route,
-                ToolCategory.NETWORK_RECON
-            ),
-            ToolkitTool(
-                "DNS Query Tool",
-                "Perform manual DNS record lookups (A, MX, TXT, etc).",
-                Icons.Default.Dns,
-                Screen.DnsQuery.route,
-                ToolCategory.NETWORK_DIAG
-            ),
-            ToolkitTool(
-                "Wake-on-LAN Injector",
-                "Send Magic Packets to wake devices on the network.",
-                Icons.Default.PowerSettingsNew,
-                Screen.WolInjector.route,
-                ToolCategory.NETWORK_DIAG
-            ),
-            ToolkitTool(
-                "Captive Portal Detector",
-                "Detect HTTP interception and walled gardens.",
-                Icons.Default.Sensors,
-                Screen.CaptivePortalDetector.route,
-                ToolCategory.NETWORK_AUDIT
-            ),
-            ToolkitTool(
-                "SNMP Browser",
-                "Query routers and switches for system info and traffic.",
-                Icons.Default.Router,
-                Screen.SnmpBrowser.route,
-                ToolCategory.NETWORK_AUDIT,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "ARP Spoofing Detector",
-                "Monitor network for ARP spoofing attempts.",
-                Icons.Default.NotificationsActive,
-                Screen.ArpDetector.route,
-                ToolCategory.MONITORING
-            ),
-            ToolkitTool(
-                "Known Devices",
-                "List the devices expected on a network; strangers are flagged as findings.",
-                Icons.Default.VerifiedUser,
-                Screen.KnownDevices.route,
-                ToolCategory.MONITORING,
-                keywords = "allowlist whitelist rogue device inventory asset"
-            ),
-            ToolkitTool(
-                "Bluetooth Proximity Finder",
-                "Consolidated auditor and locator for BLE devices.",
-                Icons.Default.Bluetooth,
-                Screen.BluetoothProximityFinder.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                BluetoothBlue
-            ),
-            ToolkitTool(
-                "WiFi Spectrum Analyzer",
-                "Interactive visualization of WiFi channel overlap and bandwidth.",
-                Icons.Default.Wifi,
-                Screen.WifiFingerprinter.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                WifiOrange
-            ),
-            ToolkitTool(
-                "SDR Controller",
-                "Real-time spectrum analysis via RTL-SDR (rtl_tcp).",
-                Icons.Default.Waves,
-                Screen.SdrController.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                NetworkGreen
-            ),
-            ToolkitTool(
-                "NFC Scanner",
-                "Audit physical access tags and NDEF messages.",
-                Icons.Default.Nfc,
-                Screen.NfcScanner.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                NfcPurple
-            ),
-            ToolkitTool(
-                "HID Injector",
-                "Deploy keystroke payloads via USB HID emulation.",
-                Icons.Default.Usb,
-                Screen.HidInjector.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Evidence Capture",
-                "Securely document physical security findings with metadata.",
-                Icons.Default.CameraAlt,
-                Screen.EvidenceCapture.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Magnetometer",
-                "Detect hidden electronics and wiring via magnetic fields.",
-                Icons.Default.Waves,
-                Screen.Magnetometer.route,
-                ToolCategory.WIRELESS_PHYSICAL
-            ),
-            ToolkitTool(
-                "USB OTG Auditor",
-                "Enumerate and inspect connected USB devices and interfaces.",
-                Icons.Default.Usb,
-                Screen.UsbOtgAuditor.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                NfcPurple
-            ),
-            ToolkitTool(
-                "Cellular Tower Recon",
-                "Map local LTE/5G cell towers and signal strength.",
-                Icons.Default.CellTower,
-                Screen.CellularRecon.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                NetworkGreen
-            ),
-            ToolkitTool(
-                "WPS PIN Calculator",
-                "Generate default WPS PINs for known vulnerable routers.",
-                Icons.Default.Password,
-                Screen.WpsPinCalculator.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                WifiOrange,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Geotagged Survey",
-                "Log Wi-Fi, Bluetooth and cell emitters with GPS; export WiGLE CSV, KML or GPX.",
-                Icons.Default.MyLocation,
-                Screen.GeoSurvey.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                WifiOrange,
-                keywords = "wardriving wardrive warwalking wigle gps map location"
-            ),
-            ToolkitTool(
-                "Wi-Fi Site Survey",
-                "Tap a floor plan as you walk to build a coverage heatmap and find dead zones.",
-                Icons.Default.Map,
-                Screen.SiteSurvey.route,
-                ToolCategory.WIRELESS_PHYSICAL,
-                WifiOrange,
-                keywords = "heatmap coverage floorplan signal strength dead zone"
-            ),
-            ToolkitTool(
-                "Website Inspector",
-                "Combined HTTP, TLS, DNS, and RDAP audit tool.",
-                Icons.Default.Language,
-                Screen.WebsiteInspector.route,
-                ToolCategory.WEB,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Subdomain Enumerator",
-                "Map attack surface via DNS brute-force.",
-                Icons.Default.Dns,
-                Screen.SubdomainFinder.route,
-                ToolCategory.WEB,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "TLS Cipher Scanner",
-                "Identify weak protocols and supported cipher suites.",
-                Icons.Default.Lock,
-                Screen.TlsCipherScanner.route,
-                ToolCategory.WEB,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "Cloud Asset Discovery",
-                "Search for public S3, GCS, and Azure buckets.",
-                Icons.Default.Cloud,
-                Screen.CloudAssetScanner.route,
-                ToolCategory.WEB,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "HaveIBeenPwned Checker",
-                "Check if accounts are in known data breaches.",
-                Icons.Default.LockPerson,
-                Screen.HibpChecker.route,
-                ToolCategory.WEB,
-                requiresApiKey = true
-            ),
-            ToolkitTool(
-                "Cloud Recon (Shodan)",
-                "Search for exposed devices by IP, domain, or IoT query.",
-                Icons.Default.Language,
-                Screen.ShodanScanner.route,
-                ToolCategory.WEB,
-                isAggressive = true,
-                requiresApiKey = false
-            ),
-            ToolkitTool(
-                "Threat Intel (AbuseIPDB)",
-                "Audit IP abuse confidence score and malicious threat reports.",
-                Icons.Default.Security,
-                Screen.ThreatIntel.createRoute(),
-                ToolCategory.WEB,
-                isAggressive = false,
-                requiresApiKey = true
-            ),
-            ToolkitTool(
-                "Google Dorks Recon",
-                "Curated search engine queries for exposed assets and leaks.",
-                Icons.Default.Search,
-                Screen.GoogleDorks.route,
-                ToolCategory.WEB,
-                isAggressive = false
-            ),
-            ToolkitTool(
-                "Username OSINT",
-                "Concurrent social & developer profile enumeration.",
-                Icons.Default.Person,
-                Screen.UsernameOsint.route,
-                ToolCategory.WEB,
-                isAggressive = false
-            ),
-            ToolkitTool(
-                "Hash Calculator",
-                "Generate and verify MD5, SHA-1, and SHA-256 hashes.",
-                Icons.Default.EnhancedEncryption,
-                Screen.HashCalculator.route,
-                ToolCategory.WEB
-            ),
-            ToolkitTool(
-                "Certificate Decoder",
-                "Decode and inspect PEM-encoded X.509 certificates.",
-                Icons.Default.VpnKey,
-                Screen.CertDecoder.route,
-                ToolCategory.WEB
-            ),
-            ToolkitTool(
-                "Reverse Shell Cheatsheet",
-                "Offline reference for generating reverse shell payloads.",
-                Icons.Default.Terminal,
-                Screen.ReverseShellCheatsheet.route,
-                ToolCategory.WEB,
-                isAggressive = true
-            ),
-            ToolkitTool(
-                "EXIF Metadata Inspector",
-                "Inspect image GPS, camera specs, and strip EXIF tags.",
-                Icons.Default.Image,
-                Screen.ExifInspector.route,
-                ToolCategory.WEB
-            ),
-            ToolkitTool(
-                "Payload Encoder / JWT",
-                "Base64, Hex, URL, ROT13, and JWT token claims inspector.",
-                Icons.Default.Code,
-                Screen.PayloadEncoder.route,
-                ToolCategory.WEB
-            ),
-            ToolkitTool(
-                "Phone Number OSINT",
-                "E.164 phone parser, region lookup, and OSINT intent shortcuts.",
-                Icons.Default.Phone,
-                Screen.PhoneOsint.route,
-                ToolCategory.WEB
-            ),
-            // Engagement & findings
-            ToolkitTool(
-                "Engagement & Scope",
-                "Choose the active project, define the authorized scope, compare scans and export.",
-                Icons.Default.Workspaces,
-                Screen.Engagement.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Findings",
-                "Triage de-duplicated findings from every tool; export CSV, JSON or Markdown.",
-                Icons.Default.BugReport,
-                Screen.Findings.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Encrypted Backup",
-                "Back up or restore all local data to a password-protected file.",
-                Icons.Default.Backup,
-                Screen.Backup.route,
-                ToolCategory.COMPLIANCE
-            ),
-            // Compliance Tools
-            ToolkitTool(
-                "Audit Checklists",
-                "NIST, ISO 27001, and SOC2 automated audit checklists.",
-                Icons.AutoMirrored.Filled.Assignment,
-                Screen.ComplianceChecklists.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Report Generator",
-                "Compile scan results and evidence into PDF/Word reports.",
-                Icons.AutoMirrored.Filled.Assignment,
-                Screen.ReportBuilder.route,
-                ToolCategory.COMPLIANCE
-            ),
-            // Log Tools
-            ToolkitTool(
-                "Audit Mode Logs",
-                "Review or delete past Audit Mode run summaries.",
-                Icons.Default.History,
-                Screen.AuditLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "WiFi Spectrum Logs",
-                "Export event logs for WiFi scans.",
-                Icons.Default.Wifi,
-                Screen.WifiLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Bluetooth Scanning Logs",
-                "Export event logs for BLE scans.",
-                Icons.Default.Bluetooth,
-                Screen.BleLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Network Discovery Logs",
-                "Export network discovery and audit logs.",
-                Icons.AutoMirrored.Filled.List,
-                Screen.TopologyLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Port Scanning Logs",
-                "Export detailed port scan results.",
-                Icons.Default.Search,
-                Screen.PortLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Website Inspector Logs",
-                "Export web infrastructure audit logs.",
-                Icons.Default.Language,
-                Screen.WebLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Ping Report Logs",
-                "Export ICMP ping response logs.",
-                Icons.Default.NetworkCheck,
-                Screen.PingLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "iPerf Tester Logs",
-                "Export network throughput logs.",
-                Icons.Default.NetworkPing,
-                Screen.IperfLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "SNMP Browser Logs",
-                "Export SNMP query results.",
-                Icons.Default.Router,
-                Screen.SnmpLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Packet Capture Logs",
-                "Export raw PCAP files.",
-                Icons.Default.Waves,
-                Screen.PacketCaptureLogs.route,
-                ToolCategory.COMPLIANCE
-            ),
-            ToolkitTool(
-                "Findings",
-                "Triage what the tools found: status, notes, evidence and exports.",
-                Icons.Default.BugReport,
-                Screen.Findings.route,
-                ToolCategory.COMPLIANCE,
-                keywords = "issues vulnerabilities triage defectdojo html"
-            ),
-            ToolkitTool(
-                "Audit History",
-                "Past Audit Mode runs and what changed between them.",
-                Icons.Default.History,
-                Screen.AuditHistory.route,
-                ToolCategory.COMPLIANCE,
-                keywords = "retest compare diff grade"
-            ),
-            ToolkitTool(
-                "Activity Timeline",
-                "Everything recorded under the active project, in order.",
-                Icons.Default.Timeline,
-                Screen.Timeline.route,
-                ToolCategory.COMPLIANCE,
-                keywords = "chronology history chain of custody"
-            )
-        )
-    }
+    val onInhibitedClick: (ToolkitTool) -> Unit = { tool -> inhibitedTool = tool }
 
-    val toolsByCategory = remember(allTools) {
-        allTools.groupBy { it.category }
-    }
+    var expandedCategory by rememberSaveable { mutableStateOf<ToolCategory?>(null) }
+    // Scroll position (index, offset) from before the first category was expanded; restored on collapse.
+    var positionBeforeExpand by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var categoryScrollJob by remember { mutableStateOf<Job?>(null) }
 
-    val onInhibitedClick: () -> Unit = {
-        scope.launch {
-            listState.animateScrollToItem(0)
-            repeat(3) {
-                highlightAlpha.animateTo(0.6f, animationSpec = tween(300))
-                highlightAlpha.animateTo(0f, animationSpec = tween(300))
+    val onCategoryClick: (ToolCategory) -> Unit = { category ->
+        categoryScrollJob?.cancel()
+        if (expandedCategory == category) {
+            expandedCategory = null
+            val restore = positionBeforeExpand
+            positionBeforeExpand = null
+            if (restore != null) {
+                categoryScrollJob = scope.launch { listState.animateScrollToItem(restore.first, restore.second) }
+            }
+        } else {
+            // Switching from one open category to another keeps the original position.
+            if (expandedCategory == null) {
+                positionBeforeExpand = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            }
+            expandedCategory = category
+            categoryScrollJob = scope.launch {
+                delay(CATEGORY_ANIM_MS + 50L)
+                val info = listState.layoutInfo
+                val item = info.visibleItemsInfo.firstOrNull { it.key == category.name } ?: return@launch
+                val viewportStart = info.viewportStartOffset + info.beforeContentPadding
+                val viewportEnd = info.viewportEndOffset - info.afterContentPadding
+                val overflow = item.offset + item.size - viewportEnd
+                if (overflow > 0) {
+                    // Bring the bottom into view, but never push the card's header off the top.
+                    val maxScroll = item.offset - viewportStart
+                    listState.animateScrollBy(minOf(overflow, maxScroll).coerceAtLeast(0).toFloat())
+                }
             }
         }
     }
-
-    var expandedCategory by remember { mutableStateOf<ToolCategory?>(null) }
-    var searchQuery by remember { mutableStateOf("") }
+    var sheetCategory by rememberSaveable { mutableStateOf<ToolCategory?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val trimmedQuery = searchQuery.trim()
-    val filteredTools = remember(trimmedQuery, allTools) {
+    val resources = LocalResources.current
+    val filteredTools = remember(trimmedQuery, resources) {
         if (trimmedQuery.isBlank()) {
             emptyList()
         } else {
-            allTools.filter { it.matches(trimmedQuery) }
+            ToolCatalog.searchable.filter { it.matches(trimmedQuery, resources) }
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("RF_REAPR Toolkit") },
+                title = { Text(stringResource(R.string.menu_title)) },
                 actions = {
+                    val modeSwitchLabel = stringResource(R.string.menu_mode_switch)
+                    val modeSwitchState = stringResource(if (isPassiveMode) R.string.menu_mode_passive_badge else R.string.menu_mode_active_badge)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = highlightAlpha.value))
-                            .padding(horizontal = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
                         Text(
-                            text = if (isPassiveMode) "STEALTH" else "DETECTABLE",
+                            text = stringResource(if (isPassiveMode) R.string.menu_mode_stealth else R.string.menu_mode_detectable),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isPassiveMode) NetworkGreen else PhysicalRed,
                             fontWeight = FontWeight.Bold
@@ -632,7 +152,12 @@ fun MainMenuScreen(
                                     settingsViewModel?.setPassiveMode(true)
                                 }
                             },
-                            modifier = Modifier.padding(horizontal = 8.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp)
+                                .semantics {
+                                    contentDescription = modeSwitchLabel
+                                    stateDescription = modeSwitchState
+                                },
                             thumbContent = {
                                 Icon(
                                     imageVector = if (isPassiveMode) Icons.Default.Lock else Icons.Default.NotificationsActive,
@@ -649,13 +174,13 @@ fun MainMenuScreen(
                         )
                     }
                     IconButton(onClick = { onNavigate(Screen.Settings.route) }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
@@ -669,12 +194,12 @@ fun MainMenuScreen(
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    placeholder = { Text("Search tools…") },
+                    placeholder = { Text(stringResource(R.string.menu_search_placeholder)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.menu_clear_search))
                             }
                         }
                     }
@@ -683,19 +208,21 @@ fun MainMenuScreen(
 
             if (trimmedQuery.isBlank()) {
                 item(key = "engagement") {
-                    ActiveEngagementCard(onClick = { onNavigate(Screen.Engagement.route) })
+                    ActiveEngagementCard(
+                        onClick = { onNavigate(Screen.Engagement.route) },
+                        onRunAudit = { onNavigate(Screen.AuditMode.route) },
+                        openFindings = openFindings,
+                        onOpenFindings = { onNavigate(Screen.Findings.route) }
+                    )
                 }
-                item(key = "audit_mode") {
-                    AuditModeCard(onClick = { onNavigate(Screen.AuditMode.route) })
-                }
-                item {
+                item(key = "categories_header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Security Audit Categories",
+                            stringResource(R.string.menu_categories_header),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Surface(
@@ -704,7 +231,7 @@ fun MainMenuScreen(
                             border = androidx.compose.foundation.BorderStroke(1.dp, if (isPassiveMode) NetworkGreen else PhysicalRed)
                         ) {
                             Text(
-                                if (isPassiveMode) "Passive Mode (Stealth)" else "Active Mode (Detectable)",
+                                stringResource(if (isPassiveMode) R.string.menu_mode_passive_badge else R.string.menu_mode_active_badge),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isPassiveMode) NetworkGreen else PhysicalRed,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -713,7 +240,7 @@ fun MainMenuScreen(
                     }
                 }
 
-                val favoriteTools = allTools.filter { it.name in favorites }
+                val favoriteTools = ToolCatalog.searchable.filter { it.id in favorites }
                 if (favoriteTools.isNotEmpty()) {
                     item(key = "favorites") {
                         Card(modifier = Modifier.fillMaxWidth()) {
@@ -721,7 +248,7 @@ fun MainMenuScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                                     Icon(Icons.Default.Star, contentDescription = null, tint = ComplianceGold)
                                     Spacer(modifier = Modifier.width(16.dp))
-                                    Text("Favorites", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.menu_favorites), fontWeight = FontWeight.Bold)
                                 }
                                 favoriteTools.forEach { tool ->
                                     ToolItem(tool, isPassiveMode, settingsViewModel, onNavigate, onInhibitedClick, true) { onToggleFavorite(tool) }
@@ -731,28 +258,51 @@ fun MainMenuScreen(
                     }
                 }
 
-                ToolCategory.entries.forEach { category ->
-                    item(key = category.name) {
-                        CategoryCard(
-                            favorites = favorites,
-                            onToggleFavorite = onToggleFavorite,
-                            category = category,
-                            isExpanded = expandedCategory == category,
-                            onClick = {
-                                expandedCategory = if (expandedCategory == category) null else category
-                            },
-                            tools = toolsByCategory[category] ?: emptyList(),
-                            isPassiveMode = isPassiveMode,
-                            settingsViewModel = settingsViewModel,
-                            onNavigate = onNavigate,
-                            onInhibitedClick = onInhibitedClick
-                        )
+                when (menuLayout) {
+                    MenuLayout.LIST -> ToolCategory.entries.forEach { category ->
+                        item(key = category.name) {
+                            CategoryCard(
+                                favorites = favorites,
+                                onToggleFavorite = onToggleFavorite,
+                                category = category,
+                                isExpanded = expandedCategory == category,
+                                onClick = { onCategoryClick(category) },
+                                tools = ToolCatalog.byCategory[category].orEmpty(),
+                                isPassiveMode = isPassiveMode,
+                                settingsViewModel = settingsViewModel,
+                                onNavigate = onNavigate,
+                                onInhibitedClick = onInhibitedClick
+                            )
+                        }
+                    }
+
+                    MenuLayout.GRID -> ToolCategory.entries.chunked(2).forEach { row ->
+                        item(key = "grid_" + row.joinToString("_") { it.name }) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                row.forEach { category ->
+                                    CategoryTile(
+                                        category = category,
+                                        toolCount = ToolCatalog.byCategory[category].orEmpty().size,
+                                        onClick = { sheetCategory = category },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                    )
+                                }
+                                if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             } else if (filteredTools.isEmpty()) {
                 item(key = "no_results") {
                     Text(
-                        "No tools match \"$trimmedQuery\"",
+                        stringResource(R.string.menu_no_tools_match, trimmedQuery),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 24.dp)
@@ -761,14 +311,14 @@ fun MainMenuScreen(
             } else {
                 item(key = "results_header") {
                     Text(
-                        "${filteredTools.size} result${if (filteredTools.size == 1) "" else "s"}",
+                        pluralStringResource(R.plurals.menu_results_count, filteredTools.size, filteredTools.size),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-                items(filteredTools, key = { "result_${it.route}_${it.name}" }) { tool ->
+                items(filteredTools, key = { "result_${it.id}" }) { tool ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                            ToolItem(tool, isPassiveMode, settingsViewModel, onNavigate, onInhibitedClick, tool.name in favorites) { onToggleFavorite(tool) }
+                            ToolItem(tool, isPassiveMode, settingsViewModel, onNavigate, onInhibitedClick, tool.id in favorites) { onToggleFavorite(tool) }
                         }
                     }
                 }
@@ -776,15 +326,65 @@ fun MainMenuScreen(
         }
     }
 
+    // Grid layout: the selected category's tools in a bottom sheet.
+    sheetCategory?.let { category ->
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val closeSheetThen: (() -> Unit) -> Unit = { action ->
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                sheetCategory = null
+                action()
+            }
+        }
+        ModalBottomSheet(
+            onDismissRequest = { sheetCategory = null },
+            sheetState = sheetState
+        ) {
+            CategorySheetContent(
+                category = category,
+                tools = ToolCatalog.byCategory[category].orEmpty(),
+                isPassiveMode = isPassiveMode,
+                settingsViewModel = settingsViewModel,
+                favorites = favorites,
+                onToggleFavorite = onToggleFavorite,
+                onNavigate = { route -> closeSheetThen { onNavigate(route) } },
+                onInhibitedClick = { tool -> closeSheetThen { onInhibitedClick(tool) } }
+            )
+        }
+    }
+
+    inhibitedTool?.let { tool ->
+        AlertDialog(
+            onDismissRequest = { inhibitedTool = null },
+            icon = { Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = PhysicalRed) },
+            title = { Text(stringResource(R.string.menu_inhibited_dialog_title, stringResource(tool.nameRes))) },
+            text = { Text(stringResource(R.string.menu_inhibited_dialog_body)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        settingsViewModel?.setPassiveMode(false)
+                        inhibitedTool = null
+                        onNavigate(tool.route)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PhysicalRed)
+                ) {
+                    Text(stringResource(R.string.menu_enable_and_open))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { inhibitedTool = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     if (showActiveWarning) {
         AlertDialog(
             onDismissRequest = { showActiveWarning = false },
-            title = { Text("Warning: Active Mode") },
+            title = { Text(stringResource(R.string.menu_active_warning_title)) },
             text = {
                 Text(
-                    "Switching to Active Mode (Detectable) allows the use of aggressive tools. " +
-                    "Your activities will be detectable by security systems such as IDS and IPS. " +
-                    "Proceed with caution.",
+                    stringResource(R.string.menu_active_warning_message),
                     textAlign = TextAlign.Start
                 )
             },
@@ -796,12 +396,12 @@ fun MainMenuScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PhysicalRed)
                 ) {
-                    Text("Enable Active Mode")
+                    Text(stringResource(R.string.menu_enable_active_mode))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showActiveWarning = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -823,7 +423,7 @@ fun MainMenuScreen(
             },
             title = {
                 Text(
-                    text = "Support RF-REAPR",
+                    text = stringResource(R.string.menu_support_title),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleLarge
                 )
@@ -834,7 +434,7 @@ fun MainMenuScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Enjoying RF-REAPR? It is 100% free, open source, and privacy-first with zero ads. If you'd like to support ongoing development, consider buying me a coffee!",
+                        text = stringResource(R.string.menu_support_message),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -855,7 +455,7 @@ fun MainMenuScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Buy Me a Coffee")
+                        Text(stringResource(R.string.menu_buy_coffee))
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -867,7 +467,7 @@ fun MainMenuScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Ask me later")
+                        Text(stringResource(R.string.menu_ask_later))
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -880,7 +480,7 @@ fun MainMenuScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Don't ask again",
+                            stringResource(R.string.menu_dont_ask_again),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -893,6 +493,9 @@ fun MainMenuScreen(
 }
 
 @Composable
+private fun toolCountLabel(count: Int) = pluralStringResource(R.plurals.menu_tools_count, count, count)
+
+@Composable
 fun CategoryCard(
     category: ToolCategory,
     isExpanded: Boolean,
@@ -901,7 +504,7 @@ fun CategoryCard(
     isPassiveMode: Boolean,
     settingsViewModel: SettingsViewModel?,
     onNavigate: (String) -> Unit,
-    onInhibitedClick: () -> Unit,
+    onInhibitedClick: (ToolkitTool) -> Unit,
     favorites: Set<String> = emptySet(),
     onToggleFavorite: (ToolkitTool) -> Unit = {}
 ) {
@@ -911,7 +514,8 @@ fun CategoryCard(
     ) {
         Column {
             ListItem(
-                headlineContent = { Text(category.title, fontWeight = FontWeight.Bold) },
+                headlineContent = { Text(stringResource(category.titleRes), fontWeight = FontWeight.Bold) },
+                supportingContent = { Text(toolCountLabel(tools.size)) },
                 leadingContent = { Icon(category.icon, contentDescription = null, tint = category.tint) },
                 trailingContent = {
                     Icon(
@@ -923,26 +527,105 @@ fun CategoryCard(
             
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = expandVertically(),
-                exit = shrinkVertically()
+                enter = expandVertically(animationSpec = tween(CATEGORY_ANIM_MS)),
+                exit = shrinkVertically(animationSpec = tween(CATEGORY_ANIM_MS))
             ) {
                 Column(
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .fillMaxWidth()
                 ) {
-                    val lastIndex = tools.size - 1
-                    tools.forEachIndexed { index, tool ->
-                        ToolItem(tool, isPassiveMode, settingsViewModel, onNavigate, onInhibitedClick, tool.name in favorites) { onToggleFavorite(tool) }
-                        if (index != lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 4.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            )
-                        }
-                    }
+                    ToolList(tools, isPassiveMode, settingsViewModel, favorites, onToggleFavorite, onNavigate, onInhibitedClick)
                 }
             }
+        }
+    }
+}
+
+/** Grid-layout category tile. */
+@Composable
+fun CategoryTile(
+    category: ToolCategory,
+    toolCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(onClick = onClick, modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(category.icon, contentDescription = null, tint = category.tint, modifier = Modifier.size(32.dp))
+            Text(
+                stringResource(category.titleRes),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                toolCountLabel(toolCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** Grid-layout bottom sheet body: the category header followed by its tools. */
+@Composable
+fun CategorySheetContent(
+    category: ToolCategory,
+    tools: List<ToolkitTool>,
+    isPassiveMode: Boolean,
+    settingsViewModel: SettingsViewModel?,
+    favorites: Set<String>,
+    onToggleFavorite: (ToolkitTool) -> Unit,
+    onNavigate: (String) -> Unit,
+    onInhibitedClick: (ToolkitTool) -> Unit
+) {
+    ScrollbarLazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = 24.dp, end = 16.dp, bottom = 24.dp)
+    ) {
+        item(key = "header") {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                Icon(category.icon, contentDescription = null, tint = category.tint)
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(stringResource(category.titleRes), style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        items(tools, key = { it.id }) { tool ->
+            ToolItem(tool, isPassiveMode, settingsViewModel, onNavigate, onInhibitedClick, tool.id in favorites) { onToggleFavorite(tool) }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+        }
+    }
+}
+
+/** A column of [ToolItem]s separated by thin dividers. */
+@Composable
+fun ToolList(
+    tools: List<ToolkitTool>,
+    isPassiveMode: Boolean,
+    settingsViewModel: SettingsViewModel?,
+    favorites: Set<String>,
+    onToggleFavorite: (ToolkitTool) -> Unit,
+    onNavigate: (String) -> Unit,
+    onInhibitedClick: (ToolkitTool) -> Unit
+) {
+    val lastIndex = tools.size - 1
+    tools.forEachIndexed { index, tool ->
+        ToolItem(tool, isPassiveMode, settingsViewModel, onNavigate, onInhibitedClick, tool.id in favorites) { onToggleFavorite(tool) }
+        if (index != lastIndex) {
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
         }
     }
 }
@@ -953,11 +636,13 @@ fun ToolItem(
     isPassiveMode: Boolean,
     settingsViewModel: SettingsViewModel?,
     onNavigate: (String) -> Unit,
-    onInhibitedClick: () -> Unit,
+    /** Called with the tool when Passive Mode blocks it. */
+    onInhibitedClick: (ToolkitTool) -> Unit,
     isFavorite: Boolean = false,
     /** Null hides the star (e.g. in previews without a settings store). */
     onToggleFavorite: (() -> Unit)? = null
 ) {
+    val toolName = stringResource(tool.nameRes)
     val isInhibited = isPassiveMode && tool.isAggressive
     val isApiKeyRequired = tool.requiresApiKey
     
@@ -979,7 +664,7 @@ fun ToolItem(
             .fillMaxWidth()
             .clickable { 
                 if (isInhibited) {
-                    onInhibitedClick()
+                    onInhibitedClick(tool)
                 } else if (isApiKeyMissing) {
                     // Navigate to api keys with highlight param
                     val highlightArg = when (tool.route) {
@@ -1016,22 +701,22 @@ fun ToolItem(
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = tool.name, style = MaterialTheme.typography.labelLarge)
+            Text(text = toolName, style = MaterialTheme.typography.labelLarge)
             if (isInhibited) {
                  Text(
-                    text = "Inhibited in Passive Mode",
+                    text = stringResource(R.string.menu_inhibited_passive),
                     style = MaterialTheme.typography.bodySmall,
                     color = PhysicalRed
                 )
             } else if (isApiKeyMissing) {
                 Text(
-                    text = "Requires 3rd party API Key (tap to set)",
+                    text = stringResource(R.string.menu_requires_api_key),
                     style = MaterialTheme.typography.bodySmall,
                     color = PhysicalRed
                 )
             } else {
                  Text(
-                    text = tool.description,
+                    text = stringResource(tool.descriptionRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1041,7 +726,7 @@ fun ToolItem(
             IconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
-                    contentDescription = if (isFavorite) "Remove ${tool.name} from favorites" else "Add ${tool.name} to favorites",
+                    contentDescription = stringResource(if (isFavorite) R.string.menu_remove_favorite else R.string.menu_add_favorite, toolName),
                     tint = if (isFavorite) ComplianceGold else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

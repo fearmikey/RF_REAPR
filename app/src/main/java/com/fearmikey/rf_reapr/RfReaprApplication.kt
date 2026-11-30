@@ -3,6 +3,11 @@ package com.fearmikey.rf_reapr
 import android.app.Application
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.fearmikey.rf_reapr.domain.service.ActiveEngagement
+import com.fearmikey.rf_reapr.system.AppLock
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.system.ScanForegroundService
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +39,14 @@ class RfReaprApplication : Application() {
         // tagged and the out-of-scope warnings have the scope available.
         container.activeProjectStore
 
+        startAppLock()
+
+        // Strict scope is enforced by ScopeGate inside the tools' view models; they read the
+        // flag from ActiveEngagement so no tool needs the settings repository for it.
+        applicationScope.launch {
+            container.settingsRepository.isStrictScope.collect { ActiveEngagement.setStrictScope(it) }
+        }
+
         // Evidence captured before hashes were recorded (pre-v18) gets its SHA-256 now, so it
         // can be integrity-checked from here on. A no-op once everything is hashed.
         applicationScope.launch(Dispatchers.IO) {
@@ -52,6 +65,23 @@ class RfReaprApplication : Application() {
                     // No explicit stop call here: ScanForegroundService stops itself once
                     // ActiveTaskMonitor reports no active tasks.
                 }
+        }
+    }
+
+    /**
+     * Optional app lock: locked from process start when enabled, and again when the app
+     * comes back after a while in the background (see AppLockPolicy). Only the UI is
+     * gated; scans and workers keep running.
+     */
+    private fun startAppLock() {
+        val settings = container.settingsRepository
+        AppLock.policy.start(settings.isAppLockEnabledNow())
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = AppLock.policy.onForeground()
+            override fun onStop(owner: LifecycleOwner) = AppLock.policy.onBackground()
+        })
+        applicationScope.launch {
+            settings.isAppLockEnabled.collect { AppLock.policy.setEnabled(it) }
         }
     }
 }

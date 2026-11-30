@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core screens: Audit Mode, Audit history, main menu, scan logs hub, settings, API keys, splash, permissions, scope warning, log titles. -->
+<resources>
+    <!-- Audit Mode -->
+    <string name="audit_mode_title">Audit Mode</string>
+    <string name="audit_mode_report_exported">Audit report exported</string>
+    <string name="audit_mode_export_report">Export report</string>
+    <string name="audit_mode_markdown_report">Markdown report</string>
+    <string name="audit_mode_html_report">HTML report</string>
+    <string name="audit_mode_past_audits">Past audits</string>
+    <string name="audit_mode_cancel_audit">Cancel audit</string>
+    <string name="audit_mode_new_audit">New audit</string>
+    <string name="audit_mode_triage_findings">Triage findings</string>
+    <string name="audit_mode_start_audit">Start audit</string>
+    <string name="audit_mode_no_active_project">No active project</string>
+    <string name="audit_mode_findings_no_project">Findings will be recorded without a project.</string>
+    <plurals name="audit_mode_findings_with_scope">
+        <item quantity="one">Findings are filed under this project · %1$d scope entry</item>
+        <item quantity="other">Findings are filed under this project · %1$d scope entries</item>
+    </plurals>
+    <string name="audit_mode_findings_no_scope">Findings are filed under this project · no scope defined</string>
+    <string name="audit_mode_choose">Choose</string>
+    <string name="audit_mode_change">Change</string>
+    <string name="audit_mode_intro">Runs the selected tools back to back against this network and merges everything into one graded report. Only audit networks you own or are authorized to test.</string>
+    <string name="audit_mode_passive_notice">Passive Mode is on, so checks that contact other devices will be skipped. Switch to Active Mode from the main menu to run them.</string>
+    <string name="audit_mode_presets">Presets</string>
+    <string name="audit_mode_checks">Checks</string>
+    <string name="audit_mode_targets">Targets</string>
+    <string name="audit_mode_this_network">This network</string>
+    <string name="audit_mode_target_list">Target list</string>
+    <string name="audit_mode_cant_parse">Can\'t parse: %1$s (CIDRs must be /24 or smaller)</string>
+    <string name="audit_mode_hosts_truncated">%1$d hosts (list truncated)</string>
+    <plurals name="audit_mode_hosts_count">
+        <item quantity="one">%1$d host</item>
+        <item quantity="other">%1$d hosts</item>
+    </plurals>
+    <string name="audit_mode_sweep_description">Sweeps the subnet you\'re connected to and audits every live device (up to 64).</string>
+    <string name="audit_mode_port_depth">Port depth</string>
+    <string name="audit_mode_per_host">%1$s per host</string>
+    <string name="audit_mode_stay_in_scope">Stay in scope</string>
+    <string name="audit_mode_stay_in_scope_desc">Skip hosts the project scope marks out-of-scope or excluded</string>
+    <string name="audit_mode_nothing_runs">Nothing selected can run.</string>
+    <plurals name="audit_mode_will_run">
+        <item quantity="one">Will run %1$d check: %2$s</item>
+        <item quantity="other">Will run %1$d checks: %2$s</item>
+    </plurals>
+    <string name="audit_mode_will_be_skipped">Will be skipped: %1$s</string>
+    <string name="audit_mode_added_automatically">Added automatically: another selected check needs it</string>
+    <string name="audit_mode_tag_active">Active</string>
+    <string name="audit_mode_tag_passive">Passive</string>
+    <string name="audit_mode_hosts_header">Hosts (%1$d)</string>
+    <string name="audit_mode_skipped_out_of_scope">Skipped as out of scope: %1$s</string>
+    <string name="audit_mode_running_check">Running: %1$s</string>
+    <string name="audit_mode_running">Running…</string>
+    <string name="audit_mode_cancelled">Audit cancelled</string>
+    <string name="audit_mode_complete">Audit complete</string>
+    <string name="audit_mode_project">Project: %1$s</string>
+    <string name="audit_mode_duration_score">%1$s · score %2$d/100</string>
+    <string name="audit_mode_duration_score_so_far">%1$s · score %2$d/100 so far</string>
+    <string name="audit_mode_step_dependency">%1$s (dependency)</string>
+    <plurals name="audit_mode_findings_count">
+        <item quantity="one">%1$d finding</item>
+        <item quantity="other">%1$d findings</item>
+    </plurals>
+
+    <!-- Audit history -->
+    <string name="audit_history_title">Audit history</string>
+    <string name="audit_history_report_exported">Audit report exported</string>
+    <string name="audit_history_no_active_project">No active project</string>
+    <string name="audit_history_raw_logs">Raw audit logs</string>
+    <string name="audit_history_recycle_bin">Recycle Bin</string>
+    <string name="audit_history_empty_title">No audits stored for this project yet</string>
+    <string name="audit_history_empty_body">Each finished Audit Mode run is kept here so the next one can show what was fixed, what is new and how the grade moved.</string>
+    <string name="audit_history_score">score %1$d/100</string>
+    <plurals name="audit_history_findings_count">
+        <item quantity="one">%1$d finding</item>
+        <item quantity="other">%1$d findings</item>
+    </plurals>
+    <plurals name="audit_history_checks_count">
+        <item quantity="one">%1$d check</item>
+        <item quantity="other">%1$d checks</item>
+    </plurals>
+    <plurals name="audit_history_hosts_count">
+        <item quantity="one">%1$d host</item>
+        <item quantity="other">%1$d hosts</item>
+    </plurals>
+    <string name="audit_history_incomplete">incomplete</string>
+    <string name="audit_history_since_previous_summary">Since the previous audit: %1$s</string>
+    <string name="audit_history_first_audit">First stored audit for this project</string>
+    <string name="audit_history_export_report">Export report</string>
+    <string name="audit_history_delete_title">Delete this audit run?</string>
+    <string name="audit_history_delete_message">It moves to the Recycle Bin and drops out of the history and comparisons. You can restore it from there; after 30 days it is deleted permanently. Findings it recorded stay in the Findings list.</string>
+    <string name="audit_history_moved_to_bin">Audit run moved to the Recycle Bin</string>
+    <string name="audit_history_since_previous">Since the previous audit</string>
+    <string name="audit_history_compared_with">Compared with %1$s: %2$s</string>
+    <string name="audit_history_tap_for_details">Tap for details</string>
+    <string name="audit_history_resolved">Resolved</string>
+    <string name="audit_history_new">New</string>
+    <string name="audit_history_still_present">Still present</string>
+    <string name="audit_history_not_retested">Not re-tested (check didn\'t run this time)</string>
+    <string name="audit_history_section_title">%1$s (%2$d)</string>
+    <string name="audit_history_and_more">…and %1$d more (see the exported report)</string>
+
+    <!-- Main menu -->
+    <string name="menu_title">RF_REAPR Toolkit</string>
+    <string name="menu_mode_stealth">STEALTH</string>
+    <string name="menu_mode_detectable">DETECTABLE</string>
+    <string name="menu_mode_switch">Active mode (detectable scanning)</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_search_placeholder">Search tools…</string>
+    <string name="menu_clear_search">Clear search</string>
+    <string name="menu_categories_header">Security Audit Categories</string>
+    <string name="menu_mode_passive_badge">Passive Mode (Stealth)</string>
+    <string name="menu_mode_active_badge">Active Mode (Detectable)</string>
+    <string name="menu_favorites">Favorites</string>
+    <string name="menu_no_tools_match">No tools match \"%1$s\"</string>
+    <plurals name="menu_results_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="menu_tools_count">
+        <item quantity="one">%1$d tool</item>
+        <item quantity="other">%1$d tools</item>
+    </plurals>
+    <string name="menu_active_warning_title">Warning: Active Mode</string>
+    <string name="menu_active_warning_message">Switching to Active Mode (Detectable) allows the use of aggressive tools. Your activities will be detectable by security systems such as IDS and IPS. Proceed with caution.</string>
+    <string name="menu_enable_active_mode">Enable Active Mode</string>
+    <string name="menu_support_title">Support RF-REAPR</string>
+    <string name="menu_support_message" formatted="false">Enjoying RF-REAPR? It is 100% free, open source, and privacy-first with zero ads. If you\'d like to support ongoing development, consider buying me a coffee!</string>
+    <string name="menu_buy_coffee">Buy Me a Coffee</string>
+    <string name="menu_ask_later">Ask me later</string>
+    <string name="menu_dont_ask_again">Don\'t ask again</string>
+    <string name="menu_inhibited_passive">Inhibited in Passive Mode</string>
+    <string name="menu_requires_api_key">Requires 3rd party API Key (tap to set)</string>
+    <string name="menu_remove_favorite">Remove %1$s from favorites</string>
+    <string name="menu_add_favorite">Add %1$s to favorites</string>
+
+    <!-- Scan logs hub -->
+    <string name="scan_logs_title">Scan Logs</string>
+
+    <!-- Active engagement card -->
+    <string name="engagement_card_no_active_project">No active project</string>
+    <string name="engagement_card_set_project">Set a project to file scans and findings under an engagement</string>
+    <plurals name="engagement_card_scope_entries">
+        <item quantity="one">Scope: %1$d entry</item>
+        <item quantity="other">Scope: %1$d entries</item>
+    </plurals>
+    <string name="engagement_card_no_scope">No scope defined · tap to add one</string>
+
+    <!-- Audit Mode card -->
+    <string name="audit_card_title">Audit Mode</string>
+    <string name="audit_card_running">Audit running…</string>
+    <string name="audit_card_description">Pick checks and run them as one graded audit of this network</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_view_on_github">View on GitHub</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">Match Device</string>
+    <string name="settings_menu_layout">Main menu layout</string>
+    <string name="settings_menu_layout_desc">Grid shows category tiles that open their tools in a sheet. List expands categories in place.</string>
+    <string name="settings_layout_list">List</string>
+    <string name="settings_layout_grid">Grid</string>
+    <string name="settings_section_physical">Physical Security</string>
+    <string name="settings_camera_shortcut">Camera Shortcut</string>
+    <string name="settings_camera_shortcut_desc">Open evidence camera by double-pressing the power button (even when locked).</string>
+    <string name="settings_section_vuln_auditing">Vulnerability Auditing</string>
+    <string name="settings_manage_api_keys">Manage 3rd Party API Keys</string>
+    <string name="settings_section_support">Support &amp; Community</string>
+    <string name="settings_buy_coffee">Buy Me a Coffee</string>
+    <string name="settings_report_issues">Report Issues</string>
+    <string name="settings_open_license">Open Source MIT License</string>
+    <string name="settings_app_tagline">RF - Recon, Evaluation, Analysis, and Penetration Reporting</string>
+    <string name="settings_version_number">Version Number: %1$s</string>
+
+    <!-- API keys -->
+    <string name="api_keys_title">3rd Party Service API Keys</string>
+    <string name="api_keys_nvd_label">NVD API Key (Optional)</string>
+    <string name="api_keys_hide_key">Hide API Key</string>
+    <string name="api_keys_show_key">Show API Key</string>
+    <string name="api_keys_hide_service_key">Hide %1$s API Key</string>
+    <string name="api_keys_show_service_key">Show %1$s API Key</string>
+    <string name="api_keys_nvd_desc">Optional key used to increase rate limits for global CVE synchronization.</string>
+    <string name="api_keys_apply">Apply</string>
+    <string name="api_keys_get_nist">Get an API Key from NIST</string>
+    <string name="api_keys_hibp_label">HaveIBeenPwned API Key</string>
+    <string name="api_keys_hibp_desc">Required for HaveIBeenPwned breach checks during OSINT audits.</string>
+    <string name="api_keys_get_hibp">Get an API Key from HaveIBeenPwned</string>
+    <string name="api_keys_shodan_label">Shodan API Key</string>
+    <string name="api_keys_shodan_desc">Required for finding exposed IoT devices and WAN open ports.</string>
+    <string name="api_keys_get_shodan">Get an API Key from Shodan</string>
+    <string name="api_keys_section_threat_intel">Threat Intelligence (AbuseIPDB)</string>
+    <string name="api_keys_abuseipdb_label">AbuseIPDB API Key</string>
+    <string name="api_keys_abuseipdb_desc">Required for checking IP reputation and malicious abuse reports.</string>
+    <string name="api_keys_get_abuseipdb">Get a free API Key from AbuseIPDB</string>
+
+    <!-- Splash -->
+    <string name="splash_blue_team">Blue Team</string>
+    <string name="splash_red_team">Red Team</string>
+    <string name="splash_version">v %1$s</string>
+    <string name="splash_initializing">SYSTEM INITIALIZING...</string>
+
+    <!-- Permission explanation -->
+    <string name="permissions_title">ACCESS REQUIRED</string>
+    <string name="permissions_intro">RF_REAPR needs specific system permissions to interface with radio hardware and map local networks.\n\nAll data collected remains on-device. No information is uploaded to external servers.</string>
+    <string name="permissions_radio_title">Radio Interfaces</string>
+    <string name="permissions_radio_desc">Required to scan for and audit BLE and WiFi devices in your vicinity.</string>
+    <string name="permissions_location_title">Geospatial Tagging</string>
+    <string name="permissions_location_desc">Used to map signals to physical coordinates and meet system requirements for radio scanning.</string>
+    <string name="permissions_camera_title">Evidence Collection</string>
+    <string name="permissions_camera_desc">Enables the capture of photographic evidence for compliance audits.</string>
+    <string name="permissions_notifications_title">Background Alerts</string>
+    <string name="permissions_notifications_desc">Keeps you informed of scan results and background task status.</string>
+    <string name="permissions_continue">CONTINUE TO SYSTEM PROMPT</string>
+
+    <!-- Scope warning -->
+    <string name="scope_warning_out_blocked">Blocked: not in the authorized scope of \"%1$s\". Strict scope is on (Settings).</string>
+    <string name="scope_warning_out_warn">Not in the authorized scope of \"%1$s\". Confirm you have permission before scanning.</string>
+    <string name="scope_warning_excluded_blocked">Blocked: explicitly excluded from the scope of \"%1$s\". Strict scope is on (Settings).</string>
+    <string name="scope_warning_excluded_warn">Explicitly excluded from the scope of \"%1$s\".</string>
+
+    <!-- Log list titles (MainActivity) -->
+    <string name="log_title_wifi">WiFi Scanning Logs</string>
+    <string name="log_title_ble">Bluetooth Scanning Logs</string>
+    <string name="log_title_port">Port Scanning Logs</string>
+    <string name="log_title_web">Website Inspector Logs</string>
+    <string name="log_title_ping">Ping Report Logs</string>
+    <string name="log_title_iperf">iPerf Tester Logs</string>
+    <string name="log_title_topology">Network Discovery Logs</string>
+    <string name="log_title_snmp">SNMP Browser Logs</string>
+    <string name="log_title_audit">Audit Mode Logs</string>
+
+    <!-- Database conversion (MainActivity toast) -->
+    <string name="database_not_converted">Database was not converted: %1$s</string>
+</resources>

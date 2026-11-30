@@ -13,10 +13,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -39,11 +39,14 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.repository.SiteSurveyInfo
 import com.fearmikey.rf_reapr.domain.service.HeatPoint
 import com.fearmikey.rf_reapr.domain.service.SignalHeatmap
@@ -78,9 +81,9 @@ fun SiteSurveyScreen(viewModel: SiteSurveyViewModel, onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text(current?.name ?: "Wi-Fi Site Survey")
+                        Text(current?.name ?: stringResource(R.string.site_survey_title))
                         Text(
-                            projectName ?: "No active project",
+                            projectName ?: stringResource(R.string.geo_survey_no_active_project),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -88,7 +91,7 @@ fun SiteSurveyScreen(viewModel: SiteSurveyViewModel, onBack: () -> Unit) {
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (current != null) viewModel.close() else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -106,15 +109,14 @@ private fun SurveyList(viewModel: SiteSurveyViewModel, modifier: Modifier) {
     var showCreate by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<SiteSurveyInfo?>(null) }
 
-    LazyColumn(
+    ScrollbarLazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "intro") {
             Text(
-                "Load a floor plan (a photo of a fire-escape map works), then walk the site and tap where you are standing. " +
-                    "Each tap records every visible access point's signal there, building a coverage map with dead zones.",
+                stringResource(R.string.site_survey_intro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -123,7 +125,7 @@ private fun SurveyList(viewModel: SiteSurveyViewModel, modifier: Modifier) {
             Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("New site survey")
+                Text(stringResource(R.string.site_survey_new))
             }
         }
         if (surveys.isEmpty()) {
@@ -131,7 +133,7 @@ private fun SurveyList(viewModel: SiteSurveyViewModel, modifier: Modifier) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
-                    Text("No site surveys for this project yet", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.site_survey_none_yet), style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
@@ -141,15 +143,15 @@ private fun SurveyList(viewModel: SiteSurveyViewModel, modifier: Modifier) {
                     Column(Modifier.weight(1f)) {
                         Text(survey.name, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${survey.pointCount} point${if (survey.pointCount == 1) "" else "s"} · " +
+                            pluralStringResource(R.plurals.site_survey_points, survey.pointCount, survey.pointCount) + " · " +
                                 SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(survey.createdAt)) +
-                                if (survey.floorPlanPath == null) " · blank grid" else "",
+                                if (survey.floorPlanPath == null) " · " + stringResource(R.string.site_survey_blank_grid) else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { confirmDelete = survey }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete ${survey.name}")
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.site_survey_cd_delete, survey.name))
                     }
                 }
             }
@@ -163,10 +165,10 @@ private fun SurveyList(viewModel: SiteSurveyViewModel, modifier: Modifier) {
     confirmDelete?.let { survey ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete \"${survey.name}\"?") },
-            text = { Text("The floor plan copy and all ${survey.pointCount} measured points are removed.") },
-            confirmButton = { TextButton(onClick = { viewModel.delete(survey); confirmDelete = null }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } }
+            title = { Text(stringResource(R.string.site_survey_delete_title, survey.name)) },
+            text = { Text(stringResource(R.string.site_survey_delete_body, survey.pointCount)) },
+            confirmButton = { TextButton(onClick = { viewModel.delete(survey); confirmDelete = null }) { Text(stringResource(R.string.action_delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }
@@ -178,22 +180,22 @@ private fun CreateSurveyDialog(onDismiss: () -> Unit, onCreate: (String, String?
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { planUri = it.toString() } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New site survey") },
+        title = { Text(stringResource(R.string.site_survey_new)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name (e.g. 2nd floor)") }, singleLine = true)
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.site_survey_name_hint)) }, singleLine = true)
                 OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                    Text(if (planUri == null) "Choose floor plan image" else "Floor plan selected (change)")
+                    Text(if (planUri == null) stringResource(R.string.site_survey_choose_plan) else stringResource(R.string.site_survey_plan_selected))
                 }
                 Text(
-                    "The image is copied into the app's private storage. Without one, a blank grid is used.",
+                    stringResource(R.string.site_survey_plan_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onCreate(name, planUri) }) { Text("Create") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(onClick = { onCreate(name, planUri) }) { Text(stringResource(R.string.site_survey_create)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 
@@ -220,16 +222,17 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
     val tapRadiusPx = with(LocalDensity.current) { 22.dp.toPx() }
     val labelPaint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; color = android.graphics.Color.WHITE } }
     val labelSizePx = with(LocalDensity.current) { 10.dp.toPx() }
-    val description = "Floor plan with ${positions.size} measured points" +
-        (heatmap.selection?.let { " showing ${it.ssid.ifBlank { "hidden network" }}" } ?: "")
+    val description = heatmap.selection?.let {
+        stringResource(R.string.site_survey_plan_description_showing, positions.size, it.ssid.ifBlank { stringResource(R.string.site_survey_hidden_network_plain) })
+    } ?: stringResource(R.string.site_survey_plan_description, positions.size)
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxSize().verticalScrollWithScrollbar(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Network selector
         Box {
             OutlinedButton(onClick = { showNetworks = true }, enabled = networks.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    heatmap.selection?.let { it.ssid.ifBlank { "(hidden network)" } + (it.bssid?.let { b -> " · $b" } ?: " · all access points") }
-                        ?: "No measurements yet",
+                    heatmap.selection?.let { it.ssid.ifBlank { stringResource(R.string.site_survey_hidden_network) } + (it.bssid?.let { b -> " · $b" } ?: (" · " + stringResource(R.string.site_survey_all_access_points))) }
+                        ?: stringResource(R.string.site_survey_no_measurements),
                     modifier = Modifier.weight(1f)
                 )
                 Icon(Icons.Default.ArrowDropDown, contentDescription = null)
@@ -238,7 +241,7 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
                 networks.take(40).forEach { network ->
                     DropdownMenuItem(
                         text = {
-                            Text("${network.ssid.ifBlank { "(hidden network)" }}  ${network.bestRssi} dBm · ${network.bands.sorted().joinToString("/")}")
+                            Text("${network.ssid.ifBlank { stringResource(R.string.site_survey_hidden_network) }}  ${network.bestRssi} dBm · ${network.bands.sorted().joinToString("/")}")
                         },
                         onClick = { showNetworks = false; viewModel.select(NetworkSelection(network.ssid)) }
                     )
@@ -251,7 +254,7 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
                 FilterChip(
                     selected = selection?.bssid == null,
                     onClick = { selection?.let { viewModel.select(NetworkSelection(it.ssid)) } },
-                    label = { Text("All APs") }
+                    label = { Text(stringResource(R.string.site_survey_all_aps)) }
                 )
                 heatmap.accessPoints.forEach { ap ->
                     FilterChip(
@@ -318,8 +321,8 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
         }
 
         Text(
-            if (positions.isEmpty()) "Tap the plan where you are standing to take the first measurement."
-            else "Tap to measure at a new spot. Tap an existing point to remove it.",
+            if (positions.isEmpty()) stringResource(R.string.site_survey_tap_first)
+            else stringResource(R.string.site_survey_tap_more),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -340,27 +343,26 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
             val heard = heatmap.points.filter { it.rssi > SignalHeatmap.NOT_HEARD_RSSI }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Coverage summary", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.site_survey_coverage_summary), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     coverage?.let {
-                        Text("${(it * 100).roundToInt()}% of the measured area is at ${SignalQuality.GOOD.minRssi} dBm or better (good for voice/video).")
+                        Text(stringResource(R.string.site_survey_coverage_line, (it * 100).roundToInt(), SignalQuality.GOOD.minRssi))
                     }
                     if (heard.isNotEmpty()) {
                         Text(
-                            "Strongest ${heard.maxOf { it.rssi }} dBm · weakest ${heard.minOf { it.rssi }} dBm · " +
-                                "${heatmap.points.size - heard.size} of ${heatmap.points.size} points with no signal",
+                            stringResource(R.string.site_survey_signal_range, heard.maxOf { it.rssi }, heard.minOf { it.rssi }, heatmap.points.size - heard.size, heatmap.points.size),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     val dead = heatmap.points.count { SignalQuality.of(it.rssi.toFloat()) >= SignalQuality.WEAK }
                     if (dead > 0) {
                         Text(
-                            "$dead point${if (dead == 1) "" else "s"} weaker than ${SignalQuality.FAIR.minRssi} dBm: likely dead zones.",
+                            pluralStringResource(R.plurals.site_survey_dead_zones, dead, dead, SignalQuality.FAIR.minRssi),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
                     Text(
-                        "Areas further than about a third of the plan from any measurement are left uncoloured rather than guessed.",
+                        stringResource(R.string.site_survey_uncoloured_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -371,10 +373,10 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
         OutlinedButton(onClick = viewModel::undoLastPoint, enabled = positions.isNotEmpty() && !measuring) {
             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null)
             Spacer(Modifier.width(6.dp))
-            Text("Undo last point")
+            Text(stringResource(R.string.site_survey_undo_last))
         }
         Text(
-            "Android limits apps to 4 Wi-Fi scans every 2 minutes. For a faster survey, turn off \"Wi-Fi scan throttling\" in Developer options.",
+            stringResource(R.string.site_survey_throttle_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -383,9 +385,9 @@ private fun SurveyCanvas(viewModel: SiteSurveyViewModel, survey: SiteSurveyInfo,
     pointToDelete?.let { pointId ->
         AlertDialog(
             onDismissRequest = { pointToDelete = null },
-            title = { Text("Remove this measurement?") },
-            confirmButton = { TextButton(onClick = { viewModel.deletePoint(pointId); pointToDelete = null }) { Text("Remove") } },
-            dismissButton = { TextButton(onClick = { pointToDelete = null }) { Text("Cancel") } }
+            title = { Text(stringResource(R.string.site_survey_remove_title)) },
+            confirmButton = { TextButton(onClick = { viewModel.deletePoint(pointId); pointToDelete = null }) { Text(stringResource(R.string.site_survey_remove)) } },
+            dismissButton = { TextButton(onClick = { pointToDelete = null }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }

@@ -5,11 +5,11 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
@@ -39,12 +39,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.MonitoredDevice
 import com.fearmikey.rf_reapr.domain.model.NetworkEvent
 import com.fearmikey.rf_reapr.domain.model.NetworkEventType
@@ -53,7 +56,12 @@ import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
-private enum class DeviceFilter(val label: String) { ALL("All"), NEW("New"), ONLINE("Online"), OFFLINE("Offline") }
+private enum class DeviceFilter(val labelRes: Int) {
+    ALL(R.string.network_monitor_filter_all),
+    NEW(R.string.network_monitor_filter_new),
+    ONLINE(R.string.network_monitor_filter_online),
+    OFFLINE(R.string.network_monitor_filter_offline)
+}
 
 private val OnlineColor = Color(0xFF4CAF50)
 
@@ -103,9 +111,9 @@ fun DhcpMonitorScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Network Monitor")
+                        Text(stringResource(R.string.network_monitor_title))
                         Text(
-                            text = "New-device & DHCP change alerts",
+                            text = stringResource(R.string.network_monitor_subtitle),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -113,29 +121,29 @@ fun DhcpMonitorScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     if (newCount > 0) {
                         IconButton(onClick = viewModel::clearNotifications) {
                             BadgedBox(badge = { Badge { Text("$newCount") } }) {
-                                Icon(Icons.Default.DoneAll, contentDescription = "Acknowledge new devices")
+                                Icon(Icons.Default.DoneAll, contentDescription = stringResource(R.string.network_monitor_acknowledge))
                             }
                         }
                     }
                     Box {
                         IconButton(onClick = { showOverflow = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more_options))
                         }
                         DropdownMenu(expanded = showOverflow, onDismissRequest = { showOverflow = false }) {
                             DropdownMenuItem(
-                                text = { Text("Alert notifications") },
+                                text = { Text(stringResource(R.string.network_monitor_alert_notifications)) },
                                 trailingIcon = { Checkbox(checked = notifyOnNewDevice, onCheckedChange = null) },
                                 onClick = { viewModel.setNotifyOnNewDevice(!notifyOnNewDevice) }
                             )
                             DropdownMenuItem(
-                                text = { Text("Mark all listed devices as known") },
+                                text = { Text(stringResource(R.string.network_monitor_mark_all_known)) },
                                 leadingIcon = { Icon(Icons.Default.PlaylistAddCheck, contentDescription = null) },
                                 enabled = devices.isNotEmpty(),
                                 onClick = {
@@ -144,7 +152,7 @@ fun DhcpMonitorScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Known devices (${knownMacs.size})") },
+                                text = { Text(stringResource(R.string.network_monitor_known_devices, knownMacs.size)) },
                                 leadingIcon = { Icon(Icons.Default.VerifiedUser, contentDescription = null) },
                                 onClick = {
                                     showOverflow = false
@@ -152,7 +160,7 @@ fun DhcpMonitorScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Reset baseline") },
+                                text = { Text(stringResource(R.string.network_monitor_reset_baseline)) },
                                 leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = null) },
                                 enabled = devices.isNotEmpty(),
                                 onClick = {
@@ -161,7 +169,7 @@ fun DhcpMonitorScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("About this tool") },
+                                text = { Text(stringResource(R.string.network_monitor_about)) },
                                 leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                                 onClick = {
                                     showOverflow = false
@@ -175,7 +183,7 @@ fun DhcpMonitorScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -189,7 +197,7 @@ fun DhcpMonitorScreen(
                             Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
-                                "Passive Mode (Stealth). Network monitoring inhibited.",
+                                stringResource(R.string.network_monitor_passive_mode),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -226,12 +234,12 @@ fun DhcpMonitorScreen(
                         selected = !showEvents,
                         onClick = { showEvents = false },
                         shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Devices (${devices.size})") }
+                    ) { Text(stringResource(R.string.network_monitor_tab_devices, devices.size)) }
                     SegmentedButton(
                         selected = showEvents,
                         onClick = { showEvents = true },
                         shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Events (${events.size})") }
+                    ) { Text(stringResource(R.string.network_monitor_tab_events, events.size)) }
                 }
             }
 
@@ -252,7 +260,7 @@ fun DhcpMonitorScreen(
                                 FilterChip(
                                     selected = filter == f,
                                     onClick = { filter = f },
-                                    label = { Text("${f.label} ($count)") }
+                                    label = { Text(stringResource(R.string.network_monitor_filter_count, stringResource(f.labelRes), count)) }
                                 )
                             }
                         }
@@ -262,9 +270,9 @@ fun DhcpMonitorScreen(
                     item(key = "devices_empty") {
                         EmptyMessage(
                             when {
-                                devices.isEmpty() && isMonitoring -> "Running the baseline sweep. Devices seen now are treated as known."
-                                devices.isEmpty() -> "Start monitoring to record a baseline of devices on this network. You'll be alerted when anything new appears."
-                                else -> "No devices match this filter."
+                                devices.isEmpty() && isMonitoring -> stringResource(R.string.network_monitor_empty_baseline)
+                                devices.isEmpty() -> stringResource(R.string.network_monitor_empty_start)
+                                else -> stringResource(R.string.network_monitor_empty_filter)
                             }
                         )
                     }
@@ -282,7 +290,7 @@ fun DhcpMonitorScreen(
                 }
             } else {
                 if (events.isEmpty()) {
-                    item(key = "events_empty") { EmptyMessage("No events yet. Joins, departures and MAC changes will appear here.") }
+                    item(key = "events_empty") { EmptyMessage(stringResource(R.string.network_monitor_events_empty)) }
                 }
                 items(events, key = { "${it.timestamp}_${it.type}_${it.ipAddress}" }) { event ->
                     EventRow(event)
@@ -294,43 +302,35 @@ fun DhcpMonitorScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
-            title = { Text("Network Monitoring Information") },
+            title = { Text(stringResource(R.string.network_monitor_info_title)) },
             text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    Text("How it Works", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.verticalScrollWithScrollbar(rememberScrollState())) {
+                    Text(stringResource(R.string.network_monitor_info_how_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "The first sweep records a baseline of active devices. Each later sweep is compared " +
-                            "against it: new devices, devices going offline (missed on 2 consecutive sweeps), " +
-                            "devices returning, and an IP answering with a different MAC are all logged as events.",
+                        text = stringResource(R.string.network_monitor_info_how_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Benefits", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.network_monitor_info_benefits_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        text = "• Rogue Device Detection: flags unauthorized hardware, with an optional notification.\n" +
-                            "• Asset Tracking: first/last seen times and online state for every host.\n" +
-                            "• Spoofing hints: a MAC change on a known IP can indicate ARP spoofing or DHCP churn.\n" +
-                            "• Keeps running while the app is in the background (shown in the task notification).",
+                        text = stringResource(R.string.network_monitor_info_benefits_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Limitations", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.network_monitor_info_limits_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Android 10+ restricts access to the ARP table, so MAC addresses (and vendor names) " +
-                            "may be unavailable on unrooted devices. Hosts that block all probes won't be seen.",
+                        text = stringResource(R.string.network_monitor_info_limits_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Risks & Dangers", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.network_monitor_info_risks_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     Text(
-                        text = "• IDS Flagging: Frequent sweeps can be flagged as 'horizontal scanning' by security systems.\n" +
-                            "• OT Disruption: Periodic connection attempts can overwhelm legacy PLCs or medical equipment.\n" +
-                            "• Network Load: Shorter intervals generate steady ARP and TCP traffic; prefer 5m+ on sensitive networks.",
+                        text = stringResource(R.string.network_monitor_info_risks_body),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text(stringResource(R.string.action_close)) } }
         )
     }
 
@@ -338,28 +338,25 @@ fun DhcpMonitorScreen(
         AlertDialog(
             onDismissRequest = { showWarningDialog = false },
             icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Enable Active Monitoring?") },
+            title = { Text(stringResource(R.string.network_monitor_enable_title)) },
             text = {
-                Text(
-                    "Enabling active monitoring will sweep the subnet every ${interval.label}. " +
-                        "This activity is easily detectable by network security (IDS/IPS) and can disrupt fragile Operational Technology (OT) like industrial controllers or medical devices."
-                )
+                Text(stringResource(R.string.network_monitor_enable_message, interval.label))
             },
             confirmButton = {
                 Button(onClick = {
                     viewModel.startMonitoring()
                     showWarningDialog = false
-                }) { Text("Enable Monitoring", maxLines = 1) }
+                }) { Text(stringResource(R.string.network_monitor_enable_button), maxLines = 1) }
             },
-            dismissButton = { TextButton(onClick = { showWarningDialog = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showWarningDialog = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("Reset Baseline?") },
-            text = { Text("Forget all ${devices.size} recorded devices and the event history. The next sweep will be treated as the new known-good baseline.") },
+            title = { Text(stringResource(R.string.network_monitor_reset_title)) },
+            text = { Text(stringResource(R.string.network_monitor_reset_message, devices.size)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -367,9 +364,9 @@ fun DhcpMonitorScreen(
                         showResetDialog = false
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Reset") }
+                ) { Text(stringResource(R.string.network_monitor_reset_button)) }
             },
-            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }
@@ -408,19 +405,19 @@ private fun MonitorStatusCard(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isMonitoring) "Monitoring active" else "Monitor off",
+                        text = if (isMonitoring) stringResource(R.string.network_monitor_active) else stringResource(R.string.network_monitor_off),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = when (status) {
-                            is MonitoringStatus.Scanning -> "Sweeping subnet… ${(status.progress * 100).toInt()}%"
+                            is MonitoringStatus.Scanning -> stringResource(R.string.network_monitor_sweeping, (status.progress * 100).toInt())
                             is MonitoringStatus.Waiting -> {
                                 val secs = ((status.nextSweepAt - now) / 1000).coerceAtLeast(0)
-                                "Next sweep in %d:%02d".format(secs / 60, secs % 60)
+                                stringResource(R.string.network_monitor_next_sweep, secs / 60, secs % 60)
                             }
-                            is MonitoringStatus.Error -> "Last sweep failed: ${status.message}"
-                            else -> if (isPassiveMode) "Disabled in Passive Mode" else "Sweeps every ${interval.label} once enabled"
+                            is MonitoringStatus.Error -> stringResource(R.string.network_monitor_sweep_failed, status.message)
+                            else -> if (isPassiveMode) stringResource(R.string.label_passive_mode_blocked) else stringResource(R.string.network_monitor_sweeps_every, interval.label)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (status is MonitoringStatus.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
@@ -438,21 +435,21 @@ private fun MonitorStatusCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StatItem("Online", onlineCount.toString(), OnlineColor)
-                StatItem("Offline", offlineCount.toString(), MaterialTheme.colorScheme.outline)
-                StatItem("New", newCount.toString(), if (newCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                StatItem("Sweeps", sweepCount.toString(), MaterialTheme.colorScheme.onSurface)
+                StatItem(stringResource(R.string.network_monitor_filter_online), onlineCount.toString(), OnlineColor)
+                StatItem(stringResource(R.string.network_monitor_filter_offline), offlineCount.toString(), MaterialTheme.colorScheme.outline)
+                StatItem(stringResource(R.string.network_monitor_filter_new), newCount.toString(), if (newCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                StatItem(stringResource(R.string.network_monitor_sweeps), sweepCount.toString(), MaterialTheme.colorScheme.onSurface)
             }
             lastSweepAt?.let {
                 Text(
-                    text = "Last sweep ${DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it))}",
+                    text = stringResource(R.string.network_monitor_last_sweep, DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it))),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Interval", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
+                Text(stringResource(R.string.network_monitor_interval), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -490,10 +487,11 @@ private fun DeviceMonitorCard(
 ) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     var menuExpanded by remember { mutableStateOf(false) }
     val copy: (String, String) -> Unit = { label, value ->
         clipboard.setText(AnnotatedString(value))
-        Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.network_monitor_copied, label), Toast.LENGTH_SHORT).show()
     }
 
     Box {
@@ -534,27 +532,27 @@ private fun DeviceMonitorCard(
                         )
                     }
                     Text(
-                        text = "First seen ${relative(device.firstSeen)} · " +
-                            if (device.isOnline) "last seen ${relative(device.lastSeen)}" else "offline since ${relative(device.lastSeen)}",
+                        text = if (device.isOnline) stringResource(R.string.network_monitor_seen_online, relative(device.firstSeen), relative(device.lastSeen))
+                        else stringResource(R.string.network_monitor_seen_offline, relative(device.firstSeen), relative(device.lastSeen)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (device.isNew) Tag("NEW DEVICE", MaterialTheme.colorScheme.error)
+                        if (device.isNew) Tag(stringResource(R.string.network_monitor_tag_new_device), MaterialTheme.colorScheme.error)
                         when (standing) {
-                            DeviceStanding.KNOWN -> Tag("KNOWN", MaterialTheme.colorScheme.primary)
-                            DeviceStanding.UNKNOWN -> Tag("NOT ON KNOWN LIST", MaterialTheme.colorScheme.error)
+                            DeviceStanding.KNOWN -> Tag(stringResource(R.string.network_monitor_tag_known), MaterialTheme.colorScheme.primary)
+                            DeviceStanding.UNKNOWN -> Tag(stringResource(R.string.network_monitor_tag_not_known), MaterialTheme.colorScheme.error)
                             DeviceStanding.UNIDENTIFIED, null -> Unit
                         }
-                        if (device.isRandomizedMac) Tag("RANDOMIZED MAC", MaterialTheme.colorScheme.tertiary)
-                        if (!device.isOnline) Tag("OFFLINE", MaterialTheme.colorScheme.outline)
+                        if (device.isRandomizedMac) Tag(stringResource(R.string.network_monitor_tag_randomized_mac), MaterialTheme.colorScheme.tertiary)
+                        if (!device.isOnline) Tag(stringResource(R.string.network_monitor_tag_offline), MaterialTheme.colorScheme.outline)
                     }
                 }
             }
         }
         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
             DropdownMenuItem(
-                text = { Text("Port scan") },
+                text = { Text(stringResource(R.string.network_monitor_port_scan)) },
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.ManageSearch, contentDescription = null) },
                 enabled = !isPassiveMode,
                 onClick = {
@@ -565,7 +563,7 @@ private fun DeviceMonitorCard(
             if (device.macAddress != null) {
                 if (standing == DeviceStanding.KNOWN) {
                     DropdownMenuItem(
-                        text = { Text("Remove from known devices") },
+                        text = { Text(stringResource(R.string.network_monitor_remove_known)) },
                         leadingIcon = { Icon(Icons.Default.RemoveCircleOutline, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
@@ -574,7 +572,7 @@ private fun DeviceMonitorCard(
                     )
                 } else {
                     DropdownMenuItem(
-                        text = { Text("Add to known devices") },
+                        text = { Text(stringResource(R.string.network_monitor_add_known)) },
                         leadingIcon = { Icon(Icons.Default.VerifiedUser, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
@@ -584,7 +582,7 @@ private fun DeviceMonitorCard(
                 }
             }
             DropdownMenuItem(
-                text = { Text("Copy IP") },
+                text = { Text(stringResource(R.string.network_monitor_copy_ip)) },
                 leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                 onClick = {
                     menuExpanded = false
@@ -593,7 +591,7 @@ private fun DeviceMonitorCard(
             )
             device.macAddress?.let { mac ->
                 DropdownMenuItem(
-                    text = { Text("Copy MAC") },
+                    text = { Text(stringResource(R.string.network_monitor_copy_mac)) },
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                     onClick = {
                         menuExpanded = false

@@ -4,7 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -14,10 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.JwtInspectionResult
 import com.fearmikey.rf_reapr.domain.model.PayloadFormat
 import com.fearmikey.rf_reapr.ui.scanner.SeverityBadge
@@ -36,10 +38,10 @@ fun PayloadEncoderScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Payload Encoder & JWT") },
+                title = { Text(stringResource(R.string.payload_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -54,13 +56,13 @@ fun PayloadEncoderScreen(
                 Tab(
                     selected = uiState.selectedTab == 0,
                     onClick = { viewModel.selectTab(0) },
-                    text = { Text("Encoder / Decoder") },
+                    text = { Text(stringResource(R.string.payload_tab_encoder)) },
                     icon = { Icon(Icons.Default.Code, contentDescription = null) }
                 )
                 Tab(
                     selected = uiState.selectedTab == 1,
                     onClick = { viewModel.selectTab(1) },
-                    text = { Text("JWT Inspector") },
+                    text = { Text(stringResource(R.string.payload_tab_jwt)) },
                     icon = { Icon(Icons.Default.VpnKey, contentDescription = null) }
                 )
             }
@@ -92,15 +94,16 @@ private fun EncoderDecoderContent(
     clipboardManager: androidx.compose.ui.platform.ClipboardManager,
     onShowToast: (String) -> Unit
 ) {
+    val outputCopiedMessage = stringResource(R.string.payload_output_copied)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScrollWithScrollbar(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Format selector chips
-        Text("Conversion Format", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.payload_conversion_format), style = MaterialTheme.typography.labelLarge)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -124,7 +127,7 @@ private fun EncoderDecoderContent(
             FilterChip(
                 selected = uiState.mode == ConverterMode.ENCODE,
                 onClick = { viewModel.setMode(ConverterMode.ENCODE) },
-                label = { Text("Encode") },
+                label = { Text(stringResource(R.string.payload_encode)) },
                 leadingIcon = {
                     if (uiState.mode == ConverterMode.ENCODE) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -135,7 +138,7 @@ private fun EncoderDecoderContent(
             FilterChip(
                 selected = uiState.mode == ConverterMode.DECODE,
                 onClick = { viewModel.setMode(ConverterMode.DECODE) },
-                label = { Text("Decode") },
+                label = { Text(stringResource(R.string.payload_decode)) },
                 leadingIcon = {
                     if (uiState.mode == ConverterMode.DECODE) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -149,7 +152,7 @@ private fun EncoderDecoderContent(
         if (uiState.inputLooksLikeJwt) {
             AssistChip(
                 onClick = { viewModel.inspectInputAsJwt() },
-                label = { Text("Looks like a JWT: open in the inspector") },
+                label = { Text(stringResource(R.string.payload_looks_like_jwt)) },
                 leadingIcon = { Icon(Icons.Default.VpnKey, contentDescription = null, modifier = Modifier.size(16.dp)) }
             )
         }
@@ -162,9 +165,9 @@ private fun EncoderDecoderContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Looks like", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.payload_looks_like), style = MaterialTheme.typography.labelMedium)
                 suggestions.forEach { format ->
-                    SuggestionChip(onClick = { viewModel.decodeAs(format) }, label = { Text("Decode ${format.displayName}") })
+                    SuggestionChip(onClick = { viewModel.decodeAs(format) }, label = { Text(stringResource(R.string.payload_decode_format, format.displayName)) })
                 }
             }
         }
@@ -180,7 +183,7 @@ private fun EncoderDecoderContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Input (${if (uiState.mode == ConverterMode.ENCODE) "Plaintext" else uiState.format.displayName})", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.payload_input_title, if (uiState.mode == ConverterMode.ENCODE) stringResource(R.string.payload_plaintext) else uiState.format.displayName), style = MaterialTheme.typography.titleSmall)
                     Row {
                         IconButton(onClick = {
                             val clip = clipboardManager.getText()?.text
@@ -188,11 +191,11 @@ private fun EncoderDecoderContent(
                                 viewModel.setInputText(clip)
                             }
                         }) {
-                            Icon(Icons.Default.ContentPaste, contentDescription = "Paste")
+                            Icon(Icons.Default.ContentPaste, contentDescription = stringResource(R.string.payload_paste))
                         }
                         if (uiState.inputText.isNotEmpty()) {
                             IconButton(onClick = { viewModel.clearInput() }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                             }
                         }
                     }
@@ -201,7 +204,7 @@ private fun EncoderDecoderContent(
                 OutlinedTextField(
                     value = uiState.inputText,
                     onValueChange = { viewModel.setInputText(it) },
-                    placeholder = { Text("Enter text to convert...") },
+                    placeholder = { Text(stringResource(R.string.payload_input_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 4,
                     maxLines = 8,
@@ -218,7 +221,7 @@ private fun EncoderDecoderContent(
             FilledTonalButton(onClick = { viewModel.swapInputOutput() }) {
                 Icon(Icons.Default.SwapVert, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Swap Input / Output")
+                Text(stringResource(R.string.payload_swap))
             }
         }
 
@@ -233,13 +236,13 @@ private fun EncoderDecoderContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Output (${if (uiState.mode == ConverterMode.ENCODE) uiState.format.displayName else "Plaintext"})", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.payload_output_title, if (uiState.mode == ConverterMode.ENCODE) uiState.format.displayName else stringResource(R.string.payload_plaintext)), style = MaterialTheme.typography.titleSmall)
                     if (uiState.outputText.isNotEmpty()) {
                         IconButton(onClick = {
                             clipboardManager.setText(AnnotatedString(uiState.outputText))
-                            onShowToast("Output copied to clipboard")
+                            onShowToast(outputCopiedMessage)
                         }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy))
                         }
                     }
                 }
@@ -263,7 +266,7 @@ private fun EncoderDecoderContent(
                         value = uiState.outputText,
                         onValueChange = {},
                         readOnly = true,
-                        placeholder = { Text("Result will appear here...") },
+                        placeholder = { Text(stringResource(R.string.payload_result_placeholder)) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 4,
                         maxLines = 8,
@@ -286,7 +289,7 @@ private fun JwtInspectorContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScrollWithScrollbar(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -301,7 +304,7 @@ private fun JwtInspectorContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Encoded JWT Token", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.payload_encoded_jwt), style = MaterialTheme.typography.titleSmall)
                     Row {
                         IconButton(onClick = {
                             val clip = clipboardManager.getText()?.text
@@ -309,11 +312,11 @@ private fun JwtInspectorContent(
                                 viewModel.setJwtInput(clip)
                             }
                         }) {
-                            Icon(Icons.Default.ContentPaste, contentDescription = "Paste")
+                            Icon(Icons.Default.ContentPaste, contentDescription = stringResource(R.string.payload_paste))
                         }
                         if (uiState.jwtInput.isNotEmpty()) {
                             IconButton(onClick = { viewModel.clearJwt() }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                             }
                         }
                     }
@@ -322,7 +325,7 @@ private fun JwtInspectorContent(
                 OutlinedTextField(
                     value = uiState.jwtInput,
                     onValueChange = { viewModel.setJwtInput(it) },
-                    placeholder = { Text("Paste raw JWT token (eyJhbGciOi...)") },
+                    placeholder = { Text(stringResource(R.string.payload_jwt_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
                     maxLines = 6,
@@ -338,7 +341,7 @@ private fun JwtInspectorContent(
                         val sampleJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIFNlY3VyaXR5IiwiaWF0IjoxNTE2MjM5MDIyLCJleHAiOjE5MTYyMzkwMjIsImlzcyI6Imh0dHBzOi8vcmYtcmVhcHIubG9jYWwifQ.4pzaw4xkwB-y73eB3770sL4hC67FvO6_Jv82fL6a_8g"
                         viewModel.setJwtInput(sampleJwt)
                     }) {
-                        Text("Load Sample JWT")
+                        Text(stringResource(R.string.payload_load_sample))
                     }
                 }
             }
@@ -357,7 +360,7 @@ private fun JwtInspectorContent(
                     ) {
                         Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                         Text(
-                            text = result.errorMessage ?: "Invalid JWT Token",
+                            text = result.errorMessage ?: stringResource(R.string.payload_invalid_jwt),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -388,10 +391,10 @@ private fun JwtInspectorContent(
 private fun JwtFindingsCard(result: JwtInspectionResult) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Security Review", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.payload_security_review), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             if (result.findings.isEmpty()) {
                 Text(
-                    "Nothing stands out in the header or claims. Whether the signature is valid can only be checked with the key.",
+                    stringResource(R.string.payload_nothing_stands_out),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -419,9 +422,9 @@ private fun JwtSecretCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Test a Signing Secret ($algorithm)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.payload_test_secret, algorithm), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Checks on the device whether a known or default secret produced this signature.",
+                stringResource(R.string.payload_secret_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -429,21 +432,21 @@ private fun JwtSecretCard(
                 OutlinedTextField(
                     value = secret,
                     onValueChange = onSecretChange,
-                    label = { Text("Secret") },
+                    label = { Text(stringResource(R.string.payload_secret)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace)
                 )
-                Button(onClick = onVerify, enabled = secret.isNotEmpty()) { Text("Verify") }
+                Button(onClick = onVerify, enabled = secret.isNotEmpty()) { Text(stringResource(R.string.payload_verify)) }
             }
             when (verified) {
                 true -> Text(
-                    "Signature matches. Anyone who knows this secret can forge tokens.",
+                    stringResource(R.string.payload_signature_matches),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.error
                 )
-                false -> Text("Signature does not match this secret.", style = MaterialTheme.typography.bodySmall)
+                false -> Text(stringResource(R.string.payload_signature_mismatch), style = MaterialTheme.typography.bodySmall)
                 null -> Unit
             }
         }
@@ -457,6 +460,7 @@ private fun JwtDetailsView(
     clipboardManager: androidx.compose.ui.platform.ClipboardManager,
     onShowToast: (String) -> Unit
 ) {
+    val signatureCopiedMessage = stringResource(R.string.payload_signature_copied)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -482,7 +486,7 @@ private fun JwtDetailsView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Status: ${result.expirationRelative ?: "No Expiration Set"}",
+                        text = stringResource(R.string.payload_status, result.expirationRelative ?: stringResource(R.string.payload_no_expiration)),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = when (result.isExpired) {
@@ -493,12 +497,12 @@ private fun JwtDetailsView(
                     )
                     SuggestionChip(
                         onClick = {},
-                        label = { Text("Alg: ${result.algorithm ?: "None"}") }
+                        label = { Text(stringResource(R.string.payload_alg, result.algorithm ?: stringResource(R.string.label_none))) }
                     )
                 }
 
                 result.type?.let { typ ->
-                    Text("Token Type: $typ", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.payload_token_type, typ), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -509,21 +513,21 @@ private fun JwtDetailsView(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Standard Claims", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.payload_standard_claims), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 HorizontalDivider()
 
-                ClaimRow("Issuer (iss)", result.issuer)
-                ClaimRow("Subject (sub)", result.subject)
-                ClaimRow("Audience (aud)", result.audience)
-                ClaimRow("Issued At (iat)", result.issuedAtFormatted)
-                ClaimRow("Expires At (exp)", result.expiresAtFormatted)
-                ClaimRow("Not Before (nbf)", result.notBeforeFormatted)
-                ClaimRow("JWT ID (jti)", result.jwtId)
-                ClaimRow("Key ID (kid, header)", result.keyId)
+                ClaimRow(stringResource(R.string.payload_claim_issuer), result.issuer)
+                ClaimRow(stringResource(R.string.payload_claim_subject), result.subject)
+                ClaimRow(stringResource(R.string.payload_claim_audience), result.audience)
+                ClaimRow(stringResource(R.string.payload_claim_issued_at), result.issuedAtFormatted)
+                ClaimRow(stringResource(R.string.payload_claim_expires_at), result.expiresAtFormatted)
+                ClaimRow(stringResource(R.string.payload_claim_not_before), result.notBeforeFormatted)
+                ClaimRow(stringResource(R.string.payload_claim_jwt_id), result.jwtId)
+                ClaimRow(stringResource(R.string.payload_claim_key_id), result.keyId)
 
                 if (result.customClaims.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("Custom Claims", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.payload_custom_claims), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     result.customClaims.forEach { (k, v) ->
                         ClaimRow(k, v)
                     }
@@ -533,7 +537,7 @@ private fun JwtDetailsView(
 
         // Decoded Header
         JsonBlockCard(
-            title = "Header (Algorithm & Token Type)",
+            title = stringResource(R.string.payload_header_title),
             json = result.headerJson,
             clipboardManager = clipboardManager,
             onShowToast = onShowToast
@@ -541,7 +545,7 @@ private fun JwtDetailsView(
 
         // Decoded Payload
         JsonBlockCard(
-            title = "Payload (Data & Claims)",
+            title = stringResource(R.string.payload_payload_title),
             json = result.payloadJson,
             clipboardManager = clipboardManager,
             onShowToast = onShowToast
@@ -558,13 +562,13 @@ private fun JwtDetailsView(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Signature", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.payload_signature), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     if (result.signatureHex.isNotEmpty() && result.signatureHex != "None / Unsigned") {
                         IconButton(onClick = {
                             clipboardManager.setText(AnnotatedString(result.signatureHex))
-                            onShowToast("Signature hex copied to clipboard")
+                            onShowToast(signatureCopiedMessage)
                         }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy))
                         }
                     }
                 }
@@ -606,6 +610,7 @@ private fun JsonBlockCard(
     clipboardManager: androidx.compose.ui.platform.ClipboardManager,
     onShowToast: (String) -> Unit
 ) {
+    val copiedMessage = stringResource(R.string.label_copied)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -619,9 +624,9 @@ private fun JsonBlockCard(
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 IconButton(onClick = {
                     clipboardManager.setText(AnnotatedString(json))
-                    onShowToast("Copied to clipboard")
+                    onShowToast(copiedMessage)
                 }) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy))
                 }
             }
             OutlinedTextField(

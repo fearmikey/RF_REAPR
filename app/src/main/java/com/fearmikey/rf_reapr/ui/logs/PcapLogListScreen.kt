@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.logs
 
 import android.content.Intent
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,9 +13,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.fearmikey.rf_reapr.R
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -27,6 +29,7 @@ fun PcapLogListScreen(
 ) {
     val context = LocalContext.current
     var pcapFiles by remember { mutableStateOf(listOf<File>()) }
+    val exportPcapTitle = stringResource(R.string.pcap_logs_export_pcap)
 
     // Load files
     LaunchedEffect(Unit) {
@@ -39,10 +42,10 @@ fun PcapLogListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Packet Captures") },
+                title = { Text(stringResource(R.string.pcap_logs_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
@@ -55,7 +58,7 @@ fun PcapLogListScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Clear All")
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.pcap_logs_clear_all))
                     }
                 }
             )
@@ -63,10 +66,10 @@ fun PcapLogListScreen(
     ) { padding ->
         if (pcapFiles.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No PCAP files found", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.pcap_logs_empty), style = MaterialTheme.typography.bodyLarge)
             }
         } else {
-            LazyColumn(
+            ScrollbarLazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -93,7 +96,7 @@ fun PcapLogListScreen(
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Export PCAP"))
+                            context.startActivity(Intent.createChooser(shareIntent, exportPcapTitle))
                         },
                     )
                 }
@@ -136,14 +139,14 @@ fun PcapFileCard(
                     IconButton(onClick = onExport, modifier = Modifier.size(32.dp)) {
                         Icon(
                             imageVector = Icons.Default.Share, 
-                            contentDescription = "Export",
+                            contentDescription = stringResource(R.string.action_export),
                             modifier = Modifier.size(18.dp)
                         )
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                         Icon(
                             imageVector = Icons.Default.Delete, 
-                            contentDescription = "Delete", 
+                            contentDescription = stringResource(R.string.action_delete), 
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(18.dp)
                         )
@@ -158,7 +161,7 @@ fun PcapFileCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Size: $sizeKb KB",
+                text = stringResource(R.string.pcap_logs_size_kb, sizeKb),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

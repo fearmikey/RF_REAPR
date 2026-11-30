@@ -10,6 +10,7 @@ import com.fearmikey.rf_reapr.domain.repository.TracerouteRepository
 import com.fearmikey.rf_reapr.domain.repository.TracerouteResult
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.domain.service.HostValidator
+import com.fearmikey.rf_reapr.domain.service.ScopeGate
 import com.google.gson.Gson
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -66,6 +67,10 @@ class TracerouteViewModel(
         val host = HostValidator.normalize(input)
         if (host == null) {
             _result.value = TracerouteResult(input, isComplete = true, error = "Enter a valid hostname or IP address")
+            return
+        }
+        if (ScopeGate.isBlocked(host)) {
+            _result.value = TracerouteResult(host, isComplete = true, error = ScopeGate.blockedMessage(host))
             return
         }
         stopTraceroute()

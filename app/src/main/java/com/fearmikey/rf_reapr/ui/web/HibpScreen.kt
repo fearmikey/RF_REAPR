@@ -1,12 +1,12 @@
 package com.fearmikey.rf_reapr.ui.web
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.Breach
 import com.fearmikey.rf_reapr.domain.model.Paste
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
@@ -49,10 +52,10 @@ fun HibpScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("HaveIBeenPwned Checker") },
+                title = { Text(stringResource(R.string.hibp_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -66,11 +69,11 @@ fun HibpScreen(
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(
                     selected = tab == 0, onClick = { tab = 0 },
-                    text = { Text("Account") }, icon = { Icon(Icons.Default.Person, contentDescription = null) }
+                    text = { Text(stringResource(R.string.hibp_tab_account)) }, icon = { Icon(Icons.Default.Person, contentDescription = null) }
                 )
                 Tab(
                     selected = tab == 1, onClick = { tab = 1 },
-                    text = { Text("Password") }, icon = { Icon(Icons.Default.Password, contentDescription = null) }
+                    text = { Text(stringResource(R.string.hibp_tab_password)) }, icon = { Icon(Icons.Default.Password, contentDescription = null) }
                 )
             }
             if (tab == 0) AccountTab(viewModel) else PasswordTab(viewModel)
@@ -96,7 +99,7 @@ private fun AccountTab(viewModel: HibpViewModel) {
         OutlinedTextField(
             value = account,
             onValueChange = { account = it },
-            label = { Text("Email address") },
+            label = { Text(stringResource(R.string.hibp_label_email)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             placeholder = { Text("name@example.com") },
@@ -106,18 +109,17 @@ private fun AccountTab(viewModel: HibpViewModel) {
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             trailingIcon = {
                 IconButton(onClick = submit, enabled = canSearch) {
-                    Icon(Icons.Default.Search, contentDescription = "Search")
+                    Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
                 }
             },
             supportingText = {
                 if (isApiKeyMissing) {
                     Text(
-                        "Account searches need a Have I Been Pwned API key (paid subscription). Set it under Settings → API Keys. " +
-                            "The Password tab works without a key.",
+                        stringResource(R.string.hibp_api_key_missing),
                         color = MaterialTheme.colorScheme.error
                     )
                 } else {
-                    Text("Sends this address to haveibeenpwned.com when you tap search.")
+                    Text(stringResource(R.string.hibp_sends_address))
                 }
             },
             isError = isApiKeyMissing && account.isNotBlank()
@@ -140,9 +142,9 @@ private fun AccountTab(viewModel: HibpViewModel) {
                 ) {
                     Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = Color(0xFF4CAF50), modifier = Modifier.size(64.dp))
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("No breaches found for ${state.account}", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.hibp_no_breaches, state.account), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Only breaches that have been made public and loaded into Have I Been Pwned can show up here.",
+                        stringResource(R.string.hibp_no_breaches_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp)
@@ -153,7 +155,7 @@ private fun AccountTab(viewModel: HibpViewModel) {
             is HibpUiState.Error -> OsintNotice(state.message, kind = NoticeKind.ERROR)
             is HibpUiState.Idle -> {
                 Text(
-                    "Check whether an email address appears in known data breaches and public pastes.",
+                    stringResource(R.string.hibp_idle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -166,7 +168,7 @@ private fun AccountTab(viewModel: HibpViewModel) {
 private fun ResultsContent(state: HibpUiState.Success) {
     val copy = rememberCopyAction()
     val summary = state.summary
-    LazyColumn(
+    ScrollbarLazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp)
@@ -179,8 +181,8 @@ private fun ResultsContent(state: HibpUiState.Success) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "${summary.total} breach${if (summary.total == 1) "" else "es"}" +
-                                (if (state.pastes.isNotEmpty()) ", ${state.pastes.size} paste${if (state.pastes.size == 1) "" else "s"}" else ""),
+                            pluralStringResource(R.plurals.hibp_breach_count, summary.total, summary.total) +
+                                (if (state.pastes.isNotEmpty()) ", " + pluralStringResource(R.plurals.hibp_paste_count, state.pastes.size, state.pastes.size) else ""),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
@@ -189,23 +191,23 @@ private fun ResultsContent(state: HibpUiState.Success) {
                     }
                     if (summary.passwordExposures > 0) {
                         Text(
-                            "${summary.passwordExposures} exposed passwords or other credentials",
+                            stringResource(R.string.hibp_exposed_credentials, summary.passwordExposures),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
                     if (summary.mostRecent != null) {
                         Text(
-                            if (summary.earliest == summary.mostRecent) "Breach date: ${summary.mostRecent}"
-                            else "Between ${summary.earliest} and ${summary.mostRecent}",
+                            if (summary.earliest == summary.mostRecent) stringResource(R.string.hibp_breach_date, summary.mostRecent)
+                            else stringResource(R.string.hibp_between, summary.earliest.toString(), summary.mostRecent),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (summary.exposedClasses.isNotEmpty()) {
                         Text(
-                            "Exposed: " + summary.exposedClasses.take(8).joinToString(", ") { (name, count) ->
+                            stringResource(R.string.hibp_exposed, summary.exposedClasses.take(8).joinToString(", ") { (name, count) ->
                                 if (count > 1) "$name ($count)" else name
-                            },
+                            }),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -220,7 +222,7 @@ private fun ResultsContent(state: HibpUiState.Success) {
                             )
                         },
                         modifier = Modifier.align(Alignment.End)
-                    ) { Text("Copy breach list") }
+                    ) { Text(stringResource(R.string.hibp_copy_breach_list)) }
                 }
             }
         }
@@ -231,7 +233,7 @@ private fun ResultsContent(state: HibpUiState.Success) {
 
         if (state.pastes.isNotEmpty()) {
             item {
-                Text("Pastes (${state.pastes.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.hibp_pastes_title, state.pastes.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             items(state.pastes) { paste -> PasteItem(paste) }
         }
@@ -256,24 +258,24 @@ private fun BreachItem(breach: Breach) {
                 listOfNotNull(
                     breach.breachDate.ifBlank { null },
                     breach.domain.ifBlank { null },
-                    if (breach.pwnCount > 0) "${BreachAnalyzer.formatCount(breach.pwnCount)} accounts" else null
+                    if (breach.pwnCount > 0) stringResource(R.string.hibp_accounts, BreachAnalyzer.formatCount(breach.pwnCount)) else null
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             val flags = listOfNotNull(
-                "Stealer log".takeIf { breach.isStealerLog },
-                "Malware".takeIf { breach.isMalware },
-                "Unverified".takeIf { !breach.isVerified },
-                "Fabricated".takeIf { breach.isFabricated },
-                "Spam list".takeIf { breach.isSpamList },
-                "Sensitive".takeIf { breach.isSensitive }
+                stringResource(R.string.hibp_flag_stealer_log).takeIf { breach.isStealerLog },
+                stringResource(R.string.hibp_flag_malware).takeIf { breach.isMalware },
+                stringResource(R.string.hibp_flag_unverified).takeIf { !breach.isVerified },
+                stringResource(R.string.hibp_flag_fabricated).takeIf { breach.isFabricated },
+                stringResource(R.string.hibp_flag_spam_list).takeIf { breach.isSpamList },
+                stringResource(R.string.hibp_flag_sensitive).takeIf { breach.isSensitive }
             )
             if (flags.isNotEmpty()) {
                 Text(flags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }
             Text(
-                "Compromised data: ${breach.dataClasses.joinToString(", ")}",
+                stringResource(R.string.hibp_compromised_data, breach.dataClasses.joinToString(", ")),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary
             )
@@ -296,10 +298,10 @@ private fun PasteItem(paste: Paste) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
     ) {
         ListItem(
-            headlineContent = { Text(paste.title ?: "Untitled paste") },
+            headlineContent = { Text(paste.title ?: stringResource(R.string.hibp_untitled_paste)) },
             supportingContent = {
                 Text(
-                    listOfNotNull(paste.source, paste.date?.take(10), "${paste.emailCount} addresses in the paste").joinToString(" · ")
+                    listOfNotNull(paste.source, paste.date?.take(10), stringResource(R.string.hibp_paste_addresses, paste.emailCount)).joinToString(" · ")
                 )
             },
             leadingContent = { Icon(Icons.Default.Info, contentDescription = null) },
@@ -323,12 +325,11 @@ private fun PasswordTab(viewModel: HibpViewModel) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScrollWithScrollbar(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         OsintNotice(
-            "The password is hashed on this device. Only the first 5 characters of its SHA-1 hash are sent " +
-                "(k-anonymity), so neither the password nor its full hash leaves the phone. No API key needed."
+            stringResource(R.string.hibp_password_notice)
         )
         OutlinedTextField(
             value = password,
@@ -336,7 +337,7 @@ private fun PasswordTab(viewModel: HibpViewModel) {
                 password = it
                 viewModel.clearPasswordResult()
             },
-            label = { Text("Password to check") },
+            label = { Text(stringResource(R.string.hibp_label_password)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -348,7 +349,7 @@ private fun PasswordTab(viewModel: HibpViewModel) {
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
                         if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = if (visible) "Hide password" else "Show password"
+                        contentDescription = if (visible) stringResource(R.string.hibp_hide_password) else stringResource(R.string.hibp_show_password)
                     )
                 }
             }
@@ -358,7 +359,7 @@ private fun PasswordTab(viewModel: HibpViewModel) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text("Check against breached passwords")
+            Text(stringResource(R.string.hibp_check_password))
         }
 
         when (val current = state) {
@@ -373,7 +374,7 @@ private fun PasswordTab(viewModel: HibpViewModel) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                if (pwned) "Compromised password" else "Not in the breach corpus",
+                                if (pwned) stringResource(R.string.hibp_pwned) else stringResource(R.string.hibp_not_pwned),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)

@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.web
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.domain.repository.TlsCipherScannerRepository.CertificateInfo
 import com.fearmikey.rf_reapr.domain.repository.TlsCipherScannerRepository.CipherSuiteInfo
@@ -50,14 +52,14 @@ fun TlsCipherScannerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("TLS Scanner") },
+                title = { Text(stringResource(R.string.tls_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -68,7 +70,7 @@ fun TlsCipherScannerScreen(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Host or https URL") },
+                    label = { Text(stringResource(R.string.tls_label_host)) },
                     placeholder = { Text("example.com or example.com:8443") },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isPassiveMode && !running,
@@ -79,10 +81,10 @@ fun TlsCipherScannerScreen(
                         if (url.isNotBlank() && !isPassiveMode) { viewModel.startScan(url); keyboardController?.hide() }
                     })
                 )
-                com.fearmikey.rf_reapr.ui.components.ScopeWarning(url)
+                com.fearmikey.rf_reapr.ui.components.ScopeWarning(url, enforced = true)
             }
             if (isPassiveMode) {
-                item { Text("Passive (stealth) mode is on, so TLS scanning is disabled.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                item { Text(stringResource(R.string.tls_passive_disabled), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
             item {
                 Button(
@@ -92,7 +94,7 @@ fun TlsCipherScannerScreen(
                 ) {
                     Icon(Icons.Default.Search, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (running) "Scanning…" else "Scan TLS configuration")
+                    Text(if (running) stringResource(R.string.tls_scanning) else stringResource(R.string.tls_scan_button))
                 }
             }
 
@@ -113,7 +115,7 @@ fun TlsCipherScannerScreen(
             uiState.certificate?.let { cert -> item { CertificateCard(cert) } }
 
             if (uiState.supportedCiphers.isNotEmpty()) {
-                item { Text("Accepted cipher suites (${uiState.supportedCiphers.size})", style = MaterialTheme.typography.titleMedium) }
+                item { Text(stringResource(R.string.tls_accepted_ciphers, uiState.supportedCiphers.size), style = MaterialTheme.typography.titleMedium) }
                 items(uiState.supportedCiphers, key = { it.protocol + it.cipherSuite }) { CipherRow(it) }
             }
         }
@@ -143,7 +145,7 @@ private fun GradeCard(grade: String?, host: String, port: Int, finished: Boolean
             Spacer(Modifier.width(16.dp))
             Column {
                 Text("$host:$port", style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
-                Text(if (finished) "Overall TLS grade" else "Scanning…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (finished) stringResource(R.string.tls_overall_grade) else stringResource(R.string.tls_scanning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -153,15 +155,15 @@ private fun GradeCard(grade: String?, host: String, port: Int, finished: Boolean
 private fun ProtocolCard(protocols: List<ProtocolSupport>) {
     Card {
         Column(Modifier.padding(12.dp)) {
-            Text("Protocols", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.tls_protocols), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             protocols.forEach { p ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(p.protocol, modifier = Modifier.weight(1f), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
                     if (p.enabled) {
-                        Text("enabled", color = if (p.riskLevel >= RiskLevel.HIGH) MaterialTheme.colorScheme.error else Color(0xFF4CAF50), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.tls_enabled), color = if (p.riskLevel >= RiskLevel.HIGH) MaterialTheme.colorScheme.error else Color(0xFF4CAF50), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         if (p.riskLevel >= RiskLevel.HIGH) { Spacer(Modifier.width(6.dp)); SeverityBadge(p.riskLevel) }
                     } else {
-                        Text("disabled", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.tls_disabled), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 p.note?.takeIf { p.enabled }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
@@ -181,17 +183,17 @@ private fun CertificateCard(cert: CertificateInfo) {
         Column(Modifier.clickable { expanded = !expanded }.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Certificate", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.tls_certificate), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(cert.subject, style = MaterialTheme.typography.bodyMedium)
-                    Text("Issued by ${cert.issuer}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.tls_issued_by, cert.issuer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
             }
             Text(
                 when {
-                    cert.expired -> "Expired ${df.format(Date(cert.notAfter))}"
-                    cert.daysUntilExpiry < 30 -> "Expires in ${cert.daysUntilExpiry} days (${df.format(Date(cert.notAfter))})"
-                    else -> "Valid until ${df.format(Date(cert.notAfter))}"
+                    cert.expired -> stringResource(R.string.tls_expired, df.format(Date(cert.notAfter)))
+                    cert.daysUntilExpiry < 30 -> stringResource(R.string.tls_expires_in, cert.daysUntilExpiry, df.format(Date(cert.notAfter)))
+                    else -> stringResource(R.string.tls_valid_until, df.format(Date(cert.notAfter)))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (cert.daysUntilExpiry < 30 || cert.expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
@@ -206,13 +208,13 @@ private fun CertificateCard(cert: CertificateInfo) {
             AnimatedVisibility(expanded) {
                 SelectionContainer {
                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        CertRow("Key", "${cert.keyAlgorithm} ${cert.keyBits}-bit")
-                        CertRow("Signature", cert.signatureAlgorithm)
-                        CertRow("Serial", cert.serialNumber)
-                        CertRow("Chain length", cert.chainLength.toString())
-                        CertRow("Valid from", df.format(Date(cert.notBefore)))
+                        CertRow(stringResource(R.string.tls_cert_key), stringResource(R.string.tls_cert_key_value, cert.keyAlgorithm, cert.keyBits))
+                        CertRow(stringResource(R.string.tls_cert_signature), cert.signatureAlgorithm)
+                        CertRow(stringResource(R.string.tls_cert_serial), cert.serialNumber)
+                        CertRow(stringResource(R.string.tls_cert_chain_length), cert.chainLength.toString())
+                        CertRow(stringResource(R.string.tls_cert_valid_from), df.format(Date(cert.notBefore)))
                         CertRow("SHA-256", cert.sha256Fingerprint)
-                        if (cert.sans.isNotEmpty()) CertRow("SANs", cert.sans.joinToString(", "))
+                        if (cert.sans.isNotEmpty()) CertRow(stringResource(R.string.tls_cert_sans), cert.sans.joinToString(", "))
                     }
                 }
             }

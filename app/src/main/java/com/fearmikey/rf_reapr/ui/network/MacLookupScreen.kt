@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.network
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,7 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,9 +53,11 @@ fun MacLookupScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val resources = LocalResources.current
+    val csvLabel = stringResource(R.string.mac_lookup_results_csv)
     val copy: (String, String) -> Unit = { label, value ->
         clipboard.setText(AnnotatedString(value))
-        Toast.makeText(context, "$label copied", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, resources.getString(R.string.mac_lookup_copied, label), Toast.LENGTH_SHORT).show()
     }
 
     Scaffold(
@@ -60,9 +65,9 @@ fun MacLookupScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("MAC OUI Lookup")
+                        Text(stringResource(R.string.mac_lookup_title))
                         Text(
-                            text = databaseSize?.let { "$it vendor prefixes · offline" } ?: "Loading database…",
+                            text = databaseSize?.let { stringResource(R.string.mac_lookup_db_size, it) } ?: stringResource(R.string.mac_lookup_db_loading),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -70,13 +75,13 @@ fun MacLookupScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -89,12 +94,12 @@ fun MacLookupScreen(
                         selected = !bulkMode,
                         onClick = { bulkMode = false },
                         shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Single") }
+                    ) { Text(stringResource(R.string.mac_lookup_single)) }
                     SegmentedButton(
                         selected = bulkMode,
                         onClick = { bulkMode = true },
                         shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Bulk") }
+                    ) { Text(stringResource(R.string.mac_lookup_bulk)) }
                 }
             }
 
@@ -103,7 +108,7 @@ fun MacLookupScreen(
                     OutlinedTextField(
                         value = query,
                         onValueChange = viewModel::onQueryChange,
-                        label = { Text("MAC address or OUI prefix") },
+                        label = { Text(stringResource(R.string.mac_lookup_query_label)) },
                         placeholder = { Text("B8:27:EB:12:34:56 or b827.eb12.3456") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
@@ -114,7 +119,7 @@ fun MacLookupScreen(
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.onQueryChange("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear")
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear))
                                 }
                             }
                         },
@@ -141,8 +146,8 @@ fun MacLookupScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Recent lookups", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            TextButton(onClick = viewModel::clearHistory) { Text("Clear") }
+                            Text(stringResource(R.string.mac_lookup_recent), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::clearHistory) { Text(stringResource(R.string.action_clear)) }
                         }
                     }
                     items(history, key = { "h_${it.mac?.normalized ?: it.oui}" }) { entry ->
@@ -155,8 +160,8 @@ fun MacLookupScreen(
                         OutlinedTextField(
                             value = bulkInput,
                             onValueChange = viewModel::onBulkInputChange,
-                            label = { Text("Paste text containing MAC addresses") },
-                            placeholder = { Text("ARP tables, DHCP leases, router logs…") },
+                            label = { Text(stringResource(R.string.mac_lookup_bulk_label)) },
+                            placeholder = { Text(stringResource(R.string.mac_lookup_bulk_placeholder)) },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 5,
                             maxLines = 10,
@@ -168,7 +173,7 @@ fun MacLookupScreen(
                             }) {
                                 Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Paste")
+                                Text(stringResource(R.string.mac_lookup_paste))
                             }
                             Button(
                                 onClick = {
@@ -177,9 +182,9 @@ fun MacLookupScreen(
                                 },
                                 enabled = bulkInput.isNotBlank(),
                                 modifier = Modifier.weight(1f)
-                            ) { Text("Look up all") }
+                            ) { Text(stringResource(R.string.mac_lookup_look_up_all)) }
                             if (bulkInput.isNotEmpty() || bulkResult != null) {
-                                TextButton(onClick = viewModel::clearBulk) { Text("Clear") }
+                                TextButton(onClick = viewModel::clearBulk) { Text(stringResource(R.string.action_clear)) }
                             }
                         }
                     }
@@ -189,20 +194,19 @@ fun MacLookupScreen(
                     item(key = "bulk_summary") {
                         if (result.entries.isEmpty()) {
                             Text(
-                                "No MAC addresses found in the text.",
+                                stringResource(R.string.mac_lookup_none_found),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "${result.entries.size} addresses · ${result.vendorCount} vendors · " +
-                                        "${result.randomizedCount} randomized · ${result.unknownCount} unknown",
+                                    text = stringResource(R.string.mac_lookup_summary, result.entries.size, result.vendorCount, result.randomizedCount, result.unknownCount),
                                     style = MaterialTheme.typography.labelLarge,
                                     modifier = Modifier.weight(1f)
                                 )
-                                IconButton(onClick = { copy("Results (CSV)", MacLookupViewModel.toCsv(result.entries)) }) {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy results as CSV")
+                                IconButton(onClick = { copy(csvLabel, MacLookupViewModel.toCsv(result.entries)) }) {
+                                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.mac_lookup_copy_csv))
                                 }
                             }
                         }
@@ -215,9 +219,7 @@ fun MacLookupScreen(
 
             item(key = "footer") {
                 Text(
-                    text = "Lookups run fully offline against the built-in vendor table plus assets/oui.json " +
-                        "(drop in a full IEEE OUI export to extend it). Randomized (locally administered) " +
-                        "addresses are generated by the device's OS, not assigned by a vendor.",
+                    text = stringResource(R.string.mac_lookup_footer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
@@ -231,6 +233,7 @@ fun MacLookupScreen(
 @Composable
 private fun MacResultCard(entry: MacLookupEntry, onCopy: (String, String) -> Unit) {
     val mac = entry.mac
+    val vendorLabel = stringResource(R.string.mac_lookup_vendor)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,53 +247,52 @@ private fun MacResultCard(entry: MacLookupEntry, onCopy: (String, String) -> Uni
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when {
-                            mac?.isBroadcast == true -> "Broadcast address"
+                            mac?.isBroadcast == true -> stringResource(R.string.mac_lookup_broadcast)
                             entry.vendor != null -> entry.vendor
-                            entry.isRandomized -> "Randomized address"
-                            mac?.isMulticast == true -> "Multicast group"
-                            else -> "Unknown vendor"
+                            entry.isRandomized -> stringResource(R.string.mac_lookup_randomized_address)
+                            mac?.isMulticast == true -> stringResource(R.string.mac_lookup_multicast_group)
+                            else -> stringResource(R.string.mac_lookup_unknown_vendor)
                         },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "OUI ${entry.ouiColon}" + if (entry.vendor == null) " · not in offline database" else "",
+                        text = stringResource(if (entry.vendor == null) R.string.mac_lookup_oui_not_in_db else R.string.mac_lookup_oui, entry.ouiColon),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 entry.vendor?.let {
-                    IconButton(onClick = { onCopy("Vendor", it) }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy vendor")
+                    IconButton(onClick = { onCopy(vendorLabel, it) }) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.mac_lookup_copy_vendor))
                     }
                 }
             }
 
             if (mac != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MacFlag(if (mac.isMulticast) "Multicast" else "Unicast")
+                    MacFlag(stringResource(if (mac.isMulticast) R.string.mac_lookup_multicast else R.string.mac_lookup_unicast))
                     MacFlag(
-                        text = if (mac.isLocallyAdministered) "Locally administered" else "Vendor-assigned",
+                        text = stringResource(if (mac.isLocallyAdministered) R.string.mac_lookup_locally_administered else R.string.mac_lookup_vendor_assigned),
                         highlight = mac.isRandomized
                     )
                 }
                 if (mac.isRandomized) {
                     Text(
-                        text = "This looks like a private/randomized MAC (Android, iOS, Windows and macOS " +
-                            "randomize per network). It can't identify the hardware vendor and may change over time.",
+                        text = stringResource(R.string.mac_lookup_randomized_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary
                     )
                 }
                 HorizontalDivider()
-                FormatRow("Colon", mac.colonFormat, onCopy)
-                FormatRow("Hyphen", mac.dashFormat, onCopy)
+                FormatRow(stringResource(R.string.mac_lookup_colon), mac.colonFormat, onCopy)
+                FormatRow(stringResource(R.string.mac_lookup_hyphen), mac.dashFormat, onCopy)
                 FormatRow("Cisco", mac.ciscoFormat, onCopy)
-                FormatRow("Bare", mac.normalized, onCopy)
+                FormatRow(stringResource(R.string.mac_lookup_bare), mac.normalized, onCopy)
             } else {
                 Text(
-                    text = "Prefix lookup. Enter all 12 digits to see address type and formats.",
+                    text = stringResource(R.string.mac_lookup_prefix_lookup),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -301,10 +303,12 @@ private fun MacResultCard(entry: MacLookupEntry, onCopy: (String, String) -> Uni
 
 @Composable
 private fun FormatRow(label: String, value: String, onCopy: (String, String) -> Unit) {
+    val copyLabel = stringResource(R.string.mac_lookup_copy_format, label)
+    val formatLabel = stringResource(R.string.mac_lookup_format_label, label)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Copy $label format") { onCopy("$label format", value) }
+            .clickable(onClickLabel = copyLabel) { onCopy(formatLabel, value) }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -357,7 +361,7 @@ private fun MacEntryRow(entry: MacLookupEntry, onClick: () -> Unit) {
                     fontFamily = FontFamily.Monospace
                 )
                 Text(
-                    text = entry.vendor ?: if (entry.isRandomized) "Randomized (private)" else "Unknown vendor",
+                    text = entry.vendor ?: stringResource(if (entry.isRandomized) R.string.mac_lookup_randomized_private else R.string.mac_lookup_unknown_vendor),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (entry.vendor != null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -365,9 +369,9 @@ private fun MacEntryRow(entry: MacLookupEntry, onClick: () -> Unit) {
                 )
             }
             if (entry.isRandomized) {
-                MacFlag("Random", highlight = true)
+                MacFlag(stringResource(R.string.mac_lookup_random), highlight = true)
             } else if (entry.mac?.isMulticast == true) {
-                MacFlag("Multicast")
+                MacFlag(stringResource(R.string.mac_lookup_multicast))
             }
         }
     }

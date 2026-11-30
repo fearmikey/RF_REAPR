@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.compliance
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -15,8 +15,10 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.EvidenceProject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,15 +50,15 @@ fun EvidenceProjectSelectionScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Select a Project") },
+                title = { Text(stringResource(R.string.evidence_projects_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onNavigateToRecycleBin) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = "Recycle Bin")
+                        Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.evidence_projects_recycle_bin))
                     }
                 }
             )
@@ -74,7 +76,7 @@ fun EvidenceProjectSelectionScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Available Projects",
+                    stringResource(R.string.evidence_projects_available),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -84,7 +86,7 @@ fun EvidenceProjectSelectionScreen(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("New Project")
+                    Text(stringResource(R.string.evidence_projects_new_project))
                 }
             }
 
@@ -92,10 +94,10 @@ fun EvidenceProjectSelectionScreen(
 
             if (projects.isEmpty()) {
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text("No projects found. Create one to begin.")
+                    Text(stringResource(R.string.evidence_projects_none))
                 }
             } else {
-                LazyColumn(
+                ScrollbarLazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -111,13 +113,13 @@ fun EvidenceProjectSelectionScreen(
                         ) {
                             ListItem(
                                 headlineContent = { Text(project.name) },
-                                supportingContent = { Text("Physical Security Audit") },
+                                supportingContent = { Text(stringResource(R.string.evidence_projects_subtitle)) },
                                 leadingContent = { Icon(Icons.Default.Folder, contentDescription = null) },
                                 trailingContent = {
                                     IconButton(onClick = { projectToDelete = project }) {
                                         Icon(
                                             Icons.Default.Delete,
-                                            contentDescription = "Delete Project",
+                                            contentDescription = stringResource(R.string.evidence_projects_delete_project),
                                             tint = MaterialTheme.colorScheme.error
                                         )
                                     }
@@ -133,12 +135,12 @@ fun EvidenceProjectSelectionScreen(
             var newProjectName by remember { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = { showProjectCreator = false },
-                title = { Text("New Project") },
+                title = { Text(stringResource(R.string.evidence_projects_new_project)) },
                 text = {
                     OutlinedTextField(
                         value = newProjectName,
                         onValueChange = { newProjectName = it },
-                        label = { Text("Project Name") },
+                        label = { Text(stringResource(R.string.evidence_projects_project_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -153,12 +155,12 @@ fun EvidenceProjectSelectionScreen(
                         },
                         enabled = newProjectName.isNotBlank()
                     ) {
-                        Text("Create")
+                        Text(stringResource(R.string.evidence_projects_create))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showProjectCreator = false }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )
@@ -167,13 +169,9 @@ fun EvidenceProjectSelectionScreen(
         projectToDelete?.let { project ->
             AlertDialog(
                 onDismissRequest = { projectToDelete = null },
-                title = { Text("Delete Project?") },
+                title = { Text(stringResource(R.string.evidence_projects_delete_title)) },
                 text = {
-                    Text(
-                        "'${project.name}' and its folders and evidence will be moved to the Recycle Bin. " +
-                            "You can restore it from there; purging it (or leaving it for 30 days) permanently deletes " +
-                            "its evidence, findings and logs."
-                    )
+                    Text(stringResource(R.string.evidence_projects_delete_body, project.name))
                 },
                 confirmButton = {
                     Button(
@@ -183,12 +181,12 @@ fun EvidenceProjectSelectionScreen(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Text("Delete")
+                        Text(stringResource(R.string.action_delete))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { projectToDelete = null }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             )

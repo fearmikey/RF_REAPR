@@ -6,7 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.service.CaptureMode
 import com.fearmikey.rf_reapr.domain.service.CaptureState
 import com.fearmikey.rf_reapr.domain.service.IperfResultParser
@@ -64,21 +66,21 @@ fun PacketCaptureScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Packet Capture") },
+                title = { Text(stringResource(R.string.packet_capture_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     IconButton(onClick = onOpenCaptures) {
-                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Saved captures")
+                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.packet_capture_saved_captures))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -93,7 +95,7 @@ fun PacketCaptureScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(message, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
                             TextButton(onClick = { viewModel.clearError() }) {
-                                Text("Dismiss", color = MaterialTheme.colorScheme.onErrorContainer)
+                                Text(stringResource(R.string.packet_capture_dismiss), color = MaterialTheme.colorScheme.onErrorContainer)
                             }
                         }
                     }
@@ -125,11 +127,11 @@ fun PacketCaptureScreen(
             item(key = "mode") {
                 Card {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Capture Mode", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.packet_capture_mode), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text("Standard Capture (No Root)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.packet_capture_standard), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             RadioButton(
                                 selected = !isRootMode,
                                 onClick = { viewModel.toggleMode(false) },
@@ -137,8 +139,7 @@ fun PacketCaptureScreen(
                             )
                         }
                         Text(
-                            "Records outbound IP packets (IPv4 + IPv6) from other apps via Android's VpnService, " +
-                                "with live protocol, destination and DNS-query stats.",
+                            stringResource(R.string.packet_capture_standard_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -147,9 +148,7 @@ fun PacketCaptureScreen(
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    "Packets are recorded but not forwarded, so other apps lose connectivity while " +
-                                        "capturing and only their outgoing requests (DNS lookups, connection attempts) are seen. " +
-                                        "RF-REAPR itself stays online.",
+                                    stringResource(R.string.packet_capture_standard_warning),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.tertiary
                                 )
@@ -160,7 +159,7 @@ fun PacketCaptureScreen(
 
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                "Comprehensive Capture (Root)",
+                                stringResource(R.string.packet_capture_root),
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (hasRoot || isCheckingRoot) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
@@ -172,28 +171,28 @@ fun PacketCaptureScreen(
                             )
                         }
                         Text(
-                            "Captures full two-way traffic on all interfaces using tcpdump. Requires a rooted device.",
+                            stringResource(R.string.packet_capture_root_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         when {
-                            isCheckingRoot -> Text("Checking for root…", style = MaterialTheme.typography.labelSmall)
-                            !hasRoot -> Text("Root access not detected on this device.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-                            !hasTcpdump -> Text("tcpdump binary missing. Root capture unavailable.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                            isCheckingRoot -> Text(stringResource(R.string.packet_capture_checking_root), style = MaterialTheme.typography.labelSmall)
+                            !hasRoot -> Text(stringResource(R.string.packet_capture_no_root), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                            !hasTcpdump -> Text(stringResource(R.string.packet_capture_no_tcpdump), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                         }
                         if (isRootMode) {
                             Spacer(Modifier.height(8.dp))
                             OutlinedTextField(
                                 value = rootFilter,
                                 onValueChange = viewModel::setRootFilter,
-                                label = { Text("Capture filter (BPF, optional)") },
+                                label = { Text(stringResource(R.string.packet_capture_filter)) },
                                 placeholder = { Text("e.g. port 53 or host 192.168.1.10") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 enabled = !isCapturing,
                                 isError = !viewModel.isRootFilterValid,
                                 supportingText = if (!viewModel.isRootFilterValid) {
-                                    { Text("Only letters, digits, spaces and . : / ( ) ! & | = < > [ ] - are allowed") }
+                                    { Text(stringResource(R.string.packet_capture_filter_invalid)) }
                                 } else null,
                                 textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false)
@@ -215,12 +214,11 @@ fun PacketCaptureScreen(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
                             Text(
-                                "Captures are saved as .pcap files. Export them from Saved captures to analyze in Wireshark. " +
-                                    "A capture keeps running if you leave this screen; stop it here or from its notification.",
+                                stringResource(R.string.packet_capture_info),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
-                            TextButton(onClick = onOpenCaptures, contentPadding = PaddingValues(0.dp)) { Text("Open saved captures") }
+                            TextButton(onClick = onOpenCaptures, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.packet_capture_open_saved)) }
                         }
                     }
                 }
@@ -231,12 +229,9 @@ fun PacketCaptureScreen(
     if (showRootWarningDialog) {
         AlertDialog(
             onDismissRequest = { showRootWarningDialog = false },
-            title = { Text("Root Access Required") },
+            title = { Text(stringResource(R.string.packet_capture_root_dialog_title)) },
             text = {
-                Text(
-                    "Comprehensive mode executes 'su' to run tcpdump directly on the network interfaces. " +
-                        "Your device will prompt you to grant root permissions to RF_REAPR.\n\nProceed?"
-                )
+                Text(stringResource(R.string.packet_capture_root_dialog_body))
             },
             confirmButton = {
                 Button(
@@ -245,9 +240,9 @@ fun PacketCaptureScreen(
                         showRootWarningDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PhysicalRed)
-                ) { Text("Enable Root Mode") }
+                ) { Text(stringResource(R.string.packet_capture_enable_root)) }
             },
-            dismissButton = { TextButton(onClick = { showRootWarningDialog = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showRootWarningDialog = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 }
@@ -280,7 +275,7 @@ private fun CaptureStatusCard(
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isCapturing) "Capture in progress" else if (state.startedAt != null) "Last capture" else "Ready to capture",
+                        text = stringResource(if (isCapturing) R.string.packet_capture_in_progress else if (state.startedAt != null) R.string.packet_capture_last else R.string.packet_capture_ready),
                         style = MaterialTheme.typography.titleLarge,
                         color = if (isCapturing) PhysicalRed else MaterialTheme.colorScheme.onSurface
                     )
@@ -304,10 +299,10 @@ private fun CaptureStatusCard(
             if (state.startedAt != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     if (state.mode == CaptureMode.STANDARD_VPN) {
-                        StatValue("Packets", "%,d".format(state.packets))
-                        StatValue("Data", IperfResultParser.formatBytes(state.bytes))
+                        StatValue(stringResource(R.string.packet_capture_packets), "%,d".format(state.packets))
+                        StatValue(stringResource(R.string.packet_capture_data), IperfResultParser.formatBytes(state.bytes))
                     }
-                    state.fileSizeBytes?.let { StatValue("File", IperfResultParser.formatBytes(it)) }
+                    state.fileSizeBytes?.let { StatValue(stringResource(R.string.packet_capture_file), IperfResultParser.formatBytes(it)) }
                 }
                 state.filePath?.let {
                     Text(
@@ -328,7 +323,7 @@ private fun CaptureStatusCard(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Start")
+                    Text(stringResource(R.string.action_start))
                 }
                 FilledTonalButton(
                     onClick = onStop,
@@ -341,7 +336,7 @@ private fun CaptureStatusCard(
                 ) {
                     Icon(Icons.Default.Stop, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Stop")
+                    Text(stringResource(R.string.action_stop))
                 }
             }
         }
@@ -354,7 +349,7 @@ private fun TrafficBreakdown(state: CaptureState) {
     Card {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.protocolCounts.isNotEmpty()) {
-                Text("Protocols", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.packet_capture_protocols), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     state.protocolCounts.entries.sortedByDescending { it.value }.forEach { (proto, count) ->
                         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
@@ -368,7 +363,7 @@ private fun TrafficBreakdown(state: CaptureState) {
                 }
             }
             if (state.topDestinations.isNotEmpty()) {
-                Text("Top destinations", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.packet_capture_top_destinations), style = MaterialTheme.typography.titleSmall)
                 state.topDestinations.forEach { (dest, count) ->
                     Row {
                         Text(dest, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -377,12 +372,12 @@ private fun TrafficBreakdown(state: CaptureState) {
                 }
             }
             if (state.dnsQueries.isNotEmpty()) {
-                Text("Domains looked up (${state.dnsQueries.size})", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.packet_capture_domains, state.dnsQueries.size), style = MaterialTheme.typography.titleSmall)
                 state.dnsQueries.take(15).forEach { name ->
                     Text(name, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (state.dnsQueries.size > 15) {
-                    Text("+${state.dnsQueries.size - 15} more in the pcap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.packet_capture_more_in_pcap, state.dnsQueries.size - 15), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

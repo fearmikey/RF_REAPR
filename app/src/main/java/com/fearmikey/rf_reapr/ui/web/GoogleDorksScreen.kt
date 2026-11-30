@@ -2,7 +2,7 @@ package com.fearmikey.rf_reapr.ui.web
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,12 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.DorkCategory
 import com.fearmikey.rf_reapr.domain.model.DorkScope
 import com.fearmikey.rf_reapr.domain.model.GoogleDork
@@ -45,6 +47,7 @@ fun GoogleDorksScreen(
     val categoryCounts = remember { GoogleDorkDatabase.dorks.groupingBy { it.category }.eachCount() }
     val uriHandler = LocalUriHandler.current
     val copy = rememberCopyAction()
+    val queryLabel = stringResource(R.string.dorks_query_label)
     val target = state.target
     // Queries are derived from the collected state here, so every card follows target/engine changes.
     val scopeTarget = target.orEmpty()
@@ -55,16 +58,16 @@ fun GoogleDorksScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Google Dorks Recon") },
+                title = { Text(stringResource(R.string.dorks_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -75,13 +78,13 @@ fun GoogleDorksScreen(
                 OutlinedTextField(
                     value = state.targetDomain,
                     onValueChange = { viewModel.updateTargetDomain(it) },
-                    label = { Text("Target domain (optional)") },
+                    label = { Text(stringResource(R.string.dorks_target_label)) },
                     placeholder = { Text("example.com") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = WebGold) },
                     trailingIcon = {
                         if (state.targetDomain.isNotEmpty()) {
                             IconButton(onClick = { viewModel.updateTargetDomain("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                             }
                         }
                     },
@@ -89,9 +92,9 @@ fun GoogleDorksScreen(
                     supportingText = {
                         Text(
                             when {
-                                target == null -> "Not a valid domain; queries are shown without a target."
-                                target.isEmpty() -> "Without a target the queries search the whole web."
-                                else -> "Queries are limited to $target (or mention it, for third-party sites)."
+                                target == null -> stringResource(R.string.dorks_target_invalid)
+                                target.isEmpty() -> stringResource(R.string.dorks_target_none)
+                                else -> stringResource(R.string.dorks_target_limited, target)
                             }
                         )
                     },
@@ -127,7 +130,7 @@ fun GoogleDorksScreen(
                     hasTarget = scopeTarget.isNotEmpty(),
                     onQueryChange = viewModel::updateCustomQuery,
                     onOperator = viewModel::appendOperator,
-                    onCopy = { copy("Query", customBuilt) },
+                    onCopy = { copy(queryLabel, customBuilt) },
                     onLaunch = { open(customBuilt) }
                 )
             }
@@ -136,12 +139,12 @@ fun GoogleDorksScreen(
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = { viewModel.updateSearchQuery(it) },
-                    label = { Text("Filter the dork library") },
-                    placeholder = { Text("e.g. .env, admin, cameras") },
+                    label = { Text(stringResource(R.string.dorks_filter_label)) },
+                    placeholder = { Text(stringResource(R.string.dorks_filter_placeholder)) },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
                             }
                         }
                     },
@@ -160,18 +163,18 @@ fun GoogleDorksScreen(
                     FilterChip(
                         selected = state.selectedCategory == null,
                         onClick = { viewModel.selectCategory(null) },
-                        label = { Text("All (${GoogleDorkDatabase.dorks.size})") }
+                        label = { Text(stringResource(R.string.dorks_all_count, GoogleDorkDatabase.dorks.size)) }
                     )
                     DorkCategory.entries.forEach { category ->
                         FilterChip(
                             selected = state.selectedCategory == category,
                             onClick = { viewModel.selectCategory(category) },
-                            label = { Text("${category.displayName} (${categoryCounts[category] ?: 0})") }
+                            label = { Text(stringResource(R.string.dorks_category_count, category.displayName, categoryCounts[category] ?: 0)) }
                         )
                     }
                 }
                 Text(
-                    text = "${filteredDorks.size} queries",
+                    text = stringResource(R.string.dorks_query_count, filteredDorks.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp)
@@ -184,7 +187,7 @@ fun GoogleDorksScreen(
                     dork = dork,
                     formattedQuery = query,
                     onLaunch = { open(query) },
-                    onCopy = { copy("Query", query) }
+                    onCopy = { copy(queryLabel, query) }
                 )
             }
         }
@@ -203,7 +206,7 @@ private fun CustomDorkCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Custom query", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.dorks_custom_query), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -256,7 +259,7 @@ private fun DorkActions(onCopy: () -> Unit, onLaunch: () -> Unit) {
         OutlinedButton(onClick = onCopy, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Copy")
+            Text(stringResource(R.string.action_copy))
         }
         Spacer(modifier = Modifier.width(8.dp))
         Button(
@@ -266,7 +269,7 @@ private fun DorkActions(onCopy: () -> Unit, onLaunch: () -> Unit) {
         ) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.surface)
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Search", color = MaterialTheme.colorScheme.surface)
+            Text(stringResource(R.string.action_search), color = MaterialTheme.colorScheme.surface)
         }
     }
 }
@@ -290,7 +293,7 @@ fun GoogleDorkCard(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = dork.category.displayName + if (dork.scope == DorkScope.KEYWORD) " · third-party site" else "",
+                text = if (dork.scope == DorkScope.KEYWORD) stringResource(R.string.dorks_category_third_party, dork.category.displayName) else dork.category.displayName,
                 style = MaterialTheme.typography.labelSmall,
                 color = WebGold
             )

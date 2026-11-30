@@ -16,6 +16,9 @@ import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
 import com.fearmikey.rf_reapr.domain.service.FindingAdapters
 import com.fearmikey.rf_reapr.domain.service.HostValidator
 import com.fearmikey.rf_reapr.domain.service.PortCatalog
+import com.fearmikey.rf_reapr.domain.service.ScopeGate
+import com.fearmikey.rf_reapr.domain.service.UdpProbeCatalog
+import com.fearmikey.rf_reapr.domain.service.UdpService
 import com.google.gson.Gson
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +51,8 @@ data class PortScanUiState(
     val preset: PortPreset = PortPreset.COMMON,
     val customSpec: String = "22,80,443,8000-8100",
     val speed: ScanSpeed = ScanSpeed.NORMAL,
+    /** Also send the fixed set of UDP service probes (DNS, TFTP, NTP, NetBIOS, SNMP, IPMI, SSDP, mDNS, CoAP). */
+    val includeUdp: Boolean = true,
     val phase: ScanPhase = ScanPhase.IDLE,
     val progress: Float = 0f,
     val portsTotal: Int = 0,
@@ -81,6 +86,10 @@ class PortScannerViewModel(
     private val _foundPorts = MutableStateFlow<List<OpenPort>>(emptyList())
     val foundPorts: StateFlow<List<OpenPort>> = _foundPorts.asStateFlow()
 
+    /** UDP services that answered a probe in the last scan. */
+    private val _udpServices = MutableStateFlow<List<UdpService>>(emptyList())
+    val udpServices: StateFlow<List<UdpService>> = _udpServices.asStateFlow()
+
     private var scanJob: Job? = null
     private var initialTargetApplied = false
     private val gson = Gson()
@@ -106,6 +115,7 @@ class PortScannerViewModel(
     fun updatePreset(preset: PortPreset) = _state.update { it.copy(preset = preset, error = null) }
     fun updateCustomSpec(spec: String) = _state.update { it.copy(customSpec = spec, error = null) }
     fun updateSpeed(speed: ScanSpeed) = _state.update { it.copy(speed = speed) }
+    fun updateIncludeUdp(include: Boolean) = _state.update { it.copy(includeUdp = include) }
 
     /** Validation error for the current target/ports, or null if a scan can start. */
     fun validate(): String? {
@@ -128,8 +138,12 @@ class PortScannerViewModel(
     fun estimateLabel(): String {
         val s = _state.value
         val count = (resolvePorts(s) as? PortCatalog.ParseResult.Ok)?.ports?.size ?: return ""
-        // Worst case: every port filtered and waits the full timeout.
-        val worstSec = (count.toLong() * s.speed.timeoutMs) / s.speed.concurrency / 1000
+        // Worst case: every port filtered and waits the full timeout. Round up, so a scan that
+        // needs 1.8 s is not announced as "up to 00:01".
+        // UDP probes run in parallel after the TCP scan: two tries of probeUdp's default 1200 ms.
+        val udpMs = if (s.includeUdp) 2 * 1200L else 0L
+        val worstMs = (count.toLong() * s.speed.timeoutMs) / s.speed.concurrency + udpMs
+        val worstSec = (worstMs + 999) / 1000
         return "$count ports · up to ${formatDuration(worstSec * 1000)}"
     }
 
@@ -142,8 +156,13 @@ class PortScannerViewModel(
             _state.update { it.copy(error = validate()) }
             return
         }
+        if (ScopeGate.isBlocked(host)) {
+            _state.update { it.copy(error = ScopeGate.blockedMessage(host)) }
+            return
+        }
         scanJob?.cancel()
         _foundPorts.value = emptyList()
+        _udpServices.value = emptyList()
         _state.update {
             it.copy(
                 target = host, phase = ScanPhase.SCANNING, progress = 0f, portsTotal = ports.size,
@@ -170,7 +189,14 @@ class PortScannerViewModel(
                         is NetworkScanner.ScanResult.Finished -> {
                             _foundPorts.value = result.foundData
                             _state.update { it.copy(progress = 1f, elapsedMs = elapsed, eta = null, phase = ScanPhase.AUDITING) }
-                            performVulnerabilityAudit(host, result.foundData, ports.size, elapsed)
+                            val udp = if (s.includeUdp) {
+                                ActiveTaskMonitor.updateStatus("Port scan $host: UDP service probes")
+                                portScannerRepository.probeUdp(host)
+                            } else {
+                                emptyList()
+                            }
+                            _udpServices.value = udp
+                            performVulnerabilityAudit(host, result.foundData, ports.size, elapsed, udp)
                             _state.update { it.copy(phase = ScanPhase.DONE) }
                         }
                         is NetworkScanner.ScanResult.Error -> {
@@ -192,7 +218,9 @@ class PortScannerViewModel(
         return formatDuration(remaining)
     }
 
-    private suspend fun performVulnerabilityAudit(host: String, ports: List<OpenPort>, portsScanned: Int, elapsedMs: Long) {
+    private suspend fun performVulnerabilityAudit(
+        host: String, ports: List<OpenPort>, portsScanned: Int, elapsedMs: Long, udp: List<UdpService> = emptyList()
+    ) {
         val auditedPorts = ports.map { port ->
             val vulns = runCatching { vulnerabilityRepository.lookupVulnerabilities(port.serviceName, port.banner) }
                 .getOrDefault(emptyList())
@@ -202,18 +230,20 @@ class PortScannerViewModel(
 
         logRepository.saveLog(
             type = "PORT",
-            summary = "Scanned $host: ${auditedPorts.size} open of $portsScanned ports",
+            summary = "Scanned $host: ${auditedPorts.size} open of $portsScanned ports" +
+                if (udp.isNotEmpty()) ", ${udp.size} UDP service${if (udp.size == 1) "" else "s"}" else "",
             detailJson = gson.toJson(
                 mapOf(
                     "ip" to host,
                     "portsScanned" to portsScanned,
                     "durationMs" to elapsedMs,
-                    "ports" to auditedPorts
+                    "ports" to auditedPorts,
+                    "udpServices" to udp.map { mapOf("port" to it.port, "service" to it.service, "detail" to it.detail) }
                 )
             )
         )
 
-        findingRepository?.record(FindingAdapters.openPorts(host, auditedPorts))
+        findingRepository?.record(FindingAdapters.openPorts(host, auditedPorts) + FindingAdapters.udpServices(host, udp))
 
         scanSessionRepository.getNodeByIp(host)?.let { existingNode ->
             scanSessionRepository.updateNodeDetails(
@@ -237,6 +267,7 @@ class PortScannerViewModel(
     fun clearResults() {
         stopScan()
         _foundPorts.value = emptyList()
+        _udpServices.value = emptyList()
         _state.update { it.copy(phase = ScanPhase.IDLE, progress = 0f, eta = null, error = null, scannedTarget = "") }
     }
 
@@ -255,6 +286,17 @@ class PortScannerViewModel(
                 PortCatalog.info(p.port)?.exposureNote?.let { appendLine("    ! $it") }
                 p.vulnerabilities.forEach { v ->
                     appendLine("    ${v.cveId} (${v.severity}${if (v.isConfirmed) "" else ", potential"})")
+                }
+            }
+            val udp = _udpServices.value
+            if (s.includeUdp) {
+                appendLine()
+                appendLine("UDP probes (${UdpProbeCatalog.ports.joinToString()}): ${udp.size} answered")
+                udp.forEach { u ->
+                    append("${u.port}/udp  ${u.service}")
+                    u.detail?.let { append("  [$it]") }
+                    appendLine()
+                    u.exposureNote?.let { appendLine("    ! $it") }
                 }
             }
         }

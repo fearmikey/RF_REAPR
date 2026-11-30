@@ -31,7 +31,11 @@ data class Finding(
     val firstSeen: Long,
     val lastSeen: Long,
     val occurrences: Int = 1,
-    val notes: String? = null
+    val notes: String? = null,
+    /** Canonical CVSS 3.1 base vector, when the finding has been scored (see CvssCalculator). */
+    val cvssVector: String? = null,
+    /** CWE weakness id: a tool default (CweCatalog) or set by the auditor. */
+    val cwe: Int? = null
 )
 
 /** What a tool reports; the repository turns it into a [Finding]. */
@@ -41,7 +45,10 @@ data class FindingDraft(
     val severity: RiskLevel,
     val title: String,
     val detail: String,
-    val remediation: String? = null
+    val remediation: String? = null,
+    val cvssVector: String? = null,
+    /** Null = use the tool default from CweCatalog, if there is one. */
+    val cwe: Int? = null
 )
 
 /** Tool names used as [Finding.tool] (stable: they are part of the fingerprint). */

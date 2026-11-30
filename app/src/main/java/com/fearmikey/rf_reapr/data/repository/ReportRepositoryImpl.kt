@@ -395,6 +395,9 @@ class ReportRepositoryImpl(
                         drawWrappedText("Remediation: $it", 10f, indent = 10f)
                     }
                     f.notes?.takeIf { it.isNotBlank() }?.let { drawWrappedText("Auditor notes: $it", 10f, color = Color.DKGRAY, indent = 10f) }
+                    FindingsExporter.classificationLine(f)?.let {
+                        drawWrappedText("Classification: $it", 9f, color = Color.DKGRAY, indent = 10f)
+                    }
                     if (item.controlIds.isNotEmpty()) {
                         drawWrappedText("Related controls: ${item.controlIds.joinToString(", ")}", 9f, color = Color.DKGRAY, indent = 10f)
                     }
@@ -1182,6 +1185,7 @@ class ReportRepositoryImpl(
                     f.detail.lines().filter { it.isNotBlank() }.forEach { line(it) }
                     f.remediation?.let { line("Remediation: $it", bold = true) }
                     f.notes?.takeIf { it.isNotBlank() }?.let { line("Auditor notes: $it") }
+                    FindingsExporter.classificationLine(f)?.let { line("Classification: $it") }
                     if (item.controlIds.isNotEmpty()) line("Related controls: ${item.controlIds.joinToString(", ")}")
                     item.evidence.forEach { addDocxEvidence(document, it.evidence, it.integrity) }
                 }

@@ -3,7 +3,7 @@ package com.fearmikey.rf_reapr.ui.web
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import com.fearmikey.rf_reapr.R
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.fearmikey.rf_reapr.domain.model.*
@@ -50,10 +52,10 @@ fun WebsiteInspectorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Website Inspector") },
+                title = { Text(stringResource(R.string.website_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 }
             )
@@ -68,7 +70,7 @@ fun WebsiteInspectorScreen(
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text("Target URL or Domain") },
+                label = { Text(stringResource(R.string.website_label_target)) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isPassiveMode,
                 leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
@@ -86,11 +88,11 @@ fun WebsiteInspectorScreen(
                     }
                 )
             )
-            com.fearmikey.rf_reapr.ui.components.ScopeWarning(url, Modifier.padding(top = 4.dp))
+            com.fearmikey.rf_reapr.ui.components.ScopeWarning(url, Modifier.padding(top = 4.dp), enforced = true)
 
             if (isPassiveMode) {
                 Text(
-                    "Passive Mode (Stealth). Web auditing inhibited.",
+                    stringResource(R.string.website_passive_disabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp)
@@ -107,30 +109,30 @@ fun WebsiteInspectorScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isPassiveMode
             ) {
-                Text("Run Comprehensive Audit")
+                Text(stringResource(R.string.website_run_audit))
             }
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            LazyColumn(
+            ScrollbarLazyColumn(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 item {
                     InspectorSection(
-                        title = "HTTP Security Headers",
+                        title = stringResource(R.string.website_section_http),
                         icon = Icons.Default.Http,
                         status = uiState.httpStatus
                     ) { result ->
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                "Status Code: ${result.statusCode}",
+                                stringResource(R.string.website_status_code, result.statusCode),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = if (result.statusCode < 400) Color.Green else Color.Red
                             )
                             result.grade?.let { grade ->
                                 Text(
-                                    "Security headers: grade $grade" + (result.score?.let { " ($it/100)" } ?: ""),
+                                    stringResource(R.string.website_headers_grade, grade) + (result.score?.let { " " + stringResource(R.string.website_headers_score, it) } ?: ""),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                     color = when (grade) {
@@ -140,14 +142,14 @@ fun WebsiteInspectorScreen(
                                     }
                                 )
                                 Text(
-                                    "Checked at ${result.url}. Issues are also recorded under Findings.",
+                                    stringResource(R.string.website_checked_at, result.url),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             if (result.passed.isNotEmpty()) {
                                 Text(
-                                    "In place: ${result.passed.joinToString(", ")}",
+                                    stringResource(R.string.website_in_place, result.passed.joinToString(", ")),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -159,18 +161,18 @@ fun WebsiteInspectorScreen(
 
                 item {
                     InspectorSection(
-                        title = "SSL/TLS Configuration",
+                        title = stringResource(R.string.website_section_tls),
                         icon = Icons.Default.Lock,
                         status = uiState.tlsStatus
                     ) { result ->
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    DetailRow("Protocol", result.protocol ?: "Unknown")
-                                    DetailRow("Cipher", result.cipherSuite ?: "Unknown")
-                                    DetailRow("Expiry", result.expiryDate?.let { 
+                                    DetailRow(stringResource(R.string.website_row_protocol), result.protocol ?: stringResource(R.string.label_unknown))
+                                    DetailRow(stringResource(R.string.website_row_cipher), result.cipherSuite ?: stringResource(R.string.label_unknown))
+                                    DetailRow(stringResource(R.string.website_row_expiry), result.expiryDate?.let { 
                                         SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(it) 
-                                    } ?: "Unknown")
+                                    } ?: stringResource(R.string.label_unknown))
                                 }
                             }
                             result.vulnerabilities.forEach { TlsVulnerabilityCard(it) }
@@ -180,7 +182,7 @@ fun WebsiteInspectorScreen(
 
                 item {
                     InspectorSection(
-                        title = "DNS Infrastructure",
+                        title = stringResource(R.string.website_section_dns),
                         icon = Icons.Default.Dns,
                         status = uiState.dnsStatus
                     ) { result ->
@@ -192,7 +194,7 @@ fun WebsiteInspectorScreen(
 
                 item {
                     InspectorSection(
-                        title = "Domain Registration (RDAP)",
+                        title = stringResource(R.string.website_section_rdap),
                         icon = Icons.Default.Public,
                         status = uiState.rdapStatus
                     ) { result ->
@@ -233,8 +235,8 @@ fun <T> InspectorSection(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     when (status) {
                         is InspectorStatus.Loading -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        is InspectorStatus.Success -> Icon(Icons.Default.CheckCircle, contentDescription = "Success", tint = Color.Green, modifier = Modifier.size(20.dp))
-                        is InspectorStatus.Error -> Icon(Icons.Default.Error, contentDescription = "Error", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                        is InspectorStatus.Success -> Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.website_cd_success), tint = Color.Green, modifier = Modifier.size(20.dp))
+                        is InspectorStatus.Error -> Icon(Icons.Default.Error, contentDescription = stringResource(R.string.website_cd_error), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                         InspectorStatus.Idle -> {}
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -250,8 +252,8 @@ fun <T> InspectorSection(
                     when (status) {
                         is InspectorStatus.Success -> content(status.data)
                         is InspectorStatus.Error -> Text(status.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        is InspectorStatus.Loading -> Text("Loading...", style = MaterialTheme.typography.bodySmall)
-                        InspectorStatus.Idle -> Text("Start audit to see results", style = MaterialTheme.typography.bodySmall)
+                        is InspectorStatus.Loading -> Text(stringResource(R.string.website_loading), style = MaterialTheme.typography.bodySmall)
+                        InspectorStatus.Idle -> Text(stringResource(R.string.website_idle), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -287,7 +289,7 @@ fun MisconfigurationCard(misconfig: SecurityMisconfiguration) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Recommendation:",
+                text = stringResource(R.string.website_recommendation),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -351,7 +353,7 @@ fun DnsRecordCard(record: DnsRecord) {
                 )
                 if (record.priority != null) {
                     Text(
-                        text = "Priority: ${record.priority}",
+                        text = stringResource(R.string.website_priority, record.priority.toString()),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -369,12 +371,12 @@ fun RdapInfoDisplay(info: RdapDomainInfo) {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Status: ${info.status.joinToString(", ")}",
+            text = stringResource(R.string.website_rdap_status, info.status.joinToString(", ")),
             style = MaterialTheme.typography.bodySmall
         )
         
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Registration Events", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.website_registration_events), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         
         info.events.forEach { event ->
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -391,7 +393,7 @@ fun RdapInfoDisplay(info: RdapDomainInfo) {
         
         if (info.nameservers.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text("Name Servers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.website_name_servers), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     info.nameservers.forEach { ns ->

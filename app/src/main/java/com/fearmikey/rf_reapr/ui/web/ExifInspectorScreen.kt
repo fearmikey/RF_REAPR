@@ -10,7 +10,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
+import com.fearmikey.rf_reapr.ui.components.verticalScrollWithScrollbar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -20,12 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.ExifMetadata
 import com.fearmikey.rf_reapr.domain.repository.SanitizedImage
 import com.fearmikey.rf_reapr.domain.service.ExifPrivacyAnalyzer
@@ -59,21 +61,21 @@ fun ExifInspectorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("EXIF Metadata Inspector") },
+                title = { Text(stringResource(R.string.exif_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
                     viewModel.report()?.let { report ->
                         IconButton(onClick = { copy("Report", report) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.exif_cd_copy_report))
                         }
                     }
                     if (uiState.selectedUri != null) {
                         IconButton(onClick = { viewModel.clear() }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "Clear")
+                            Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.action_clear))
                         }
                     }
                 }
@@ -84,7 +86,7 @@ fun ExifInspectorScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScrollWithScrollbar(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -118,20 +120,19 @@ fun ExifInspectorScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Inspect Image Metadata",
+                            text = stringResource(R.string.exif_intro_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "See what a photo reveals: where and when it was taken, on which device, by whom, and whether " +
-                                "it was edited. Everything runs on the device, and a verified metadata-free copy can be made before sharing.",
+                            text = stringResource(R.string.exif_intro_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Button(onClick = { imagePickerLauncher.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Select Image")
+                            Text(stringResource(R.string.exif_select_image))
                         }
                     }
                 }
@@ -150,19 +151,19 @@ fun ExifInspectorScreen(
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = "Camera & Capture", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(text = stringResource(R.string.exif_camera_capture), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     HorizontalDivider()
                     val rows = listOf(
-                        "Camera make" to meta.make, "Camera model" to meta.model, "Lens" to meta.lensModel,
-                        "Body serial" to meta.rawTags["BodySerialNumber"], "Lens serial" to meta.rawTags["LensSerialNumber"],
-                        "Owner" to meta.rawTags["CameraOwnerName"], "Artist" to meta.rawTags["Artist"],
-                        "Copyright" to meta.rawTags["Copyright"], "Software" to meta.software,
-                        "Taken" to meta.dateTimeOriginal, "UTC offset" to (meta.rawTags["OffsetTimeOriginal"] ?: meta.rawTags["OffsetTime"]),
-                        "Focal length" to meta.focalLength, "Aperture" to meta.fNumber, "Shutter speed" to meta.exposureTime,
-                        "ISO" to meta.iso, "Flash" to meta.flash, "White balance" to meta.whiteBalance, "Orientation" to meta.orientation
+                        stringResource(R.string.exif_row_make) to meta.make, stringResource(R.string.exif_row_model) to meta.model, stringResource(R.string.exif_row_lens) to meta.lensModel,
+                        stringResource(R.string.exif_row_body_serial) to meta.rawTags["BodySerialNumber"], stringResource(R.string.exif_row_lens_serial) to meta.rawTags["LensSerialNumber"],
+                        stringResource(R.string.exif_row_owner) to meta.rawTags["CameraOwnerName"], stringResource(R.string.exif_row_artist) to meta.rawTags["Artist"],
+                        stringResource(R.string.exif_row_copyright) to meta.rawTags["Copyright"], stringResource(R.string.exif_row_software) to meta.software,
+                        stringResource(R.string.exif_row_taken) to meta.dateTimeOriginal, stringResource(R.string.exif_row_utc_offset) to (meta.rawTags["OffsetTimeOriginal"] ?: meta.rawTags["OffsetTime"]),
+                        stringResource(R.string.exif_row_focal_length) to meta.focalLength, stringResource(R.string.exif_row_aperture) to meta.fNumber, stringResource(R.string.exif_row_shutter) to meta.exposureTime,
+                        "ISO" to meta.iso, stringResource(R.string.exif_row_flash) to meta.flash, stringResource(R.string.exif_row_white_balance) to meta.whiteBalance, stringResource(R.string.exif_row_orientation) to meta.orientation
                     ).filter { !it.second.isNullOrBlank() }
                     if (rows.isEmpty()) {
-                        Text("No camera information in this file.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.exif_no_camera_info), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         rows.forEach { (label, value) -> ExifDetailRow(label, value) }
                     }
@@ -177,9 +178,9 @@ fun ExifInspectorScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = "All Tags (${meta.rawTags.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(text = stringResource(R.string.exif_all_tags, meta.rawTags.size), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             TextButton(onClick = { showRawTags = !showRawTags }) {
-                                Text(if (showRawTags) "Hide" else "Show")
+                                Text(if (showRawTags) stringResource(R.string.exif_hide) else stringResource(R.string.exif_show))
                             }
                         }
                         AnimatedVisibility(visible = showRawTags) {
@@ -229,7 +230,7 @@ private fun MessageBanner(text: String, isError: Boolean, onDismiss: () -> Unit)
             Icon(if (isError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle, contentDescription = null, tint = tint)
             Text(text, color = content, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
             IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = tint)
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.exif_cd_dismiss), tint = tint)
             }
         }
     }
@@ -248,13 +249,13 @@ private fun FileCard(meta: ExifMetadata?, onChange: () -> Unit, onCopyHash: (Str
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = meta?.fileName ?: "Selected image",
+                    text = meta?.fileName ?: stringResource(R.string.exif_selected_image),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedButton(onClick = onChange, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                    Text("Change")
+                    Text(stringResource(R.string.exif_change))
                 }
             }
             meta?.let {
@@ -271,7 +272,7 @@ private fun FileCard(meta: ExifMetadata?, onChange: () -> Unit, onCopyHash: (Str
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { onCopyHash(hash) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy hash", modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.exif_cd_copy_hash), modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -285,12 +286,12 @@ private fun PrivacyCard(findings: List<ExifPrivacyFinding>, editingIndicators: L
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("What This Image Reveals", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.exif_reveals_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 ExifPrivacyAnalyzer.overallRisk(findings)?.let { SeverityBadge(it) }
             }
             if (findings.isEmpty()) {
                 Text(
-                    "No location, device, owner or timestamp metadata was found. The picture itself can still identify a place or person.",
+                    stringResource(R.string.exif_no_metadata),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -306,7 +307,7 @@ private fun PrivacyCard(findings: List<ExifPrivacyFinding>, editingIndicators: L
             }
             if (editingIndicators.isNotEmpty()) {
                 HorizontalDivider()
-                Text("Signs of Editing", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.exif_signs_of_editing), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 editingIndicators.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
             }
         }
@@ -326,7 +327,7 @@ private fun GpsCard(meta: ExifMetadata, onCopy: (String) -> Unit, onOpenMap: () 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.LocationOn, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Text(
-                    text = "Embedded GPS Location",
+                    text = stringResource(R.string.exif_gps_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
@@ -335,22 +336,22 @@ private fun GpsCard(meta: ExifMetadata, onCopy: (String) -> Unit, onOpenMap: () 
             Text(text = decimal, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
             Text(text = ExifPrivacyAnalyzer.formatDms(latitude, longitude), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             listOfNotNull(
-                meta.altitude?.let { "Altitude ${String.format(Locale.US, "%.1f", it)} m" },
-                ExifPrivacyAnalyzer.gpsTimestampUtc(meta.rawTags)?.let { "Fix time $it" },
-                meta.rawTags["GPSImgDirection"]?.let(ExifPrivacyAnalyzer::parseRational)?.let { "Facing ${String.format(Locale.US, "%.0f", it)}°" },
-                meta.rawTags["GPSProcessingMethod"]?.let { "Source: $it" }
+                meta.altitude?.let { stringResource(R.string.exif_altitude, String.format(Locale.US, "%.1f", it)) },
+                ExifPrivacyAnalyzer.gpsTimestampUtc(meta.rawTags)?.let { stringResource(R.string.exif_fix_time, it) },
+                meta.rawTags["GPSImgDirection"]?.let(ExifPrivacyAnalyzer::parseRational)?.let { stringResource(R.string.exif_facing, String.format(Locale.US, "%.0f", it)) },
+                meta.rawTags["GPSProcessingMethod"]?.let { stringResource(R.string.exif_source, it) }
             ).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onOpenMap, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Map, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Open Map")
+                    Text(stringResource(R.string.exif_open_map))
                 }
                 OutlinedButton(onClick = { onCopy(decimal) }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Copy")
+                    Text(stringResource(R.string.action_copy))
                 }
             }
         }
@@ -372,41 +373,40 @@ private fun SanitizerCard(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.CleaningServices, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text(text = "Metadata Sanitizer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.exif_sanitizer_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Text(
-                text = "Re-encodes the pixels into a new file, which drops EXIF, GPS, XMP, the embedded thumbnail and anything " +
-                    "appended to the file. The copy is then read back to confirm it is clean. The original is not modified.",
+                text = stringResource(R.string.exif_sanitizer_body),
                 style = MaterialTheme.typography.bodySmall
             )
             Button(onClick = onStrip, enabled = !isStripping, modifier = Modifier.fillMaxWidth()) {
                 if (isStripping) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Creating clean copy…")
+                    Text(stringResource(R.string.exif_creating_copy))
                 } else {
                     Icon(Icons.Default.Shield, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (sanitized == null) "Create Clean Copy" else "Create Again")
+                    Text(if (sanitized == null) stringResource(R.string.exif_create_copy) else stringResource(R.string.exif_create_again))
                 }
             }
 
             sanitized?.let { image ->
                 Text(
-                    "${image.width} × ${image.height} px · ${image.sizeFormatted} · ${if (image.mimeType == "image/png") "PNG" else "JPEG"}" +
-                        if (image.downscaled) " · scaled down to fit in memory" else "",
+                    stringResource(R.string.exif_sanitized_summary, image.width, image.height, image.sizeFormatted, if (image.mimeType == "image/png") "PNG" else "JPEG") +
+                        if (image.downscaled) " · " + stringResource(R.string.exif_scaled_down) else "",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { onShare(image) }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.Share, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Share")
+                        Text(stringResource(R.string.action_share))
                     }
                     OutlinedButton(onClick = { onSave(image) }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Default.Save, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save As")
+                        Text(stringResource(R.string.exif_save_as))
                     }
                 }
             }
@@ -444,7 +444,7 @@ private fun openMapLocation(context: Context, lat: Double, lon: Double) {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, ExifPrivacyAnalyzer.mapUrl(lat, lon).toUri()))
         } catch (_: Exception) {
-            Toast.makeText(context, "No map application or browser available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.exif_no_map_app), Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -457,8 +457,8 @@ private fun shareSanitizedImage(context: Context, image: SanitizedImage) {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(shareIntent, "Share Sanitized Image"))
+        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.exif_share_chooser)))
     } catch (e: Exception) {
-        Toast.makeText(context, "Could not share the image: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.exif_share_failed, e.localizedMessage), Toast.LENGTH_SHORT).show()
     }
 }

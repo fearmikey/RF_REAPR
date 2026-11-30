@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Network tools B: DNS auditor, SNMP browser, ARP detector, UPnP auditor, service discovery, event/PCAP logs, network monitor, known devices, background watch, topology map and device details -->
+<resources>
+    <!-- DNS Security Auditor -->
+    <string name="dns_audit_title">DNS Security Auditor</string>
+    <string name="dns_audit_report_copied">Report copied</string>
+    <string name="dns_audit_copy_report">Copy report</string>
+    <string name="dns_audit_run_again">Run again</string>
+    <string name="dns_audit_passive_mode">Passive (stealth) mode is on, so DNS auditing is disabled.</string>
+    <string name="dns_audit_running">Running DNS tests…</string>
+    <string name="dns_audit_running_detail">Comparing your resolver with DNS-over-HTTPS and checking hijacking, DNSSEC and rebinding.</string>
+    <string name="dns_audit_what_checks">What this checks</string>
+    <string name="dns_audit_what_checks_body">• Answer integrity: names with fixed worldwide addresses (one.one.one.one, dns.google) must resolve correctly.\n• NXDOMAIN hijacking: made-up names must return \"not found\".\n• DNSSEC: a domain with broken signatures should be rejected.\n• Rebinding protection: public names pointing at private IPs.\n• Encrypted DNS (Private DNS) status.\n• Cross-check of popular domains with Cloudflare/Google DNS-over-HTTPS.\n\nContacts Cloudflare and Google DoH, and resolves nip.io and dnssec-failed.org test names.</string>
+    <string name="dns_audit_start">Start DNS audit</string>
+    <string name="dns_audit_verdict_pass_title">DNS looks healthy</string>
+    <string name="dns_audit_verdict_pass_body">No signs of tampering were found.</string>
+    <string name="dns_audit_verdict_warn_title">DNS needs attention</string>
+    <string name="dns_audit_verdict_warn_body">Some checks found weaknesses or filtering. See below.</string>
+    <string name="dns_audit_verdict_fail_title">DNS tampering detected</string>
+    <string name="dns_audit_verdict_fail_body">At least one answer was modified. Avoid sensitive logins on this network until it\'s resolved.</string>
+    <string name="dns_audit_verdict_inconclusive_title">Audit inconclusive</string>
+    <string name="dns_audit_verdict_inconclusive_body">Not enough tests completed to reach a verdict.</string>
+
+    <!-- SNMP Browser -->
+    <string name="snmp_title">SNMP Browser</string>
+    <string name="snmp_tab_overview">Overview</string>
+    <string name="snmp_tab_interfaces">Interfaces</string>
+    <string name="snmp_tab_network">ARP / IPs</string>
+    <string name="snmp_tab_walk">OID walk</string>
+    <string name="snmp_report_copied">Report copied</string>
+    <string name="snmp_copy_report">Copy report</string>
+    <string name="snmp_target_label">Target IP or hostname</string>
+    <string name="snmp_community_label">Community string</string>
+    <string name="snmp_version">Version</string>
+    <string name="snmp_query">Query</string>
+    <string name="snmp_test_defaults">Test defaults</string>
+    <string name="snmp_no_default_accepted">None of the %1$d default communities were accepted.</string>
+    <string name="snmp_accepted">Accepted: %1$s</string>
+    <string name="snmp_walk_custom">Walk a custom OID…</string>
+    <string name="snmp_interfaces_summary">%1$d interfaces · %2$d up</string>
+    <string name="snmp_ip_addresses">IP addresses (%1$d)</string>
+    <string name="snmp_arp_neighbours">ARP neighbours (%1$d)</string>
+    <string name="snmp_no_arp_table">The device didn\'t return an ARP table.</string>
+    <string name="snmp_root_oid">Root OID</string>
+    <string name="snmp_walk">Walk</string>
+    <string name="snmp_walk_values">%1$d values</string>
+    <string name="snmp_walk_values_limit">%1$d values (limit reached)</string>
+    <string name="snmp_not_available">N/A</string>
+    <string name="snmp_system">System</string>
+    <string name="snmp_name">Name</string>
+    <string name="snmp_description">Description</string>
+    <string name="snmp_vendor">Vendor</string>
+    <string name="snmp_object_id">Object ID</string>
+    <string name="snmp_uptime">Uptime</string>
+    <string name="snmp_contact">Contact</string>
+    <string name="snmp_location">Location</string>
+    <string name="snmp_query_time">Query time</string>
+    <string name="snmp_type">Type</string>
+    <string name="snmp_speed">Speed</string>
+    <string name="snmp_traffic">Traffic</string>
+    <string name="snmp_admin">Admin</string>
+
+    <!-- ARP Spoofing Detector -->
+    <string name="arp_title">ARP Spoofing Detector</string>
+    <string name="arp_how_it_works">How it works</string>
+    <string name="arp_clear_alerts">Clear alerts</string>
+    <string name="arp_status_critical">Possible man-in-the-middle</string>
+    <string name="arp_status_warnings">Network changes detected</string>
+    <string name="arp_status_monitoring">Monitoring: no threats seen</string>
+    <string name="arp_status_stopped">Monitoring stopped</string>
+    <string name="arp_checks_summary">%1$d checks · every 5 s</string>
+    <string name="arp_stop_monitoring">Stop monitoring</string>
+    <string name="arp_start_monitoring">Start monitoring</string>
+    <string name="arp_network">Network</string>
+    <string name="arp_access_point">Access point</string>
+    <string name="arp_gateway_ip">Gateway IP</string>
+    <string name="arp_gateway_mac">Gateway MAC</string>
+    <string name="arp_first_hop">First hop</string>
+    <string name="arp_measuring">measuring…</string>
+    <string name="arp_entries">ARP entries</string>
+    <string name="arp_table_hidden_notice">Android 10+ hides the ARP table from apps, so gateway MAC monitoring isn\'t possible on this device. The detector still watches the first hop (an extra local hop means traffic is being forwarded through another device), gateway and DNS changes, and access-point changes. Grant location permission to see the access point.</string>
+    <string name="arp_alerts">Alerts (%1$d)</string>
+    <string name="arp_no_alerts">No suspicious activity detected yet. Keep this running while you use the network; it keeps working in the background.</string>
+    <string name="arp_info_title">How detection works</string>
+    <string name="arp_info_body">• Gateway MAC change or a MAC shared by two IPs: the classic signs of ARP spoofing (needs a readable ARP table).\n• Extra first hop: a TTL-1 probe toward 1.1.1.1 should expire at your gateway. If another local address answers, something is forwarding your traffic.\n• Gateway or DNS servers changing on the same Wi-Fi can mean a rogue DHCP server.\n• Access point (BSSID) changes on the same SSID can mean roaming, or an evil-twin AP.\n\nCritical alerts post a notification even when the app is in the background.</string>
+    <string name="arp_before">Before: %1$s</string>
+    <string name="arp_now">Now: %1$s</string>
+
+    <!-- UPnP / NAT-PMP Auditor -->
+    <string name="upnp_title">UPnP / NAT-PMP Auditor</string>
+    <string name="upnp_report_copied">Report copied</string>
+    <string name="upnp_copy_report">Copy report</string>
+    <string name="upnp_run_audit">Run audit</string>
+    <string name="upnp_passive_mode">Passive (stealth) mode is on, so UPnP auditing is disabled.</string>
+    <string name="upnp_what_checks">What this checks</string>
+    <string name="upnp_what_checks_body">• Finds UPnP devices with SSDP and reads their descriptions (model, firmware server string, services).\n• Asks the router\'s UPnP IGD service for its WAN IP and lists every port mapping apps have opened.\n• Checks whether the gateway answers NAT-PMP.\n\nRead-only: nothing is added to or removed from the router.</string>
+    <string name="upnp_audit_complete">Audit complete</string>
+    <string name="upnp_devices">Devices</string>
+    <string name="upnp_gateways">Gateways</string>
+    <string name="upnp_mappings">Mappings</string>
+    <string name="upnp_on">On</string>
+    <string name="upnp_off">Off</string>
+    <string name="upnp_default_gateway_ip">Default gateway: %1$s</string>
+    <string name="upnp_no_devices">No UPnP devices answered. Either UPnP is disabled everywhere on this network (good) or this Wi-Fi blocks multicast between clients.</string>
+    <string name="upnp_default_gateway">default gateway</string>
+    <string name="upnp_mapping_disabled">(disabled)</string>
+    <string name="upnp_collapse">Collapse</string>
+    <string name="upnp_expand">Expand</string>
+    <string name="upnp_server">Server</string>
+    <string name="upnp_model_number">Model number</string>
+    <string name="upnp_serial">Serial</string>
+    <string name="upnp_external_ip">External IP</string>
+    <string name="upnp_description">Description</string>
+    <string name="upnp_port_mappings">Port mappings</string>
+    <string name="upnp_no_port_mappings">No port mappings currently open.</string>
+    <string name="upnp_services">Services</string>
+    <string name="upnp_open_admin_page">Open admin page</string>
+
+    <!-- Service Discovery (mDNS) -->
+    <string name="mdns_title">Service Discovery</string>
+    <string name="mdns_copied">%1$s copied</string>
+    <string name="mdns_no_browser">No browser available</string>
+    <string name="mdns_summary">%1$d services · %2$d devices</string>
+    <string name="mdns_information">Information</string>
+    <string name="mdns_stop_discovery">Stop discovery</string>
+    <string name="mdns_scan_again">Scan again</string>
+    <string name="mdns_passive_mode">Passive Mode (Stealth). Active service discovery is inhibited to avoid detection.</string>
+    <string name="mdns_listening">Listening for mDNS/Bonjour announcements…</string>
+    <string name="mdns_listening_auto_stop">Listening for mDNS/Bonjour announcements… auto-stops in %1$ds</string>
+    <string name="mdns_search_placeholder">Name, IP, service, TXT value…</string>
+    <string name="mdns_clear_search">Clear search</string>
+    <string name="mdns_by_device">By device</string>
+    <string name="mdns_by_service">By service</string>
+    <plurals name="mdns_flagged_services">
+        <item quantity="one">%1$d service worth reviewing</item>
+        <item quantity="other">%1$d services worth reviewing</item>
+    </plurals>
+    <string name="mdns_empty_passive">Discovery disabled in Passive Mode</string>
+    <string name="mdns_empty_searching">Searching…</string>
+    <string name="mdns_empty_none_found">No services found</string>
+    <string name="mdns_empty_not_yet">No services discovered yet</string>
+    <string name="mdns_empty_searching_hint">Devices announce services periodically; results appear as they\'re resolved.</string>
+    <string name="mdns_empty_none_found_hint">Some networks (guest/isolated Wi-Fi) block multicast traffic between clients.</string>
+    <string name="mdns_empty_not_yet_hint">Tap refresh to browse for printers, casting, smart home, and file sharing services.</string>
+    <string name="mdns_no_match">No services match</string>
+    <string name="mdns_no_match_hint">Try a different search or category.</string>
+    <string name="mdns_info_intro">Browses multicast DNS (mDNS / Bonjour / DNS-SD) on the local link. It first asks the network which service types exist, then resolves each instance to an address, port and TXT metadata (model names, firmware, paths).</string>
+    <string name="mdns_info_why_title">Why it matters</string>
+    <string name="mdns_info_why_body">Advertised services reveal device inventory without port scanning: printers, cameras, NAS shares, remote desktops, developer debugging endpoints and IoT hubs. Flagged entries are commonly misconfigured or unauthenticated.</string>
+    <string name="mdns_info_noise_title">Noise level</string>
+    <string name="mdns_info_noise_body">Low. mDNS queries are normal multicast traffic, but they are visible to every device on the segment. Browsing stops automatically after %1$d seconds.</string>
+    <string name="mdns_copy_ip">Copy IP</string>
+    <string name="mdns_hide_details">Hide details</string>
+    <string name="mdns_show_txt">Show TXT records</string>
+    <string name="mdns_port_scan">Port Scan</string>
+    <string name="mdns_open_web_ui">Open Web UI</string>
+    <string name="mdns_service_detail">%1$s · %2$s · port %3$d</string>
+    <string name="mdns_copy_txt_value">Copy TXT value</string>
+    <string name="mdns_address">Address</string>
+    <string name="mdns_unresolved">unresolved</string>
+    <string name="mdns_open_name">Open %1$s</string>
+    <string name="mdns_copy_address">Copy address</string>
+
+    <!-- Event logs -->
+    <string name="logs_export_log">Export Log</string>
+    <string name="logs_clear_all">Clear All</string>
+    <string name="logs_clear_title">Clear all logs?</string>
+    <plurals name="logs_clear_message">
+        <item quantity="one">This permanently deletes the %1$d entry in %2$s.</item>
+        <item quantity="other">This permanently deletes all %1$d entries in %2$s.</item>
+    </plurals>
+    <string name="logs_delete_all">Delete all</string>
+    <string name="logs_empty">No logs found for %1$s</string>
+    <string name="logs_size_chars">Size: %1$d chars</string>
+
+    <!-- PCAP logs -->
+    <string name="pcap_logs_title">Packet Captures</string>
+    <string name="pcap_logs_export_pcap">Export PCAP</string>
+    <string name="pcap_logs_clear_all">Clear All</string>
+    <string name="pcap_logs_empty">No PCAP files found</string>
+    <string name="pcap_logs_size_kb">Size: %1$d KB</string>
+
+    <!-- Network Monitor -->
+    <string name="network_monitor_title">Network Monitor</string>
+    <string name="network_monitor_subtitle">New-device &amp; DHCP change alerts</string>
+    <string name="network_monitor_acknowledge">Acknowledge new devices</string>
+    <string name="network_monitor_alert_notifications">Alert notifications</string>
+    <string name="network_monitor_mark_all_known">Mark all listed devices as known</string>
+    <string name="network_monitor_known_devices">Known devices (%1$d)</string>
+    <string name="network_monitor_reset_baseline">Reset baseline</string>
+    <string name="network_monitor_about">About this tool</string>
+    <string name="network_monitor_passive_mode">Passive Mode (Stealth). Network monitoring inhibited.</string>
+    <string name="network_monitor_tab_devices">Devices (%1$d)</string>
+    <string name="network_monitor_tab_events">Events (%1$d)</string>
+    <string name="network_monitor_filter_all">All</string>
+    <string name="network_monitor_filter_new">New</string>
+    <string name="network_monitor_filter_online">Online</string>
+    <string name="network_monitor_filter_offline">Offline</string>
+    <string name="network_monitor_filter_count">%1$s (%2$d)</string>
+    <string name="network_monitor_empty_baseline">Running the baseline sweep. Devices seen now are treated as known.</string>
+    <string name="network_monitor_empty_start">Start monitoring to record a baseline of devices on this network. You\'ll be alerted when anything new appears.</string>
+    <string name="network_monitor_empty_filter">No devices match this filter.</string>
+    <string name="network_monitor_events_empty">No events yet. Joins, departures and MAC changes will appear here.</string>
+    <string name="network_monitor_info_title">Network Monitoring Information</string>
+    <string name="network_monitor_info_how_title">How it Works</string>
+    <string name="network_monitor_info_how_body">The first sweep records a baseline of active devices. Each later sweep is compared against it: new devices, devices going offline (missed on 2 consecutive sweeps), devices returning, and an IP answering with a different MAC are all logged as events.</string>
+    <string name="network_monitor_info_benefits_title">Benefits</string>
+    <string name="network_monitor_info_benefits_body">• Rogue Device Detection: flags unauthorized hardware, with an optional notification.\n• Asset Tracking: first/last seen times and online state for every host.\n• Spoofing hints: a MAC change on a known IP can indicate ARP spoofing or DHCP churn.\n• Keeps running while the app is in the background (shown in the task notification).</string>
+    <string name="network_monitor_info_limits_title">Limitations</string>
+    <string name="network_monitor_info_limits_body">Android 10+ restricts access to the ARP table, so MAC addresses (and vendor names) may be unavailable on unrooted devices. Hosts that block all probes won\'t be seen.</string>
+    <string name="network_monitor_info_risks_title">Risks &amp; Dangers</string>
+    <string name="network_monitor_info_risks_body">• IDS Flagging: Frequent sweeps can be flagged as \'horizontal scanning\' by security systems.\n• OT Disruption: Periodic connection attempts can overwhelm legacy PLCs or medical equipment.\n• Network Load: Shorter intervals generate steady ARP and TCP traffic; prefer 5m+ on sensitive networks.</string>
+    <string name="network_monitor_enable_title">Enable Active Monitoring?</string>
+    <string name="network_monitor_enable_message">Enabling active monitoring will sweep the subnet every %1$s. This activity is easily detectable by network security (IDS/IPS) and can disrupt fragile Operational Technology (OT) like industrial controllers or medical devices.</string>
+    <string name="network_monitor_enable_button">Enable Monitoring</string>
+    <string name="network_monitor_reset_title">Reset Baseline?</string>
+    <string name="network_monitor_reset_message">Forget all %1$d recorded devices and the event history. The next sweep will be treated as the new known-good baseline.</string>
+    <string name="network_monitor_reset_button">Reset</string>
+    <string name="network_monitor_active">Monitoring active</string>
+    <string name="network_monitor_off">Monitor off</string>
+    <string name="network_monitor_sweeping">Sweeping subnet… %1$d%%</string>
+    <string name="network_monitor_next_sweep">Next sweep in %1$d:%2$02d</string>
+    <string name="network_monitor_sweep_failed">Last sweep failed: %1$s</string>
+    <string name="network_monitor_sweeps_every">Sweeps every %1$s once enabled</string>
+    <string name="network_monitor_sweeps">Sweeps</string>
+    <string name="network_monitor_last_sweep">Last sweep %1$s</string>
+    <string name="network_monitor_interval">Interval</string>
+    <string name="network_monitor_copied">%1$s copied</string>
+    <string name="network_monitor_seen_online">First seen %1$s · last seen %2$s</string>
+    <string name="network_monitor_seen_offline">First seen %1$s · offline since %2$s</string>
+    <string name="network_monitor_tag_new_device">NEW DEVICE</string>
+    <string name="network_monitor_tag_known">KNOWN</string>
+    <string name="network_monitor_tag_not_known">NOT ON KNOWN LIST</string>
+    <string name="network_monitor_tag_randomized_mac">RANDOMIZED MAC</string>
+    <string name="network_monitor_tag_offline">OFFLINE</string>
+    <string name="network_monitor_port_scan">Port scan</string>
+    <string name="network_monitor_remove_known">Remove from known devices</string>
+    <string name="network_monitor_add_known">Add to known devices</string>
+    <string name="network_monitor_copy_ip">Copy IP</string>
+    <string name="network_monitor_copy_mac">Copy MAC</string>
+
+    <!-- Known devices -->
+    <string name="known_devices_title">Known devices</string>
+    <string name="known_devices_no_project">No active project</string>
+    <string name="known_devices_add_by_mac">Add by MAC</string>
+    <string name="known_devices_intro">Devices listed here are expected on this project\'s network. Once the list has entries, the Network Monitor tags every other device as not on the list and records it under Findings. Matching is by MAC address, so phones using a private (randomized) address will show up as unknown again when it changes.</string>
+    <string name="known_devices_empty_title">No known devices yet</string>
+    <string name="known_devices_empty_hint">In the Network Monitor, use \"Mark all listed devices as known\" after a sweep of a network you trust, or add devices one at a time.</string>
+    <string name="known_devices_ip_when_added">IP when added: %1$s</string>
+    <string name="known_devices_added">added %1$s</string>
+    <string name="known_devices_randomized_mac">randomized MAC</string>
+    <string name="known_devices_remove">Remove %1$s from known devices</string>
+    <string name="known_devices_edit_title">Edit known device</string>
+    <string name="known_devices_name">Name</string>
+    <string name="known_devices_notes">Notes (owner, location…)</string>
+    <string name="known_devices_add_title">Add known device</string>
+    <string name="known_devices_mac_address">MAC address</string>
+    <string name="known_devices_name_optional">Name (optional)</string>
+
+    <!-- Background watch card -->
+    <string name="network_watch_title">Background watch</string>
+    <string name="network_watch_description">Sweep about every 15 min on Wi-Fi/unmetered networks, even when the app is closed, and notify when a never-seen device joins.</string>
+    <string name="network_watch_passive_mode">Passive (stealth) mode is on, so background sweeps are skipped.</string>
+    <string name="network_watch_last_run">Last run: %1$s</string>
+    <string name="network_watch_waiting">Waiting for the first run (the first sweep on each network only records a baseline).</string>
+    <string name="network_watch_baselines_cleared">Baselines cleared; the next sweep records a new one</string>
+    <string name="network_watch_reset_baselines">Reset background baselines</string>
+
+    <!-- Topology screen -->
+    <string name="topology_title">Network Discovery</string>
+    <string name="topology_clear_title">Clear All Discovery Data?</string>
+    <string name="topology_clear_message">This will permanently delete all discovered devices and scan results. This action cannot be undone.</string>
+    <string name="topology_clear_all">Clear All</string>
+    <string name="topology_devices_of">%1$d of %2$d devices</string>
+    <plurals name="topology_devices_count">
+        <item quantity="one">%1$d device</item>
+        <item quantity="other">%1$d devices</item>
+    </plurals>
+    <string name="topology_close_search">Close search</string>
+    <string name="topology_search_filter">Search and filter devices</string>
+    <string name="topology_audit_ports">Audit High-Impact Ports</string>
+    <string name="topology_show_map">Show Map</string>
+    <string name="topology_show_list">Show List</string>
+    <string name="topology_about">About this tool</string>
+    <string name="topology_clear_data">Clear all data</string>
+    <string name="topology_rescan_network">Rescan Network</string>
+    <string name="topology_empty_discovering">Sweeping the local subnet for live devices…</string>
+    <string name="topology_empty_passive">Passive mode is enabled. Disable it in Settings to run an active network discovery.</string>
+    <string name="topology_empty_no_data">No graph data available. Run a network discovery to map your environment.</string>
+    <string name="topology_start_discovery">Start Network Discovery</string>
+    <string name="topology_deep_scan">Deep Scan: Ports &amp; SNMP</string>
+    <string name="topology_audit_progress">Device %1$d of %2$d</string>
+    <string name="topology_audit_checking_all">Checking all discovered devices</string>
+    <string name="topology_discovering">Discovering Devices...</string>
+    <string name="topology_found_count">%1$d found</string>
+    <string name="topology_percent_complete">%1$d%% complete</string>
+    <string name="topology_run_deep_scan">Run Deep Scan (Ports &amp; SNMP)</string>
+    <string name="topology_info_title">Network Discovery Information</string>
+    <string name="topology_info_discovery_body">Uses ARP sweeps and active probing to identify all live devices on the local subnet. It identifies manufacturers via MAC addresses and resolves hostnames to build a visual map.</string>
+    <string name="topology_info_map_title">Using the Map</string>
+    <string name="topology_info_map_body">• Pinch to zoom, drag to pan, double-tap to zoom in.\n• Use the buttons at the top right to zoom or fit the whole network on screen.\n• Tap a device to open its details, scan it, or reassign its parent.\n• Search matches hostname, IP, MAC, vendor, port number, service, or CVE.</string>
+    <string name="topology_info_audit_title">High-Impact Audit</string>
+    <string name="topology_info_audit_body">Scans all discovered devices for high-risk ports (e.g., 22, 23, 80, 443, 3389, 445). This helps identify critical vulnerabilities across the entire network at once.</string>
+    <string name="topology_info_risks_title">Risks &amp; Dangers</string>
+    <string name="topology_info_risks_body">• Detection: Rapid \'horizontal\' discovery is a major trigger for IDS/IPS alerts.\n• ARP Storms: Discovery can generate significant broadcast traffic, potentially lagging slow networks.\n• OT Impact: Active probing of every IP can cause legacy PLCs or fragile medical devices to malfunction.</string>
+    <string name="topology_discovery_warning_title">Start Network Discovery?</string>
+    <string name="topology_discovery_warning_message">Network discovery involves sweeping every IP in the subnet. This generates significant network noise (ARP/TCP) that is easily detected by security systems and can disrupt fragile industrial or medical hardware (OT).</string>
+    <string name="topology_discovery_replace_note">The current map and scan results will be replaced.</string>
+    <string name="topology_start_discovery_button">Start Discovery</string>
+    <string name="topology_audit_warning_title">Run Network-Wide Audit?</string>
+    <string name="topology_audit_warning_message">This will perform a port scan on EVERY discovered device (%1$d). This is HIGHLY aggressive activity that will likely trigger network alarms and carries a significant risk of crashing legacy or fragile Operational Technology (OT).</string>
+    <string name="topology_start_audit">Start Audit</string>
+    <string name="topology_mismatch_title">Network Change Detected</string>
+    <string name="topology_mismatch_message">The current network gateway does not match the one from your last scan. Auditing the old network map while connected to a new network will yield incorrect results. Would you like to perform a fresh network discovery first?</string>
+    <string name="topology_api_key_title">Boost Your Scan Results</string>
+    <string name="topology_api_key_message">Adding a free NIST NVD API key allows RF_REAPR to fetch vulnerability data more reliably and with higher rate limits.\n\nWithout a key, the NIST API may throttle requests, leading to missing CVE data during audits.</string>
+    <string name="topology_go_to_settings">Go to Settings</string>
+    <string name="topology_maybe_later">Maybe Later</string>
+    <string name="topology_search_placeholder">Host, IP, MAC, vendor, port, CVE…</string>
+    <string name="topology_clear_search">Clear search</string>
+    <string name="topology_sort">Sort: %1$s</string>
+    <string name="topology_no_matches">No devices match the current filters.</string>
+    <string name="topology_clear_filters">Clear filters</string>
+
+    <!-- Topology map view -->
+    <plurals name="topology_map_description">
+        <item quantity="one">Network topology map with %1$d device</item>
+        <item quantity="other">Network topology map with %1$d devices</item>
+    </plurals>
+    <string name="topology_zoom_in">Zoom in</string>
+    <string name="topology_zoom_out">Zoom out</string>
+    <string name="topology_fit_map">Fit map to screen</string>
+    <string name="topology_legend_hide">Hide legend</string>
+    <string name="topology_legend_show">Show legend</string>
+    <string name="topology_legend_risk">%1$s risk (%2$d)</string>
+    <string name="topology_legend_infrastructure">Infrastructure</string>
+    <string name="topology_legend_endpoint">Endpoint</string>
+    <string name="topology_legend_snmp">SNMP responding</string>
+    <string name="topology_legend_my_device">My device</string>
+    <string name="topology_legend_hint">Badge = open ports · Double-tap to zoom</string>
+
+    <!-- Topology node list -->
+    <string name="topology_unknown_device">Unknown Device</string>
+    <string name="topology_my_device">MY DEVICE</string>
+    <plurals name="topology_port_count">
+        <item quantity="one">%1$d port</item>
+        <item quantity="other">%1$d ports</item>
+    </plurals>
+    <plurals name="topology_cve_count">
+        <item quantity="one">%1$d CVE</item>
+        <item quantity="other">%1$d CVEs</item>
+    </plurals>
+
+    <!-- Device detail bottom sheet -->
+    <string name="device_detail_device_summary">Device summary</string>
+    <string name="device_detail_copied">%1$s copied</string>
+    <plurals name="device_detail_open_ports">
+        <item quantity="one">%1$d open port</item>
+        <item quantity="other">%1$d open ports</item>
+    </plurals>
+    <plurals name="device_detail_cves">
+        <item quantity="one">%1$d CVE</item>
+        <item quantity="other">%1$d CVEs</item>
+    </plurals>
+    <string name="device_detail_scanning">Scanning…</string>
+    <string name="device_detail_scan_ports">Scan Ports</string>
+    <string name="device_detail_querying">Querying…</string>
+    <string name="device_detail_scan_snmp">Scan SNMP</string>
+    <string name="device_detail_checking">Checking…</string>
+    <string name="device_detail_quick_recon">Quick Recon</string>
+    <string name="device_detail_scanner_busy">Port scanner busy with another scan</string>
+    <string name="device_detail_last_result">Last result: %1$s</string>
+    <string name="device_detail_full_port_scan">Full Port Scan</string>
+    <string name="device_detail_threat_intel">Threat Intel</string>
+    <string name="device_detail_ping">Ping</string>
+    <string name="device_detail_traceroute">Traceroute</string>
+    <string name="device_detail_tls_audit">TLS Audit</string>
+    <string name="device_detail_snmp_browser">SNMP Browser</string>
+    <string name="device_detail_copy_summary">Copy Summary</string>
+    <string name="device_detail_services_title">Services &amp; Vulnerabilities</string>
+    <string name="device_detail_scanning_ports">Scanning high-impact ports…</string>
+    <string name="device_detail_passive_mode">Passive mode is on. Active port and SNMP scans are disabled.</string>
+    <string name="device_detail_no_services">No open ports or services detected yet. Tap Scan Ports to check common high-impact services.</string>
+    <string name="device_detail_topology">Topology</string>
+    <string name="device_detail_classification">Device Classification</string>
+    <string name="device_detail_my_device">• MY DEVICE</string>
+    <string name="device_detail_copy_field">Copy %1$s</string>
+    <string name="device_detail_snmp_title">SNMP (community \'public\')</string>
+    <string name="device_detail_snmp_name">Name</string>
+    <string name="device_detail_snmp_description">Description</string>
+    <string name="device_detail_snmp_uptime">Uptime</string>
+    <string name="device_detail_snmp_location">Location</string>
+    <string name="device_detail_snmp_contact">Contact</string>
+    <string name="device_detail_interfaces">Interfaces (%1$d)</string>
+    <string name="device_detail_show_fewer">Show fewer</string>
+    <string name="device_detail_show_all">Show all %1$d</string>
+    <string name="device_detail_parent">Connected Via (Parent)</string>
+    <string name="device_detail_parent_auto_proximity">Auto-Detected (IP Proximity)</string>
+    <string name="device_detail_parent_auto">Auto-Detected</string>
+    <string name="device_detail_parent_hint">Classify a device as Switch or Access Point to use it as a parent.</string>
+</resources>

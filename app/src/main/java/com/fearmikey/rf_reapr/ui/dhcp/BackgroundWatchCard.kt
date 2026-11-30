@@ -19,8 +19,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.data.local.NetworkWatchStore
 import com.fearmikey.rf_reapr.data.worker.NetworkWatchWorker
 import kotlinx.coroutines.delay
@@ -35,6 +37,7 @@ fun BackgroundWatchCard(isPassiveMode: Boolean) {
     val store = remember { NetworkWatchStore(context) }
     var enabled by remember { mutableStateOf(store.enabled) }
     var lastRun by remember { mutableStateOf(store.lastRunSummary) }
+    val baselinesClearedMsg = stringResource(R.string.network_watch_baselines_cleared)
 
     // Refresh the "last run" line while the screen is visible.
     LaunchedEffect(enabled) {
@@ -48,9 +51,9 @@ fun BackgroundWatchCard(isPassiveMode: Boolean) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Background watch", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.network_watch_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "Sweep about every 15 min on Wi-Fi/unmetered networks, even when the app is closed, and notify when a never-seen device joins.",
+                        stringResource(R.string.network_watch_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -66,14 +69,14 @@ fun BackgroundWatchCard(isPassiveMode: Boolean) {
             }
             if (enabled) {
                 if (isPassiveMode) {
-                    Text("Passive (stealth) mode is on, so background sweeps are skipped.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.network_watch_passive_mode), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 Text(
-                    lastRun?.let { "Last run: $it" } ?: "Waiting for the first run (the first sweep on each network only records a baseline).",
+                    lastRun?.let { stringResource(R.string.network_watch_last_run, it) } ?: stringResource(R.string.network_watch_waiting),
                     style = MaterialTheme.typography.bodySmall
                 )
-                TextButton(onClick = { store.clearBaselines(); lastRun = "Baselines cleared; the next sweep records a new one" }) {
-                    Text("Reset background baselines")
+                TextButton(onClick = { store.clearBaselines(); lastRun = baselinesClearedMsg }) {
+                    Text(stringResource(R.string.network_watch_reset_baselines))
                 }
             }
         }

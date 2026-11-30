@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Strings shared by many screens. Screen-specific strings live in strings_<area>.xml
+   with an <area>_ prefix. Finding titles, log summaries and report/export text are
+   deliberately NOT here: they are stored data (and part of finding fingerprints), so
+   they stay in English in the code.
+-->
+<resources>
+    <!-- Actions -->
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_ok">OK</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_add">Add</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_export">Export</string>
+    <string name="action_import">Import</string>
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_search">Search</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_grant_permission">Grant permission</string>
+    <string name="action_grant_permissions">Grant permissions</string>
+    <string name="action_open_settings">Open settings</string>
+
+    <!-- Common labels -->
+    <string name="label_unknown">Unknown</string>
+    <string name="label_none">None</string>
+    <string name="label_target">Target</string>
+    <string name="label_status">Status</string>
+    <string name="label_details">Details</string>
+    <string name="label_remediation">Remediation</string>
+    <string name="label_findings">Findings</string>
+    <string name="label_results">Results</string>
+    <string name="label_copied">Copied to clipboard</string>
+    <string name="label_passive_mode_blocked">Disabled in Passive Mode</string>
+</resources>

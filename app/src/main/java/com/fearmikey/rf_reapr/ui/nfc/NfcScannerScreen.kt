@@ -4,7 +4,7 @@ import android.nfc.NfcAdapter
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import com.fearmikey.rf_reapr.ui.components.ScrollbarLazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fearmikey.rf_reapr.R
 import com.fearmikey.rf_reapr.domain.model.NfcTagData
 import com.fearmikey.rf_reapr.domain.model.RiskLevel
 import com.fearmikey.rf_reapr.ui.scanner.SeverityBadge
@@ -56,21 +58,21 @@ fun NfcScannerScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("NFC Scanner") },
+                title = { Text(stringResource(R.string.nfc_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back)) }
                 },
                 actions = {
                     tag?.let { t ->
                         IconButton(onClick = { clipboard.setText(AnnotatedString(viewModel.reportText(t))) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy report")
+                            Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.nfc_cd_copy_report))
                         }
                     }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(
+        ScrollbarLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -79,14 +81,14 @@ fun NfcScannerScreen(
         ) {
             when {
                 adapter == null -> item {
-                    Text("This device has no NFC hardware.", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.nfc_no_hardware), color = MaterialTheme.colorScheme.error)
                 }
                 !adapter.isEnabled -> item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("NFC is turned off", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.nfc_turned_off), style = MaterialTheme.typography.titleMedium)
                             TextButton(onClick = { runCatching { context.startActivity(android.content.Intent(Settings.ACTION_NFC_SETTINGS)) } }) {
-                                Text("Open NFC settings")
+                                Text(stringResource(R.string.nfc_open_settings))
                             }
                         }
                     }
@@ -97,9 +99,9 @@ fun NfcScannerScreen(
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Nfc, contentDescription = null, modifier = Modifier.size(96.dp), tint = NfcPurple.copy(alpha = 0.7f))
-                        Text("Ready to scan", style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.nfc_ready_to_scan), style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "Hold a tag or card flat against the back of the phone and keep it still for a second.",
+                            stringResource(R.string.nfc_hold_tag_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 8.dp)
                         )
@@ -109,7 +111,7 @@ fun NfcScannerScreen(
                 item { TagInfoCard(tag) }
                 item {
                     OutlinedButton(onClick = { viewModel.clearSelection(); viewModel.clearData() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Clear and scan again")
+                        Text(stringResource(R.string.nfc_clear_and_scan))
                     }
                 }
             }
@@ -117,8 +119,8 @@ fun NfcScannerScreen(
             if (history.size > 1 || (history.isNotEmpty() && tag == null)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("This session (${history.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        IconButton(onClick = viewModel::clearHistory) { Icon(Icons.Default.Delete, contentDescription = "Clear history") }
+                        Text(stringResource(R.string.nfc_this_session, history.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        IconButton(onClick = viewModel::clearHistory) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.nfc_cd_clear_history)) }
                     }
                 }
                 items(history, key = { it.id + it.timestamp }) { h ->
@@ -143,12 +145,17 @@ fun TagInfoCard(tag: NfcTagData) {
         SelectionContainer {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tag.chipType, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("UID ${tag.id}" + if (tag.randomUid) " (random per tap)" else "", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                Text(if (tag.randomUid) stringResource(R.string.nfc_uid_random, tag.id) else stringResource(R.string.nfc_uid, tag.id), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
                 if (tag.atqa != null) Text("ATQA ${tag.atqa} · SAK ${tag.sak}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                Text("Technologies: ${tag.techList.joinToString { it.substringAfterLast('.') }}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.nfc_technologies, tag.techList.joinToString { it.substringAfterLast('.') }), style = MaterialTheme.typography.bodySmall)
                 tag.ndefCapacity?.let {
                     Text(
-                        "NDEF: ${tag.ndefUsed ?: 0} of $it bytes used · " + when (tag.writable) { true -> "writable"; false -> "read-only"; null -> "" },
+                        stringResource(
+                            R.string.nfc_ndef_used,
+                            tag.ndefUsed ?: 0,
+                            it,
+                            when (tag.writable) { true -> stringResource(R.string.nfc_writable); false -> stringResource(R.string.nfc_read_only); null -> "" }
+                        ),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -156,18 +163,18 @@ fun TagInfoCard(tag: NfcTagData) {
 
                 if (tag.records.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    Text("Records", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.nfc_records), style = MaterialTheme.typography.labelLarge)
                     tag.records.forEach { r ->
                         Text(r.kind, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(r.value, style = MaterialTheme.typography.bodySmall)
                     }
                 } else if (tag.ndefCapacity != null) {
-                    Text("NDEF formatted but empty.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.nfc_ndef_empty), style = MaterialTheme.typography.bodySmall)
                 }
 
                 if (tag.findings.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    Text("Findings", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.label_findings), style = MaterialTheme.typography.labelLarge)
                     tag.findings.forEach { f ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(f.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

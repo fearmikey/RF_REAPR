@@ -52,8 +52,19 @@ object FindingsExporter {
 
     private val CSV_HEADER = listOf(
         "id", "severity", "status", "tool", "target", "title", "detail", "remediation",
-        "first_seen", "last_seen", "occurrences", "notes"
+        "first_seen", "last_seen", "occurrences", "notes",
+        // Appended in schema v20 so older column positions stay valid for existing importers.
+        "cvss_vector", "cvss_score", "cwe"
     )
+
+    private fun cvssScoreText(f: Finding): String? = CvssCalculator.score(f.cvssVector)?.let { "%.1f".format(Locale.US, it) }
+
+    /** "CVSS 9.8 (Critical) · CWE-319: Cleartext Transmission…", or null when unclassified. */
+    fun classificationLine(f: Finding): String? {
+        val cvss = CvssCalculator.parse(f.cvssVector)?.let { "CVSS ${"%.1f".format(Locale.US, it.score)} (${it.rating}) ${it.vector}" }
+        val cwe = f.cwe?.let(CweCatalog::label)
+        return listOfNotNull(cvss, cwe).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
 
     // ---- CSV ---------------------------------------------------------------------------
 
@@ -64,7 +75,8 @@ object FindingsExporter {
                 listOf(
                     f.id.toString(), f.severity.name, f.status.name, f.tool, f.target, f.title,
                     f.detail, f.remediation.orEmpty(), iso(f.firstSeen), iso(f.lastSeen),
-                    f.occurrences.toString(), f.notes.orEmpty()
+                    f.occurrences.toString(), f.notes.orEmpty(),
+                    f.cvssVector.orEmpty(), cvssScoreText(f).orEmpty(), f.cwe?.toString().orEmpty()
                 ).joinToString(",") { csvCell(it) }
             )
         }
@@ -146,7 +158,10 @@ object FindingsExporter {
         "firstSeen" to jsonString(iso(f.firstSeen)),
         "lastSeen" to jsonString(iso(f.lastSeen)),
         "occurrences" to f.occurrences.toString(),
-        "notes" to (f.notes?.let(::jsonString) ?: "null")
+        "notes" to (f.notes?.let(::jsonString) ?: "null"),
+        "cvssVector" to (f.cvssVector?.let(::jsonString) ?: "null"),
+        "cvssScore" to (cvssScoreText(f) ?: "null"),
+        "cwe" to (f.cwe?.toString() ?: "null")
     )
 
     private fun hostJson(h: ExportHost): String = jsonObject(
@@ -233,6 +248,7 @@ object FindingsExporter {
             appendLine("- **Tool:** ${md(f.tool)}")
             appendLine("- **Status:** ${f.status.label}")
             appendLine("- **First / last seen:** ${human(f.firstSeen)} / ${human(f.lastSeen)} (${f.occurrences}×)")
+            classificationLine(f)?.let { appendLine("- **Classification:** ${md(it)}") }
             appendLine()
             appendLine(md(f.detail))
             f.remediation?.let {
@@ -322,6 +338,7 @@ object FindingsExporter {
                 "<p class=\"meta\">Target <code>${html(f.target)}</code> · ${html(f.tool)} · ${f.status.label} · " +
                     "first ${human(f.firstSeen)}, last ${human(f.lastSeen)} (${f.occurrences}×)</p>"
             )
+            classificationLine(f)?.let { appendLine("<p class=\"meta\">${html(it)}</p>") }
             if (f.detail.isNotBlank()) appendLine("<pre>${html(f.detail)}</pre>")
             f.remediation?.let { appendLine("<p><strong>Remediation:</strong> ${html(it)}</p>") }
             f.notes?.takeIf { it.isNotBlank() }?.let { appendLine("<p><strong>Auditor notes:</strong> ${html(it)}</p>") }
@@ -401,6 +418,11 @@ object FindingsExporter {
                 "nb_occurences" to f.occurrences.toString()
             )
             cvePattern.find(f.title)?.let { pairs += "cve" to jsonString(it.value.uppercase()) }
+            f.cwe?.let { pairs += "cwe" to it.toString() }
+            CvssCalculator.parse(f.cvssVector)?.let { cvss ->
+                pairs += "cvssv3" to jsonString(cvss.vector)
+                pairs += "cvssv3_score" to "%.1f".format(Locale.US, cvss.score)
+            }
             hostPortPattern.find(f.target.trim())?.let { match ->
                 val endpoint = mutableListOf("host" to jsonString(match.groupValues[1]))
                 match.groupValues[2].toIntOrNull()?.takeIf { it in 1..65535 }?.let { endpoint += "port" to it.toString() }
