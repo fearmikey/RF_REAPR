@@ -49,7 +49,6 @@ import com.fearmikey.rf_reapr.data.local.SettingsRepositoryImpl
 import com.fearmikey.rf_reapr.data.remote.VulnerabilityApiService
 import com.fearmikey.rf_reapr.data.repository.*
 import com.fearmikey.rf_reapr.data.worker.RecycleBinWorker
-import com.fearmikey.rf_reapr.data.worker.VulnerabilityUpdateWorker
 import com.fearmikey.rf_reapr.domain.model.ThemePreference
 import com.fearmikey.rf_reapr.ui.dhcp.DhcpMonitorScreen
 import com.fearmikey.rf_reapr.ui.dhcp.DhcpMonitorViewModel
@@ -237,7 +236,6 @@ class MainActivity : ComponentActivity() {
 
         // Schedule Workers
         scheduleRecycleBinCleanup()
-        scheduleVulnerabilityUpdates()
 
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel {
@@ -1069,31 +1067,6 @@ class MainActivity : ComponentActivity() {
             ExistingPeriodicWorkPolicy.KEEP,
             cleanupRequest,
         )
-    }
-
-    private fun scheduleVulnerabilityUpdates() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-
-        // One-time update on startup
-        val initialUpdateRequest = OneTimeWorkRequestBuilder<VulnerabilityUpdateWorker>()
-            .setConstraints(constraints)
-            .build()
-
-        // Periodic updates every 24 hours
-        val periodicUpdateRequest = PeriodicWorkRequestBuilder<VulnerabilityUpdateWorker>(24, TimeUnit.HOURS)
-            .setConstraints(constraints)
-            .build()
-
-        WorkManager.getInstance(this).apply {
-            enqueue(initialUpdateRequest)
-            enqueueUniquePeriodicWork(
-                "VulnerabilityUpdate",
-                ExistingPeriodicWorkPolicy.KEEP,
-                periodicUpdateRequest
-            )
-        }
     }
 
     private fun getAppVersion(): String {

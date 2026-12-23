@@ -34,4 +34,6 @@
     <string name="settings_section_engagement">Engagement</string>
     <string name="settings_strict_scope">Strict scope</string>
     <string name="settings_strict_scope_desc">Active tools refuse targets that are outside the active project\'s authorized scope, instead of only warning.</string>
+    <string name="settings_cve_auto_update">Daily CVE updates</string>
+    <string name="settings_cve_auto_update_desc">Download recently changed CVE records from the U.S. National Vulnerability Database (NVD) once a day. When off, NVD is only contacted while a scan looks up the services it found.</string>
 </resources>

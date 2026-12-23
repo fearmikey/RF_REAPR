@@ -126,6 +126,13 @@ class SettingsViewModel(
     val isScreenshotProtectionEnabled: StateFlow<Boolean> = repository.isScreenshotProtectionEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    val isCveAutoUpdateEnabled: StateFlow<Boolean> = repository.isCveAutoUpdateEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setCveAutoUpdateEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setCveAutoUpdateEnabled(enabled) }
+    }
+
     fun setStrictScope(enabled: Boolean) {
         viewModelScope.launch { repository.setStrictScope(enabled) }
     }

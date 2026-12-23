@@ -190,6 +190,12 @@ class SettingsRepositoryImpl(
         prefs.edit().putBoolean("strict_scope", enabled).apply()
     }
 
+    override val isCveAutoUpdateEnabled: Flow<Boolean> = booleanFlow("cve_auto_update", false)
+
+    override suspend fun setCveAutoUpdateEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("cve_auto_update", enabled).apply()
+    }
+
     // ---- App protection ---------------------------------------------------------------
 
     override val isAppLockEnabled: Flow<Boolean> = booleanFlow("app_lock_enabled", false)

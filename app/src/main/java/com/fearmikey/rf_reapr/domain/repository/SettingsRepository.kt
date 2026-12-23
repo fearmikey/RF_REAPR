@@ -41,6 +41,10 @@ interface SettingsRepository {
     val isStrictScope: Flow<Boolean>
         get() = flowOf(false)
 
+    /** Download recent CVE records from the NVD once a day. Opt-in: nothing is fetched while this is off. */
+    val isCveAutoUpdateEnabled: Flow<Boolean>
+        get() = flowOf(false)
+
     /** Require the device credential or biometrics to open the app. */
     val isAppLockEnabled: Flow<Boolean>
         get() = flowOf(false)
@@ -53,6 +57,7 @@ interface SettingsRepository {
     fun isAppLockEnabledNow(): Boolean = false
 
     suspend fun setStrictScope(enabled: Boolean) {}
+    suspend fun setCveAutoUpdateEnabled(enabled: Boolean) {}
     suspend fun setAppLockEnabled(enabled: Boolean) {}
     suspend fun setScreenshotProtectionEnabled(enabled: Boolean) {}
 
