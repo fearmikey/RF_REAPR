@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.fearmikey.rf_reapr.data.worker.VulnerabilityUpdateScheduler
 import com.fearmikey.rf_reapr.domain.service.ActiveEngagement
 import com.fearmikey.rf_reapr.system.AppLock
 import com.fearmikey.rf_reapr.domain.service.ActiveTaskMonitor
@@ -45,6 +46,13 @@ class RfReaprApplication : Application() {
         // flag from ActiveEngagement so no tool needs the settings repository for it.
         applicationScope.launch {
             container.settingsRepository.isStrictScope.collect { ActiveEngagement.setStrictScope(it) }
+        }
+
+        // The NVD download is opt-in. Applying "off" also removes the work older versions scheduled.
+        applicationScope.launch {
+            container.settingsRepository.isCveAutoUpdateEnabled.distinctUntilChanged().collect {
+                VulnerabilityUpdateScheduler.apply(this@RfReaprApplication, it)
+            }
         }
 
         // Evidence captured before hashes were recorded (pre-v18) gets its SHA-256 now, so it

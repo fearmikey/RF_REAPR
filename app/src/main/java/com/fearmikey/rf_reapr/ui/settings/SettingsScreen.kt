@@ -93,6 +93,7 @@ fun SettingsScreen(
     val appLockEnabled by viewModel.isAppLockEnabled.collectAsStateWithLifecycle()
     val screenshotProtection by viewModel.isScreenshotProtectionEnabled.collectAsStateWithLifecycle()
     val strictScope by viewModel.isStrictScope.collectAsStateWithLifecycle()
+    val cveAutoUpdate by viewModel.isCveAutoUpdateEnabled.collectAsStateWithLifecycle()
     
     var expanded by remember { mutableStateOf(false) }
     var showLicenseDialog by remember { mutableStateOf(false) }
@@ -416,6 +417,15 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_section_vuln_auditing),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SettingSwitchRow(
+                title = stringResource(R.string.settings_cve_auto_update),
+                description = stringResource(R.string.settings_cve_auto_update_desc),
+                checked = cveAutoUpdate,
+                onCheckedChange = { viewModel.setCveAutoUpdateEnabled(it) }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
