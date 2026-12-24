@@ -76,8 +76,8 @@ When the user says **"do a release"** / **"new release build"**, that counts as 
 3. **CHANGELOG.md:** add a new `## [X.Y.Z] - YYYY-MM-DD` section at the top. Never add to an already released section.
 4. **Fastlane:** create `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (max 500 characters).
 5. **README** version badge (and anything else that names the version), plus `.agent_manifest.json` if files/components changed.
-6. **Commit** `Release X.Y.Z: <summary>` (no AI attribution), then create an **annotated** tag `git tag -a vX.Y.Z -m "RF-REAPR X.Y.Z"`. The tag format must match the recipe's `UpdateCheckMode: Tags ^v[0-9.]+$`.
-7. **Push:** `git push origin master && git push origin vX.Y.Z`.
+6. **Commit and PR:** `master` requires a pull request, so commit `Release X.Y.Z: <summary>` (no AI attribution) on a `release/vX.Y.Z` branch, push it and open a PR to `master`. When CI passes, merge it with a **merge commit** (never squash).
+7. **Tag and push:** only after the merge, update the local `master` (`git pull --ff-only`), create an **annotated** tag on the resulting `master` commit with `git tag -a vX.Y.Z -m "RF-REAPR X.Y.Z"`, and push only the tag: `git push origin vX.Y.Z`. The tag format must match the recipe's `UpdateCheckMode: Tags ^v[0-9.]+$`.
 8. **Build:** run `scripts/build-release.sh vX.Y.Z` as a **background** shell session (about 5 minutes). It clones the tag fresh, builds with JDK 17 like F-Droid, and signs with `apksigner --alignment-preserved true`, v2+v3 only. Output: `dist/vX.Y.Z/RF_REAPR-X.Y.Z.apk` (+ `.sha256`). If `~/.config/rf_reapr-release/release.env` is missing, give the user the setup commands from the script header; never handle passwords yourself.
 9. **Check** that the printed `Cert SHA-256` equals `AllowedAPKSigningKeys` (`9caaad2c…3ab2`); the script also aborts on a mismatch. Stop if anything differs.
 10. **GitHub release:** `gh release create vX.Y.Z dist/vX.Y.Z/RF_REAPR-X.Y.Z.apk --title "RF-REAPR X.Y.Z" --notes "<the CHANGELOG section>"`. If `gh` is unavailable, ask the user to upload in the browser.

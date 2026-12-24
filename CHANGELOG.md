@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-23
+
 ### Changed
 - **Privacy**: the background CVE download from the NVD is now opt-in (Settings > Vulnerability Auditing > Daily CVE updates) and off by default, also after an update. Earlier versions downloaded at every launch and once a day. Scans still look up the services they find.
 

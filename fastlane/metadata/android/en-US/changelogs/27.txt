@@ -1,0 +1,3 @@
+• Privacy: the background CVE download from the NVD is now opt-in and off by default, also after updating. To turn it on, go to Settings > Vulnerability Auditing > Daily CVE updates
+• Scans still look up the services they find
+• CVE updates continue from the last successful download, so days without a connection no longer leave a gap
