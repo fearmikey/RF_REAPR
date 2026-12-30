@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 40" role="img" aria-label="Circuit trace">
+<title>Circuit trace</title>
+<defs>
+<clipPath id="card">
+<rect width="1200" height="40" rx="0"/>
+</clipPath>
+</defs>
+<g clip-path="url(#card)">
+<path d="M20,20 H360 l16,-12 H560 l16,12 H640 l16,12 H840 l16,-12 H1180" stroke="#0091D5" stroke-width="2" fill="none" />
+<circle cx="20.0" cy="20.0" r="5" fill="#00C853" />
+<circle cx="376.0" cy="8.0" r="5" fill="#0091D5" />
+<circle cx="600.0" cy="20.0" r="5" fill="#00C853" />
+<circle cx="840.0" cy="32.0" r="5" fill="#0091D5" />
+<circle cx="1180.0" cy="20.0" r="5" fill="#00C853" />
+</g>
+</svg>

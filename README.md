@@ -1,10 +1,47 @@
-# RF-REAPR (Reconnaissance, Evaluation, Analysis, and Penetration Reporting)
+<h1 align="center"><img src="docs/readme/header.svg" width="100%" alt="RF-REAPR: Reconnaissance, Evaluation, Analysis, and Penetration Reporting"></h1>
 
-[![Version](https://img.shields.io/badge/version-1.7.1-blue.svg)](https://github.com/fearmikey/RF_REAPR/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![F-Droid](https://img.shields.io/f-droid/v/com.fearmikey.rf_reapr.svg)](https://f-droid.org/packages/com.fearmikey.rf_reapr/)
+<p align="center">
+  <a href="https://github.com/fearmikey/RF_REAPR/releases"><img src="https://img.shields.io/badge/version-1.7.1-00B0FF.svg?style=for-the-badge&labelColor=0A1929" alt="Version 1.7.1"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-00C853?style=for-the-badge&labelColor=0A1929" alt="license MIT"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-00C853?style=for-the-badge&labelColor=0A1929" alt="Android 8.0+">
+</p>
+
+<p align="center">
+  <a href="#toolkit">Toolkit</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#tech-stack">Tech stack</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#disclaimer">Disclaimer</a>
+</p>
 
 RF-REAPR is a comprehensive Android-based security auditing and network reconnaissance tool. Designed for security professionals and enthusiasts, it provides a suite of tools to analyze, map, and evaluate the security posture of various network and radio frequency environments.
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="160" alt="Toolkit"><br><sub>Toolkit</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Audit mode"><br><sub>Audit mode</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Port scanner"><br><sub>Port scanner</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="Wi-Fi spectrum"><br><sub>Wi-Fi spectrum</sub></td>
+    <td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="160" alt="Network map"><br><sub>Network map</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
+
+## Toolkit
+
+```text
+rf-reapr/
+├── engagements/   scope, shared findings, audit mode, timeline, known devices
+├── compliance/    checklists, evidence capture, report builder
+├── network/       topology map, port scanner, pcap, iperf3, snmp, dns, rdap
+├── wireless/      wi-fi, bluetooth, cellular, nfc, sdr, site survey
+├── web+osint/     header grading, dorks, breach check, certs, exif, hashes
+├── physical/      magnetometer, usb otg, hid
+└── data/          local only, encrypted keys, optional app lock + SQLCipher
+```
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
 ## Features
 
@@ -83,6 +120,8 @@ RF-REAPR integrates a wide range of security modules:
 *   **Local Storage**: Robust data persistence using Room database for sessions, nodes, and evidence.
 *   **Data Protection**: Android cloud backup and device transfer are disabled, API keys are encrypted with the device keystore, and optional settings add an app lock (biometrics or screen lock), screenshot blocking and SQLCipher database encryption.
 
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
+
 ## Tech Stack
 
 *   **Language**: [Kotlin](https://kotlinlang.org/)
@@ -91,6 +130,8 @@ RF-REAPR integrates a wide range of security modules:
 *   **Networking**: [Retrofit](https://square.github.io/retrofit/) & [OkHttp](https://square.github.io/okhttp/)
 *   **Architecture**: MVVM (Model-View-ViewModel) with Repository Pattern
 *   **Concurrency**: [Kotlin Coroutines](https://kotlinlang.org/docs/coroutines-overview.html) & Flow
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
 ## Getting Started
 
@@ -114,9 +155,13 @@ RF-REAPR integrates a wide range of security modules:
 2.  Open the project in **Android Studio**.
 3.  Build and run the app on your physical device.
 
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
+
 ## Disclaimer
 
 RF-REAPR is intended for **educational and authorized security auditing purposes only**. Unauthorized access to networks or devices is illegal. The developers assume no liability for misuse of this tool.
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
 ## License
 
