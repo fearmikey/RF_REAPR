@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-30
+
 ### Changed
 - **Build**: RF-REAPR now builds with JDK 21 instead of JDK 17. Nothing changes in the app itself.
 

@@ -1,7 +1,7 @@
 <h1 align="center"><img src="docs/readme/header.svg" width="100%" alt="RF-REAPR: Reconnaissance, Evaluation, Analysis, and Penetration Reporting"></h1>
 
 <p align="center">
-  <a href="https://github.com/fearmikey/RF_REAPR/releases"><img src="https://img.shields.io/badge/version-1.7.1-00B0FF.svg?style=for-the-badge&labelColor=0A1929" alt="Version 1.7.1"></a>
+  <a href="https://github.com/fearmikey/RF_REAPR/releases"><img src="https://img.shields.io/badge/version-1.7.2-00B0FF.svg?style=for-the-badge&labelColor=0A1929" alt="Version 1.7.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-00C853?style=for-the-badge&labelColor=0A1929" alt="license MIT"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-00C853?style=for-the-badge&labelColor=0A1929" alt="Android 8.0+">
 </p>

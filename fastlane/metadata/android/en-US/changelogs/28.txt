@@ -1,0 +1,2 @@
+• RF-REAPR now builds with JDK 21 instead of JDK 17
+• Nothing changes in the app itself
