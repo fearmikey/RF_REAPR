@@ -143,7 +143,7 @@ RF-REAPR integrates a wide range of security modules:
 ### Installation
 
 #### Option 1: Download APK (Recommended for users)
-1.  Download the latest `RF_REAPR-<version>.apk` from the [Releases](https://github.com/fearmikey/RF_REAPR/releases) page of this repository (releases up to 1.6.0 used `app-release.apk`). Release APKs are built reproducibly from the tagged commit, and F-Droid ships the same signed APK.
+1.  Download the latest `RF_REAPR-<version>.apk` from the [Releases](https://github.com/fearmikey/RF_REAPR/releases) page of this repository (releases up to 1.6.0 used `app-release.apk`). Release APKs are built reproducibly from the tagged commit, and F-Droid will ship the same signed APK once the app is listed there ([in review](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/59100)).
 2.  Transfer the APK to your Android device and install it (you may need to "Allow installation from unknown sources").
 
 #### Option 2: Build from Source (Recommended for developers)
