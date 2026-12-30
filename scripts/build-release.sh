@@ -5,7 +5,7 @@
 #
 # Mirrors F-Droid's build of the fdroiddata recipe: fresh clone at the tag (with
 # submodules), clean tree, the recipe's prebuild steps, `gradlew assembleRelease`
-# with JDK 17, then apksigner adds ONLY the APK Signing Block
+# with JDK 21, then apksigner adds ONLY the APK Signing Block
 # (--alignment-preserved) so F-Droid can copy the signature onto its own build.
 #
 # Never build release APKs from the working tree or from Android Studio.
@@ -31,7 +31,7 @@
 #   RELEASE_ENV      secrets file          (default: ~/.config/rf_reapr-release/release.env)
 #   SOURCE_REPO      repo to clone from    (default: this repository)
 #   WORK_BASE        where the temp clone goes (default: ~/.cache; /tmp is tmpfs)
-#   BUILD_JAVA_HOME  JDK 17 for Gradle     (default: auto-detected in ~/.gradle/jdks)
+#   BUILD_JAVA_HOME  JDK 21 for Gradle     (default: auto-detected in ~/.gradle/jdks, ~/.jdks)
 #   SIGN_JAVA_HOME   JDK for apksigner     (default: ~/android-studio/jbr)
 #   EXPECTED_CERT    required signer SHA-256, or "skip" (default: AllowedAPKSigningKeys)
 #   KEEP_WORK=1      keep the temp clone
@@ -64,14 +64,14 @@ SIGNED_APK="$OUT_DIR/$APK_NAME"
 
 # --- toolchain -------------------------------------------------------------
 if [[ -z ${BUILD_JAVA_HOME:-} ]]; then
-  for j in "$HOME"/.gradle/jdks/*17*/ /usr/lib/jvm/*17*/; do
-    if [[ -x $j/bin/java ]] && "$j/bin/java" -version 2>&1 | grep -q 'version "17\.'; then
+  for j in "$HOME"/.gradle/jdks/*21*/ "$HOME"/.jdks/*21*/ /usr/lib/jvm/*21*/; do
+    if [[ -x $j/bin/java ]] && "$j/bin/java" -version 2>&1 | grep -q 'version "21\.'; then
       BUILD_JAVA_HOME=${j%/}; break
     fi
   done
 fi
 [[ -n ${BUILD_JAVA_HOME:-} && -x $BUILD_JAVA_HOME/bin/java ]] \
-  || die "no JDK 17 found; set BUILD_JAVA_HOME (F-Droid builds with OpenJDK 17)"
+  || die "no JDK 21 found; set BUILD_JAVA_HOME (F-Droid builds with OpenJDK 21)"
 [[ -x $SIGN_JAVA_HOME/bin/java ]] || die "SIGN_JAVA_HOME=$SIGN_JAVA_HOME has no bin/java"
 BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ 2>/dev/null | sort -V | tail -1)
 APKSIGNER=${BUILD_TOOLS%/}/apksigner
